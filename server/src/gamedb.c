@@ -127,6 +127,7 @@ char database_definition[] = \
 int game_db_port_is_banned(int port);
 int game_db_exec(proxy_conn_t *pc,char *sqlstr);
 int game_db_is_mssp_updated(proxy_conn_t *pc);
+GString *strip_ansi(char *in, int keepcolor);
 
 /* Creates a new DB if configured one can't be opened. */
 int game_db_init(char *filename) {
@@ -1125,7 +1126,9 @@ void game_db_list_info(int gameid) {
 		goto cleanup;
 	}
 
-	fprintf(stdout,"%s\n\n",splash);
+	GString *splashed = strip_ansi(splash,1);
+	fprintf(stdout,"%s\n\n",splashed->str);
+	g_string_free(splashed,TRUE);
 	fprintf(stdout,"Game ID: %d\n",gameid);
 
 	row=0;
@@ -1493,4 +1496,69 @@ void game_db_update_telopt_names(void) {
 		game_db_update_telopt_name(i,telopt_name(i));
 	}
 
+}
+
+/* return the length of the ansi control sequence begining at in */
+int ansi_seqlen(char *in)
+{
+	char *c = in;
+
+	if (*c == 0x1B) {
+		c++;
+		if (*c == 0x00) {
+			return (c - in);
+		} else if (*c == '[') {	/* CSI is ESC [ */
+			/* skip over 0-9 and :-? */
+			for (c++; (*c && ((*c >= 0x30) && (*c <= 0x3F))); c++) ;
+			/* there should always be command byte to consume. */
+			if (*c)
+				c++;
+			return (c - in);
+		} else if (*c == ']') {	/* OSC is ESC ] */
+			for (c++; (*c); c++) {
+				/* skip bytes until ST = ESC \ or BEL is seen */
+				if ((*c == 0x1B) && (*(c + 1) == '\\')) {
+					c += 2;
+					return (c - in);
+				} else if ((*c == 0x07)) {	/* BEL */
+					c++;
+					return (c - in);
+				}
+			}
+		}
+	}
+	return (c - in);
+}
+
+char *skip_ansi_seqs(char *in)
+{
+	int seqlen;
+	while ((seqlen = ansi_seqlen(in))) {
+		in += seqlen;
+	}
+	return (in);
+}
+
+/* returns a Gstring with most terminal sequences filtered out, for display in
+ * shell output. returned data is owned by caller. */
+GString *strip_ansi(char *in, int keepcolor) {
+	
+	GString *out = g_string_new(NULL);
+
+	char *s = in;
+	char *eos = s;
+	int seqlen = 0;
+
+	while(*s) {
+		if( (seqlen = ansi_seqlen(s)) ) {
+			if(keepcolor && *(s+seqlen-1)=='m') {
+				out = g_string_append_len(out,s,seqlen);
+			}
+			s+=seqlen;
+		} else {
+			out = g_string_append_len(out,s,1);
+			s++;
+		}
+	}
+	return(out);
 }
