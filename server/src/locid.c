@@ -62,7 +62,8 @@ static const lws_retry_bo_t retry = {
 static struct lws_protocols protocols[] = {
 	{ "http", lws_callback_http_dummy, 0, 0, 0, NULL, 0 },
 	{ "loci-client", callback_loci_client, 0, 1024, 0, NULL, 0 },
-	{ "loci-game", callback_loci_game, 0, 1024, 0, NULL, 0 },
+	{ "telnet", callback_loci_game, 0, 1024, 0, NULL, 0 },
+	{ "telnet-ws", callback_loci_game, 0, 1024, 0, NULL, 0 },
 	LWS_PROTOCOL_LIST_TERM
 };
 

@@ -311,7 +311,7 @@ int callback_loci_client(struct lws *wsi, enum lws_callback_reasons reason,
 	 * NULL on the first time this is called, but that's ok.)*/
 	pc = (proxy_conn_t *)lws_get_opaque_user_data(wsi);
 
-	locid_debug(DEBUG_EVENTNO,pc,"event: %d.",reason);
+	locid_debug(DEBUG_EVENTNO,pc,"event %d %s",reason,locid_lws_decode(reason));
 
 	/* any event triggers a timeout check. */
 	if(pc && (get_game_state(pc) == PRXY_BLOCKING) ) {
@@ -488,7 +488,7 @@ int callback_loci_client(struct lws *wsi, enum lws_callback_reasons reason,
 
 	default:
 		if(pc) {
-			locid_debug(DEBUG_CLIENT,pc,"unhandled client callback %d.",reason);
+			locid_debug(DEBUG_EVENTNO,pc,"event %d %s not handled",reason,locid_lws_decode(reason));
 		}
 		break;
 	}

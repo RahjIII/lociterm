@@ -73,4 +73,9 @@ int callback_loci_game(
 	void *user, void *in, size_t len
 );
 
+int callback_loci_gamews(
+	struct lws *wsi, enum lws_callback_reasons reason,
+	void *user, void *in, size_t len
+);
+
 #endif /* LO_GAME_H */

@@ -340,6 +340,10 @@ json_object *game_db_gamelookup(char *host, int port, int ssl) {
 
 int game_db_port_is_banned(int port) {
 
+	if( (port < 0) || (port > 65535) ) {
+		return(1);
+	}
+
 	GList *i = config->db_banned_ports;
 	for(;i;i=i->next) {
 		if( *(int*)(i->data) == port ) {
@@ -376,11 +380,13 @@ int game_db_suggest(proxy_conn_t *pc, char *host, int port, int ssl) {
 	/* host should already have been validated, but this is important enough to
 	 * check again, because it is going into a sql statement as a string. */
 	
-	if( !hostname_looks_valid(host) ) {
+	if( (!hostname_looks_valid(host) ) ||
+		((port < 0) || (port > 65535))
+	) {
 		/* this also means we aren't going to save the hostname in the db for
 		 * posterity, or try looking it up in the db.  Who knows what kind of
 		 * garbage it contains? */
-		locid_debug(DEBUG_DB,NULL,"The hostname '%s' doesn't look valid.",host);
+		locid_debug(DEBUG_DB,NULL,"The hostname '%s' port %d doesn't look valid.",host,port);
 		return(DBSTATUS_BANNED);
 	}
 

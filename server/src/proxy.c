@@ -723,3 +723,21 @@ void loci_proxy_write_greeting(proxy_conn_t *pc, char *in, size_t len) {
 	}
 }
 
+char *loci_client_get_hostforwarder(proxy_conn_t *pc) {
+
+	if(pc->client && pc->client->hostforwarder) {
+		return(pc->client->hostforwarder);
+	}
+
+	return(NULL);
+}
+
+char *loci_client_get_useragent(proxy_conn_t *pc) {
+
+	if(pc->client && pc->client->useragent) {
+		return(pc->client->useragent);
+	}
+
+	return(NULL);
+}
+

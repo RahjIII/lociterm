@@ -118,6 +118,8 @@ const char *loci_get_client_hostname(proxy_conn_t *pc);
 const char *loci_get_game_uuid(proxy_conn_t *pc);
 
 
+char *loci_client_get_hostforwarder(proxy_conn_t *pc);
+char *loci_client_get_useragent(proxy_conn_t *pc);
 void loci_client_shutdown(proxy_conn_t *pc);
 void loci_client_send_echosga(proxy_conn_t *pc);
 void loci_client_send_gmcp(proxy_conn_t *pc);

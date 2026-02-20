@@ -138,7 +138,59 @@ int loci_game_parse(proxy_conn_t *pc, char *in, size_t len) {
 	return(1);
 }
 
-/* primary lws callback for the game side of the proxy. */
+
+/* did the other side agree to the telopt protocol? */
+int loci_game_telopt_active(proxy_conn_t *pc,uint8_t telopt) {
+
+	game_conn_t *gc;
+
+	if(!pc) return(0);
+	if(!(gc=pc->game)) return(0);
+	if(!(gc->game_telnet)) return(0);
+	
+	int them = 0;
+	int us = 0;
+	telnet_check_option(gc->game_telnet,telopt,&us,&them);
+	if((us == 1) || (them == 1)) {
+		return(1);
+	}
+	return(0);
+	
+}
+
+void loci_game_update_telopts(proxy_conn_t *pc) {
+
+	game_conn_t *gc = pc->game;
+	int us,them;
+	int count=0;
+
+	if(config->db_inuse != 1) { 
+		return;
+	}
+	
+	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
+	game_db_clear_telopts(pc,id);
+
+	int *inq = telnet_option_list(gc->game_telnet);
+	for(int i=0;inq[i]!=-1;i++) {
+		int telopt = inq[i];
+		if (telnet_check_option(gc->game_telnet,telopt,&us,&them)) {
+			locid_debug(DEBUG_TELNET,pc,
+				"'%s' us=%d them=%d\n",
+				telopt_name(telopt),
+				us,them
+			);
+			game_db_update_telopt(pc,id,telopt,us,them);
+		}
+		count++;
+	}
+	if(count == 0) {
+		locid_debug(DEBUG_TELNET,pc,"Game spoke NO telnet.");
+	}
+	free(inq);
+}
+
+/* lws callback for game side of the proxy. Works for both RAW tcp mode and WebSocket mode. */
 int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 			  void *user, void *in, size_t len)
 {
@@ -156,7 +208,7 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 		pc = (proxy_conn_t *)lws_get_opaque_user_data(wsi);
 	}
 
-	locid_debug(DEBUG_EVENTNO,pc,"event: %d.",reason);
+	locid_debug(DEBUG_EVENTNO,pc,"event %d %s",reason,locid_lws_decode(reason));
 
 	/* any event triggers a timeout check. */
 	if(pc && (get_game_state(pc) == PRXY_BLOCKING) ) {
@@ -165,7 +217,8 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 
 	/* some special handling for proxy forced close or reconnect message when
 	 * the game side wsi is already active.  */
-	if( (reason == LWS_CALLBACK_RAW_WRITEABLE) ) {
+	if( (reason == LWS_CALLBACK_RAW_WRITEABLE) ||
+		(reason == LWS_CALLBACK_CLIENT_WRITEABLE) ) {
 		if( (pc->game->game_state == PRXY_CLOSING) ||
 			(pc->game->game_state == PRXY_RECONNECTING)
 		) {
@@ -216,9 +269,72 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 		// lws_callback_on_writable(wsi);
 		break;
 
+	case LWS_CALLBACK_CLIENT_APPEND_HANDSHAKE_HEADER: {
+		/* callback happens if connection type is websocket.  Proxy any
+		 * appropriate headers here. */
+
+		unsigned char **p = (unsigned char **)in;
+		unsigned char *end = (*p) + len;
+		char *val;
+		int res=0;
+
+		if((val = loci_client_get_hostforwarder(pc))) {
+			if( !lws_add_http_header_by_token(
+					wsi, WSI_TOKEN_X_FORWARDED_FOR,
+					(const unsigned char*)val,strlen(val),
+					p,end
+				)
+			) {
+				locid_debug(DEBUG_GAME,pc,"append forwarded_for '%s'",val);
+			} else {
+				locid_debug(DEBUG_GAME,pc,"unable to append forwarded_for");
+			}
+
+		}
+
+		if((val = loci_client_get_useragent(pc))) {
+			if( !lws_add_http_header_by_token(
+					wsi, WSI_TOKEN_HTTP_USER_AGENT,
+					(const unsigned char*)val,strlen(val),
+					p,end
+				)
+			) {
+				locid_debug(DEBUG_GAME,pc,"append user_agent '%s'",val);
+			} else {
+				locid_debug(DEBUG_GAME,pc,"unable to append user_agent");
+			}
+		}
+
+		break;
+	}
+	
+	case LWS_CALLBACK_CLIENT_FILTER_PRE_ESTABLISH: {
+		/* last time to get at the headers, per lws docs. */
+		
+		const struct lws_protocols* p = lws_get_protocol(wsi);
+		locid_debug(DEBUG_GAME,pc,"Local Protocol is %s",p->name);
+
+		char val[1024];
+		int len = lws_hdr_copy(wsi,val,sizeof(val),WSI_TOKEN_PROTOCOL);
+		if(len != -1) {
+			locid_debug(DEBUG_GAME,pc,"Using Sec-WebSocket-Protocol '%s'",val);
+		} else {
+			locid_debug(DEBUG_GAME,pc,"No Sec-WebSocket-Protocol found");
+		}
+		break;
+	}
+
 	case LWS_CALLBACK_RAW_CONNECTED:
+	case LWS_CALLBACK_CLIENT_ESTABLISHED:
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_RAW_CONNECTED");
+
+
 		locid_info(pc,"Game side connected.");
+
+		const struct lws_protocols* p = lws_get_protocol(wsi);
+		locid_info(pc,"Selected Protocol is %s",p->name);
+
+
 		/* update last connection if this isn't a locibot run. */
 		if(!(pc->scanner)) {
 			game_db_update_lastconnection(pc);
@@ -243,6 +359,7 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 		lws_set_timer_usecs(wsi,IDLE_TIMER_USEC);
 		break;
 
+	case LWS_CALLBACK_CLIENT_CLOSED:
 	case LWS_CALLBACK_RAW_CLOSE: {
 		if(!pc) return(-1);
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_RAW_CLOSE\n");
@@ -344,6 +461,7 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 		break;
 	}
 
+	case LWS_CALLBACK_CLIENT_RECEIVE:
 	case LWS_CALLBACK_RAW_RX:
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_RAW_RX (%d)", (int)len);
 		//if (!pc || !pc->client->wsi_client)
@@ -369,6 +487,7 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 	
 		break;
 
+	case LWS_CALLBACK_CLIENT_WRITEABLE:
 	case LWS_CALLBACK_RAW_WRITEABLE:
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_RAW_WRITEABLE");
 		if (!pc || g_queue_is_empty(pc->game->game_q))
@@ -435,60 +554,9 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 	}
 
 	default:
+		locid_debug(DEBUG_EVENTNO,pc,"event %d %s not handled",reason,locid_lws_decode(reason));
 		break;
 	}
 
 	return 0;
 }
-
-/* did the other side agree to the telopt protocol? */
-int loci_game_telopt_active(proxy_conn_t *pc,uint8_t telopt) {
-
-	game_conn_t *gc;
-
-	if(!pc) return(0);
-	if(!(gc=pc->game)) return(0);
-	if(!(gc->game_telnet)) return(0);
-	
-	int them = 0;
-	int us = 0;
-	telnet_check_option(gc->game_telnet,telopt,&us,&them);
-	if((us == 1) || (them == 1)) {
-		return(1);
-	}
-	return(0);
-	
-}
-
-void loci_game_update_telopts(proxy_conn_t *pc) {
-
-	game_conn_t *gc = pc->game;
-	int us,them;
-	int count=0;
-
-	if(config->db_inuse != 1) { 
-		return;
-	}
-	
-	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
-	game_db_clear_telopts(pc,id);
-
-	int *inq = telnet_option_list(gc->game_telnet);
-	for(int i=0;inq[i]!=-1;i++) {
-		int telopt = inq[i];
-		if (telnet_check_option(gc->game_telnet,telopt,&us,&them)) {
-			locid_debug(DEBUG_TELNET,pc,
-				"'%s' us=%d them=%d\n",
-				telopt_name(telopt),
-				us,them
-			);
-			game_db_update_telopt(pc,id,telopt,us,them);
-		}
-		count++;
-	}
-	if(count == 0) {
-		locid_debug(DEBUG_TELNET,pc,"Game spoke NO telnet.");
-	}
-	free(inq);
-}
-

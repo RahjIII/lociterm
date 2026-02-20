@@ -194,6 +194,8 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 int loci_connect_to_game_host(proxy_conn_t *pc, char *hostname, int port, int ssl) {
 
 	struct lws_client_connect_info info;
+	/* WEBSOCKET EXPERIMENTS */
+	int use_websocket = 0;
 
 	if(pc && pc->game && pc->game->wsi_game) {
 		locid_debug(DEBUG_GAME,pc,"%s: closing existing wsi_game connection."); 
@@ -227,8 +229,20 @@ int loci_connect_to_game_host(proxy_conn_t *pc, char *hostname, int port, int ss
 	/* lws example code likes to clear out structures before use */
 	memset(&info, 0, sizeof(info));
 
-	info.method = "RAW";
-	//info.context = lws_get_context(pc->client->wsi_client);
+	if(use_websocket) {
+		/* game connection over websocket. */
+		info.method = NULL;  /* null tells libwebsocket to use ws */
+		info.path = "";
+		info.local_protocol_name = "telnet-ws";
+		/* info.protocol is what gets sent in the Sec-WebSocket-Protocol
+		 * websocket header.  If there is a trailing comma in this list, it is
+		 * an intentional attempt to signal "none is ok too" to the server. */
+		info.protocol = "telnet,binary,telnet.mudstandards.org";
+	} else {
+		/* game connection over raw tcp */
+		info.method = "RAW"; /* RAW means tcp to lws */
+		info.local_protocol_name = "telnet";
+	}
 
 	info.context = locid_get_default_lws_context();
 
@@ -246,9 +260,6 @@ int loci_connect_to_game_host(proxy_conn_t *pc, char *hostname, int port, int ss
 	} else {
 		info.ssl_connection = 0;
 	}
-
-	info.protocol = "";
-	info.local_protocol_name = "loci-game";
 	/* also mark this onward conn with the proxy_conn.  This is take from
 	 * the lws example code.  probably should be lws_set_opaque_user_data()
 	 * instead for clarity and consistency, but whatever. */
@@ -279,6 +290,7 @@ int loci_connect_to_game_host(proxy_conn_t *pc, char *hostname, int port, int ss
 
 	return(0);
 }
+
 
 /* reconnect to the mud. */
 int loci_connect_to_game_uuid(proxy_conn_t *pc,char *uuid) {
