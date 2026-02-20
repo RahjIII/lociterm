@@ -103,6 +103,10 @@ body  {
 	filter: var(--crtfilter-filter);
 }
 
+#mainterm {
+	margin-left: 2mm;
+}
+
 .menuhandler label {
 	display: grid;
 }
