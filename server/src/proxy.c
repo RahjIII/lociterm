@@ -314,6 +314,24 @@ const char *loci_get_game_uuid(proxy_conn_t *pc) {
 	}
 }
 
+/* caller does NOT own the returned string. */
+const char *loci_get_game_endpoint_url(proxy_conn_t *pc) {
+	if(pc && pc->game && pc->game->endpoint) {
+		return(pc->game->endpoint->url);
+	} else {
+		return(NULL);
+	}
+}
+
+/* caller does NOT own the returned endpoint. */
+const endpoint_req_t *loci_get_game_endpoint(proxy_conn_t *pc) {
+	if(pc && pc->game && pc->game->endpoint) {
+		return(pc->game->endpoint);
+	} else {
+		return(NULL);
+	}
+}
+
 /* Schedule the client side close process. */
 void loci_client_shutdown(proxy_conn_t *pc) {
 
@@ -531,13 +549,15 @@ void loci_proxy_log_status(void) {
 	for(l = proxyconns;l;l=l->next) {
 		pc = (proxy_conn_t *)(l->data);
 		if(pc->client && pc->game) {
+			char *url = loci_endpoint_to_url(pc->game->endpoint);
 			locid_log("SIG [%d] %s (%s) -> %s (%s)",
 				pc->id,
 				(pc->client->hostname)?(pc->client->hostname):"NONE",
 				get_proxy_state_str(get_client_state(pc)),
-				(pc->game->hostname)?(pc->game->hostname):"NONE",
+				url?url:"NONE",
 				get_proxy_state_str(get_game_state(pc))
 			);
+			free(url);
 		} else {
 			locid_log("SIG [%d] (incomplete)",pc->id);
 		}
@@ -621,21 +641,18 @@ void loci_client_send_netstat(proxy_conn_t *pc) {
 		)
 	);
 	if(gc) {
-		if(gc->hostname) {
-			json_object_object_add(gobj,"host",
-				json_object_new_string(gc->hostname)
+
+		char *url = loci_endpoint_to_url(gc->endpoint);
+		if(url) {
+			json_object_object_add(gobj,"endpoint",
+				json_object_new_string(url)
 			);
 		} else {
-			json_object_object_add(gobj,"host",
+			json_object_object_add(gobj,"endpoint",
 				json_object_new_string("none")
 			);
 		}
-		json_object_object_add(gobj,"port",
-			json_object_new_int(gc->port)
-		);
-		json_object_object_add(gobj,"ssl",
-			json_object_new_int(gc->ssl)
-		);
+		
 		json_object_object_add(gobj,"reconnections",
 			json_object_new_int(gc->reconnections)
 		);

@@ -28,6 +28,7 @@ class ConnectGame {
 		this.lociterm = lociterm;
 		this.menuhandler = menuhandler;
 		this.elementid = "";
+		this.endpoint = "telnet://localhost:4000/";
 		this.hostname = "localhost";
 		this.port = "4000";
 		this.ssl = false;
@@ -290,7 +291,8 @@ class ConnectGame {
 			data.push("📌 LociTerm Default");
 			data.push("✅ Connected");
 			data.push("🔥 Recently Updated");
-			data.push("🔐 Uses Encrypted Telnet");
+			data.push("🔐 Uses Encryption");
+			data.push("🔌 Uses WebSocket Telnet");
 
 			data.forEach( (v,i,a) => {
 				let li = document.createElement('li');
@@ -358,10 +360,7 @@ class ConnectGame {
 
 			data  = document.createElement('td');
 			data.innerText = "";
-			if( (this.hostname == game.host) &&
-				(this.port == game.port) &&
-				(this.ssl == (game.ssl | false))
-			) {  
+			if( (this.enpoint == game.endpoint) ) {
 				// This is the game we're connected to.
 				data.innerText += "✅";
 			}
@@ -374,10 +373,18 @@ class ConnectGame {
 				// data.innerText += "🌱";
 				data.innerText += "🔥";
 			} 
-			if((game.ssl == 1)) {
+			if( (game.endpoint.startsWith("telnets:")) ||
+				(game.endpoint.startsWith("wss:")) 
+			) {
 				// This is in SSL game.
 				data.innerText += "🔐";
-			} 
+			}
+			if( (game.endpoint.startsWith("ws:")) ||
+				(game.endpoint.startsWith("wss:"))
+			) {
+				// This is a websocket game
+				data.innerText += "🔌";
+			}
 
 			row.appendChild(data);
 
@@ -385,7 +392,12 @@ class ConnectGame {
 			if(game.name && (game.name != "")) {
 				data.innerText = game.name;
 			} else {
-				data.innerText = `${game.host}:${game.port}`;
+				try {	
+					const endpoint = new URL(game.endpoint);
+					data.innerText = `${endpoint.hostname}`;
+				} catch {
+					data.innerText = `(Unknown)`;
+				}
 				data.style.fontStyle = 'italic';
 			}
 			if(game.default_game == 1) {
@@ -412,6 +424,7 @@ class ConnectGame {
 	// Connect to the game stored in the this.gamelist by number.
 	select_gamerow(rownumber) {
 		let game = this.gamelist[rownumber];
+		this.endpoint = game.endpoint;
 		this.hostname = game.host;
 		this.port = game.port;
 		this.ssl = game.ssl;
@@ -439,9 +452,7 @@ class ConnectGame {
 		if(this.aboutgame == undefined) {
 			let req = new Object;
 			try {
-				req.host = this.lociterm.reconnect_key.host;
-				req.port = this.lociterm.reconnect_key.port;
-				req.ssl = this.lociterm.reconnect_key.ssl;
+				req.endpoint = this.endpoint;
 				this.lociterm.requestGameInfo(req);
 				this.aboutgame = -1;
 			} catch {
@@ -564,8 +575,13 @@ class ConnectGame {
 		l.classList.add('gamename');
 		if(game.name && (game.name != "") ) {
 			l.innerText = `${game.name}`;
-		} else {
-			l.innerText = `${game.host} ${game.port}`;
+		} else  {
+			try {
+				const endpoint = new URL(game.endpoint);
+				l.innerText = `${endpoint.hostname}`;
+			} catch {
+				l.innerText = `(Unknown)`;
+			}
 		}
 
 		cdiv.appendChild(l);
@@ -675,31 +691,19 @@ class ConnectGame {
 			cdiv.appendChild(l);
 		}
 
-		if(1) {  // Telnet: link
-			let l;
-			if(game.ssl) {
-				l = this.connect_link(`TelnetSSL`,
-					`telnets://${game.host}:${game.port}`,
-					`telnet-ssl ${game.host} ${game.port}`
-				);
-			} else {
-				l = this.connect_link(`Telnet`,
-					`telnet://${game.host}:${game.port}`,
-					`telnet ${game.host} ${game.port}`
-				);
-			}
+		// Endpoint link:
+		if(game.endpoint) {
+			l = this.connect_link(`Direct`,game.endpoint,game.endpoint);
 			cdiv.appendChild(l);
 		}
 
-		if(1) {  // Lociterm: share link
-			let locihref = `${document.location.origin}${document.location.pathname}?host=${game.host}&port=${game.port}`
-			if(game.ssl) {
-				locihref += `&ssl=1`
-			}
+		// Lociterm: share link
+		if(game.endpoint) {
+			let epenc = encodeURIComponent(game.endpoint);
+			let locihref = `${document.location.origin}${document.location.pathname}?endpoint=${epenc}`
 			l = this.connect_link("LociTerm",locihref,"");
 			cdiv.appendChild(l);
 		}
-
 
 		divstack.pop(); 
 		cdiv = divstack[divstack.length-1];
@@ -710,6 +714,7 @@ class ConnectGame {
 				this.menuhandler.done();
 				this.in_use = true;
 				let server = {};
+				server.endpoint = this.endpoint = game.endpoint;
 				server.hostname = this.hostname = game.host;
 				server.port = this.port = game.port;
 				server.ssl = this.ssl = game.ssl;
@@ -749,6 +754,16 @@ class ConnectGame {
 				this.in_use = true;
 			}
 		}
+		if (ret.endpoint ) {
+			let rk = (this.lociterm.reconnect_key || {});
+			if ( (ret.endpoint != rk.endpoint) ) {
+				console.log(`endpoint is ${ret.endpoint}`);
+				this.lociterm.reconnect_key = "";
+				this.endpoint = ret.endpoint;
+				this.in_use = true;
+			}
+		}
+
 		if( ret.menu ) {
 			let idx = this.lociterm.menuhandler.menuThemes.findIndex( 
 				(x)=>{return(x.name === ret.menu)}

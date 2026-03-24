@@ -311,14 +311,17 @@ class LociTerm {
 			try {request.host = this.reconnect_key.host;} catch {};
 			try {request.port = this.reconnect_key.port;} catch {};
 			try {request.ssl = this.reconnect_key.ssl;} catch {};
+			try {request.endpoint = this.reconnect_key.endpoint;} catch {};
 		} else if(this.connectgame.in_use) {
 			request.host = this.connectgame.hostname;
 			request.port = this.connectgame.port;
 			request.ssl = this.connectgame.ssl;
+			request.endpoint = this.connectgame.endpoint;
 		}
 		this.connectgame.in_use = false;
 		if(request.host) {
-			this.menuhandler.update_oob_message(`🔀Trying ${request.host} ${request.port}...`);
+			// this.menuhandler.update_oob_message(`🔀Trying ${request.host} ${request.port}...`);
+			this.menuhandler.update_oob_message(`🔀Trying ${request.endpoint}...`);
 		} else {
 			this.menuhandler.update_oob_message(`🔀Connecting...`);
 		}
@@ -341,6 +344,7 @@ class LociTerm {
 	requestGameInfo(request) {
 		let msg = new Object();
 		try {
+			msg.endpoint = request.endpoint;
 			msg.host = request.host;
 			msg.port = request.port;
 			msg.ssl = request.ssl;
@@ -798,7 +802,8 @@ class LociTerm {
 			case Command.MORE_INFO: {
 				let obj;
 				let msg = new TextDecoder('utf8').decode(rawbuffer).slice(1);
-				try { obj = JSON.parse(msg); } catch { obj = {}; }
+				//try { obj = JSON.parse(msg); } catch { obj = {}; }
+				obj = JSON.parse(msg);
 				this.connectgame.update_game_about(obj);
 				break;
 			}

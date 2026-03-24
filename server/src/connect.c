@@ -2,7 +2,7 @@
 /* Created: Sun Aug  4 10:09:40 PM EDT 2024 malakai */
 /* $Id: connect.c,v 1.8 2024/12/06 04:59:51 malakai Exp $ */
 
-/* Copyright © 2022-2024 Jeff Jahr <malakai@jeffrika.com>
+/* Copyright © 2022-2026 Jeff Jahr <malakai@jeffrika.com>
  *
  * This file is part of LociTerm - Last Outpost Client Implementation Terminal
  *
@@ -39,6 +39,7 @@
 #include "game.h"
 #include "gamedb.h"
 #include "client.h"
+#include "endpoint.h"
 
 #include "connect.h"
 
@@ -62,7 +63,8 @@ int loci_connect_verbose(proxy_conn_t *pc, char *msg) {
 		{	"reconnect":"4a7dd557-d8a4-4704-9f05-f349567bdba8",
 			"host":"last-outpost.com",
 			"port":"4000",
-			"ssl":true
+			"ssl":true,
+			"endpoint":"telnet://last-outpost.com:4000/"
 		}
 
 	All of the fields are optional!  A default connect message is simply an
@@ -111,6 +113,7 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 	int ret=0;
 	int done=0;
 	int dbstatus;
+	endpoint_req_t *req = NULL;
 
 	if(!pc->client->requested_game) {
 		locid_debug(DEBUG_CLIENT,pc,"Called with no request."); 
@@ -123,6 +126,7 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 	 * free these string pointers. */
 	char *uuid = json_object_get_string(json_object_object_get(request,"reconnect"));
 	char *hostname = json_object_get_string(json_object_object_get(request,"host"));
+	char *locator = json_object_get_string(json_object_object_get(request,"endpoint"));
 
 	/* check for and honor a reconnect key first. */
 	if(uuid) {
@@ -132,115 +136,142 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 			return(0);
 		}
 	}
-
-	/* maybe there was a specific hostname requested. */
-	if(hostname) {
+	if(locator) {
+		/* maybe there was a url requested. */
+		req = loci_endpoint_from_url(pc,locator);
+	} else if (hostname) {
+		/* maybe there was a specific hostname requested. */
 		if(!hostname_looks_valid(hostname)) {
 			locid_debug(DEBUG_DB,NULL,"The hostname '%s' doesn't look valid.",hostname);
 			loci_client_send_connectmsg(pc,"banned",NULL);
 			return(-1);
-		} else {
-			int port = json_object_get_int(json_object_object_get(request,"port"));
-			int ssl = json_object_get_boolean(json_object_object_get(request,"ssl"));
-			dbstatus = game_db_suggest(pc,hostname,port,ssl);
+		} 
+		int port = json_object_get_int(json_object_object_get(request,"port"));
+		int ssl = json_object_get_boolean(json_object_object_get(request,"ssl"));
+		req = loci_endpoint_from_game_host(pc,hostname,port,ssl);
+	}
 
-			switch (dbstatus) {
-				case DBSTATUS_APPROVED:
-				case DBSTATUS_REDACTED: 
-					/* redacted is approved- it doesn't show up in the main list. */
-					/* approved means it doesn't have to pass any protocol checks. */
-					loci_client_send_connectmsg(pc,"approved","");
-					security_require(pc,0,0);
-					ret = loci_connect_to_game_host(pc,hostname,port,ssl);
-					return(ret);
-				case DBSTATUS_NOT_CHECKED:
-				case DBSTATUS_NO_ANSWER:
-					/* not_checked means its still ok to try and connect, to
-					 * see if protocol checks pass.*/
-					/* same with NO_ANSWER */
-					loci_client_send_connectmsg(pc,"checking","Thanks for the suggestion!");
-					/* DO enforce security checks. */
-					security_require(pc,config->db_min_protocol,3);
-					ret = loci_connect_to_game_host(pc,hostname,port,ssl);
-					return(ret);
-				case DBSTATUS_BANNED:
-				case DBSTATUS_BAD_PROTOCOL:
-				default:
-					/* These other responses mean we aren't going to try to
-					 * connect again. Admin can review and delete/redact/accept
-					 * whatever manually.*/
-					loci_client_send_connectmsg(pc,"banned","Couldn't connect.");
-					/* return will leave user hanging, break will load the default game. */
-					/* return(-1); */
-					break;
-			}
+	if(req) {
+		/* get the connectability of the status of the request fromt the db */
+		dbstatus = game_db_suggest(pc,req);
+
+		switch (dbstatus) {
+			case DBSTATUS_APPROVED:
+			case DBSTATUS_REDACTED: 
+				/* redacted is approved- it doesn't show up in the main list. */
+				/* approved means it doesn't have to pass any protocol checks. */
+				loci_client_send_connectmsg(pc,"approved","");
+				security_require(pc,0,0);
+				ret = loci_connect_to_endpoint(pc,req);
+				return(ret);
+			case DBSTATUS_NOT_CHECKED:
+			case DBSTATUS_NO_ANSWER:
+				/* not_checked means its still ok to try and connect, to
+				 * see if protocol checks pass.*/
+				/* same with NO_ANSWER */
+				loci_client_send_connectmsg(pc,"checking","Thanks for the suggestion!");
+				/* DO enforce security checks. */
+				security_require(pc,config->db_min_protocol,3);
+				ret = loci_connect_to_endpoint(pc,req);
+				return(ret);
+			case DBSTATUS_BANNED:
+			case DBSTATUS_BAD_PROTOCOL:
+			default:
+				/* These other responses mean we aren't going to try to
+				 * connect again. Admin can review and delete/redact/accept
+				 * whatever manually.*/
+				loci_client_send_connectmsg(pc,"banned","Couldn't connect.");
+				/* return will leave user hanging, break will load the default game. */
+				/* return(-1); */
+				break;
 		}
 	}
 
+	/* lose the request. */
+	if(req) free_endpoint_req(req);
+
 	/* No uuid, no hostname, try to connect to the default game. */
-	locid_info(pc,"Connecting to default game.");
-	security_require(pc,0,0);
-	ret = loci_connect_to_game_host(pc,
-		config->game_host,
-		config->game_port,
-		(config->game_usessl)?1:0
-	);
-	loci_client_send_connectmsg(pc,"default","Connecting to server default.");
+	/* try the default endpoint first. */
+	if(! (req = loci_endpoint_from_url(pc,config->game_default_endpoint))) {
+		/* try falling back to config'd host/port/ssl if that didn't work */
+		req = loci_endpoint_from_game_host(pc,
+			config->game_host,
+			config->game_port,
+			(config->game_usessl)?1:0
+			
+		);
+	}
+	if(req) {
+		locid_info(pc,"Connecting to default game.");
+		loci_client_send_connectmsg(pc,"default","Connecting to server default.");
+		security_require(pc,0,0);
+		ret = loci_connect_to_endpoint(pc,req);
+	} else {
+		locid_info(pc,"No default game configured.");
+	}
+
+	if(req) free_endpoint_req(req);
 
 	return(ret);
 
 }
 
-int loci_connect_to_game_host(proxy_conn_t *pc, char *hostname, int port, int ssl) {
+/* connect to the provided endpoint. */
+int loci_connect_to_endpoint(proxy_conn_t *pc, endpoint_req_t *req) {
 
 	struct lws_client_connect_info info;
-	/* WEBSOCKET EXPERIMENTS */
-	int use_websocket = 0;
 
+	if(!req) return(-1);
+
+	/* local names for the endpoint request fields */
+	char *hostname = req->host;
+	int port = req->port;
+	int ssl = req->use_ssl;
+	int use_websocket = 0;
+	if(!req->lws_method) {
+		/* NULL lws_method means websocket, anything else ("RAW") is telnet */
+		use_websocket = 1;
+	}
+
+	/* get rid of the previous game connection. */
 	if(pc && pc->game && pc->game->wsi_game) {
 		locid_debug(DEBUG_GAME,pc,"%s: closing existing wsi_game connection."); 
 		lws_wsi_close(pc->game->wsi_game, LWS_TO_KILL_ASYNC);
 	}
 
-	if(!hostname) return(-1);
-	if(!hostname_looks_valid(hostname)) {
-		locid_debug(DEBUG_DB,NULL,"The hostname '%s' doesn't look valid.",hostname);
-		return(-1);
-	}
-	if((port<1)||(port>65535)) return(-1);
-
+	/* grab a copy of game_db_entry for later use */
 	if(pc->game_db_entry) {
+		/* dispose of any previous pc->game_db_entry. */
 		json_object_put(pc->game_db_entry);
 	}
-	pc->game_db_entry = game_db_gamelookup(hostname,port,ssl);
-	
+	/* stash the lookup.  (it may be null) */
+	pc->game_db_entry = game_db_endpoint_lookup(req);
+
+	/* perhaps skip mssp update. */
+	pc->game->request_mssp = 1;
 	if(pc->game_db_entry) {
 		int gameid = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
 		pc->game->request_mssp = game_db_should_request_mssp(gameid);
-	} else {
-		pc->game->request_mssp = 1;
 	}
 
-	if(pc->game->hostname) free(pc->game->hostname);
-	pc->game->hostname = strdup(hostname);
-	pc->game->port = port;
-	pc->game->ssl = ssl;
+	/* save the endpoint req in the game struct.*/
+	if(pc->game->endpoint) free_endpoint_req(pc->game->endpoint);
+	pc->game->endpoint = loci_endpoint_dup(req);
 
 	/* lws example code likes to clear out structures before use */
 	memset(&info, 0, sizeof(info));
 
+	info.method = req->lws_method;  /* null tells libwebsocket to use ws */
 	if(use_websocket) {
 		/* game connection over websocket. */
-		info.method = NULL;  /* null tells libwebsocket to use ws */
-		info.path = "";
+		info.path = req->path;
 		info.local_protocol_name = "telnet-ws";
 		/* info.protocol is what gets sent in the Sec-WebSocket-Protocol
 		 * websocket header.  If there is a trailing comma in this list, it is
 		 * an intentional attempt to signal "none is ok too" to the server. */
-		info.protocol = "telnet,binary,telnet.mudstandards.org";
+		info.protocol = config->game_sws_protocol;
 	} else {
 		/* game connection over raw tcp */
-		info.method = "RAW"; /* RAW means tcp to lws */
 		info.local_protocol_name = "telnet";
 	}
 
@@ -359,3 +390,5 @@ int loci_connect_to_game_uuid(proxy_conn_t *pc,char *uuid) {
 	
 	return(0);
 }
+
+

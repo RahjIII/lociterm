@@ -37,12 +37,13 @@
 
 #include "libtelnet.h"
 
-#include "debug.h"
 #include "proxy.h"
+#include "debug.h"
 #include "client.h"
 #include "game.h"
 #include "gamedb.h"
 #include "scan.h"
+#include "endpoint.h"
 
 #include "locid.h"
 
@@ -256,12 +257,13 @@ struct locid_conf *new_config(char *filename) {
 	c->client_security = get_conf_string(gkf,"client","security","none");
 	c->client_launcher = get_conf_string(gkf,"client","launcher","xdg-open");
 
+	c->game_default_endpoint = get_conf_string(gkf,"game","default_endpoint","");
 	c->game_usessl = 0;
 	c->game_security = get_conf_string(gkf,"game","security","none");
 	if(!strcasecmp("ssl",c->game_security)) {
 		c->game_usessl = 1;
 	}
-	c->game_host = get_conf_string(gkf,"game","host","localhost");
+	c->game_host = get_conf_string(gkf,"game","host","");
 	c->game_service = get_conf_string(gkf,"game","service","4000");
 	if ( !(c->game_port = atoi(c->game_service)) ) {
 		if( (srv = getservbyname(c->game_service,"tcp")) ) {
@@ -270,7 +272,21 @@ struct locid_conf *new_config(char *filename) {
 			c->game_port = 4000;
 		}
 	}
+	/* if there's no endpoint but there is a host, promote the host/port/ssl
+	 * stuff into a proper endpoint url.*/
+	if( (*(c->game_default_endpoint) == '\0') &&
+		(*(c->game_host) != '\0')
+	) {
+		endpoint_req_t *req = loci_endpoint_from_game_host(
+			0,c->game_host,c->game_port,c->game_usessl
+		);
+		free(c->game_default_endpoint);
+		c->game_default_endpoint = loci_endpoint_to_url(req);
+		free_endpoint_req(req);
+	}
+
 	c->game_name = get_conf_string(gkf,"game","name","Default Game");
+	c->game_sws_protocol = get_conf_string(gkf,"game","sws_protocol","telnet");
 
 	c->cert_file = get_conf_string(gkf,"ssl","cert","cert.pem");
 	c->key_file = get_conf_string(gkf,"ssl","key","key.pem");
@@ -382,6 +398,8 @@ void free_config(struct locid_conf *c) {
 	if(c->game_host) g_free(c->game_host);
 	if(c->game_service) g_free(c->game_service);
 	if(c->game_name) g_free(c->game_name);
+	if(c->game_default_endpoint) g_free(c->game_default_endpoint);
+	if(c->game_sws_protocol) g_free(c->game_sws_protocol);
 	if(c->cert_file) g_free(c->cert_file);
 	if(c->key_file) g_free(c->key_file);
 	if(c->chain_file) g_free(c->chain_file);

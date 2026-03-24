@@ -24,6 +24,7 @@
 
 #include <glib.h>
 #include <json-c/json.h>
+
 #include "libtelnet.h"
 
 /* global #defines */
@@ -62,7 +63,7 @@ typedef struct proxy_conn {
 	struct timeval watchdog;
 	struct scan_tbd_entry *scanner;
 
-	json_object *game_db_entry;     /* contains hostname, port, ssl, ... */
+	json_object *game_db_entry;     /* contains endpoint and other data, ... */
 	json_object *mssp;				/* TEMPORARY MSSP data recieved from game. */
 
 	GList *environment;				/* proxied environment variables */
@@ -91,6 +92,7 @@ typedef struct proxy_msg {
 	  * optimization... but I'm rolling with it 'cause its the LWS way. */
 } proxy_msg_t;
 
+#include "endpoint.h"
 
 /* exported global variable declarations */
 
@@ -103,6 +105,8 @@ void empty_proxy_queue(GQueue *q);
 void move_proxy_queue(GQueue *dst, GQueue *src);
 
 proxy_conn_t *find_proxy_conn_by_uuid(char *uuid);
+const char *loci_get_game_endpoint_url(proxy_conn_t *pc);
+const endpoint_req_t *loci_get_game_endpoint(proxy_conn_t *pc);
 
 proxy_state_t get_game_state(proxy_conn_t *pc);
 proxy_state_t get_client_state(proxy_conn_t *pc);

@@ -30,6 +30,7 @@
 #include "connect.h"
 #include "gamedb.h"
 #include "locid.h"
+#include "endpoint.h"
 
 #include "client.h"
 
@@ -252,11 +253,13 @@ void loci_client_send_key(proxy_conn_t *pc) {
 		json_object_new_string(loci_get_game_uuid(pc))
 	);
 
+	char *ep = loci_get_game_endpoint_url(pc);
+	if(ep) {
+		json_object_object_add(r,"endpoint",json_object_new_string(ep));
+	}
+
 	db = pc->game_db_entry;
 	if(db) {
-		json_object_object_add(r,"host",json_object_get(json_object_object_get(db,"host")));
-		json_object_object_add(r,"port",json_object_get(json_object_object_get(db,"port")));
-		json_object_object_add(r,"ssl",json_object_get(json_object_object_get(db,"ssl")));
 		json_object_object_add(r,"icon",json_object_get(json_object_object_get(db,"icon")));
 	}
 
@@ -528,13 +531,23 @@ void loci_client_more_info(proxy_conn_t *pc, char *msg) {
 		return;
 	}
 
+	char *endpoint = json_object_get_string(json_object_object_get(request,"endpoint"));
 	char *host = json_object_get_string(json_object_object_get(request,"host"));
 	int port = json_object_get_int(json_object_object_get(request,"port"));
 	int ssl = json_object_get_boolean(json_object_object_get(request,"ssl"));
 
-	json_object *jobj = game_db_mssplookup(host,port,ssl);
+	endpoint_req_t *req = loci_endpoint_from_url(pc,endpoint);
+	json_object *jobj = game_db_endpoint_lookup(req);
+	free_endpoint_req(req);
+	
+	if(!jobj) {
+		jobj=json_object_new_object();
+	} else {
+		json_object_object_del(jobj,"id");
+	}
 
 	char *jstr = json_object_to_json_string(jobj);
+	locid_debug(DEBUG_DB,pc,"more_info: %s",jstr);
 
 	loci_client_send_cmd(pc,MORE_INFO,jstr,strlen(jstr));
 	json_object_put(jobj);

@@ -170,8 +170,12 @@ class NetStat {
 			}
 
 			l = document.createElement('div');
-			let host = `${data.server.host}:${data.server.port}`
-			l.innerText = this.hostline(host,data.server.state,data.server.ssl);
+			let host = `${data.server.endpoint}`
+			let secure = 0;
+			if( host.startsWith('telnets') || host.startsWith('wss') ) {
+				secure = 1;
+			}
+			l.innerText = this.hostline(host,data.server.state,secure);
 			deets.appendChild(l);
 
 			l = document.createElement('div');

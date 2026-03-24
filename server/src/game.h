@@ -24,6 +24,7 @@
 #define LO_GAME_H
 
 #include "iostats.h"
+#include "endpoint.h"
 #include <netinet/tcp.h>
 
 /* global #defines */
@@ -37,9 +38,7 @@ typedef struct game_conn {
 	GQueue *game_q;					/* Game side data queue */
 	telnet_t *game_telnet;			/* telnet protocol tracker */
 	gchar *uuid;					/* reconnect key for this game connection. */
-	char *hostname;					/* for consistency with client */
-	int port;						/* for ease of access */
-	int ssl;						/* for ease of access */
+	endpoint_req_t *endpoint;			/* active endpoint information. */
 
 	struct iostat_data *ios;		/* iostat structure for bytes in/out */
 	struct tcp_info tcp_info;		/* for monitoring tcp stats like rtt */

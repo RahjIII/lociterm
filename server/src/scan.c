@@ -333,7 +333,9 @@ void scanner_dispatch(struct scan_tbd_entry *tbde) {
 		 * MUSH, YOU HUSKIES! MAKE IT BE HAPPENING! SAFETIES OFF WEAPONS HOT.
 		 * OPEN FIRE, ALL WEAPONS! ...and dispatch War Rocket Ajax to bring
 		 * back his body. */
-		loci_connect_to_game_host(pc,tbde->host,tbde->port,tbde->ssl);
+		endpoint_req_t *req = loci_endpoint_from_game_host(pc,tbde->host,tbde->port,tbde->ssl);
+		loci_connect_to_endpoint(pc,req);
+		free_endpoint_req(req);
 	}
 
 	return;

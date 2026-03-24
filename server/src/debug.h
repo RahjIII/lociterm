@@ -23,7 +23,6 @@
 #ifndef LOCID_DEBUG_H
 #define LOCID_DEBUG_H
 
-#include "proxy.h"
 
 /* global #defines */
 #define DEBUG_BREAK		(1<<0)
@@ -52,6 +51,8 @@
 #define LOG_BUF_LEN 8192
 
 /* structs and typedefs */
+
+#include "proxy.h"
 
 /* exported global variable declarations */
 extern unsigned int global_debug_facility;

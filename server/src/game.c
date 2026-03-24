@@ -34,6 +34,7 @@
 #include "gamedb.h"
 #include "iostats.h"
 #include "scan.h"
+#include "endpoint.h"
 
 #include "game.h"
 
@@ -60,9 +61,7 @@ game_conn_t *new_game_conn(void) {
 	n->game_telnet = NULL;
 	n->uuid = g_uuid_string_random();
 	n->ttype_state = 0;
-	n->hostname = NULL;
-	n->port = 0;
-	n->ssl = 0;
+	n->endpoint = NULL;
 
 	n->ios = iostat_new();
 
@@ -94,9 +93,9 @@ void free_game_conn(game_conn_t *f) {
 		f->game_telnet = NULL;
 	}
 
-	if(f->hostname) {
-		free(f->hostname);
-		f->hostname = NULL;
+	if(f->endpoint) {
+		free_endpoint_req(f->endpoint);
+		f->endpoint = NULL;
 	}
 
 	if(f->uuid) g_free(f->uuid);
