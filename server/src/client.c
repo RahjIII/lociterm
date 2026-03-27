@@ -543,7 +543,9 @@ void loci_client_more_info(proxy_conn_t *pc, char *msg) {
 	if(!jobj) {
 		jobj=json_object_new_object();
 	} else {
+		/* don't leak the internal db indexes to the client. */
 		json_object_object_del(jobj,"id");
+		json_object_object_del(jobj,"epid");
 	}
 
 	char *jstr = json_object_to_json_string(jobj);

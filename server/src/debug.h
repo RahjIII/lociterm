@@ -59,6 +59,7 @@ extern unsigned int global_debug_facility;
 
 /* exported function declarations */
 void locid_log_init(char *pathname);
+void locid_log_quit(void);
 void locid_log_reinit(char *pathname);
 void locid_log(char *str, ...);
 void locid_log_lws(int level, char *str);

@@ -143,6 +143,7 @@ int game_db_port_is_banned(int port);
 int game_db_exec(proxy_conn_t *pc,char *sqlstr);
 int game_db_is_mssp_updated(proxy_conn_t *pc);
 GString *strip_ansi(char *in, int keepcolor);
+json_object *loci_json_iter(json_object *j, int *idx);
 
 /* Creates a new DB if configured one can't be opened. */
 int game_db_init(char *filename) {
@@ -287,6 +288,7 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 			"'id',ID, "
 			"'name',NAME, "
 			"'endpoint',endpoint, "
+			"'epid',epid, "
 			"'default_game',default_game, "
 			"'icon',ICON, "
 			"'status',STATUS, "
@@ -297,6 +299,7 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 				"g.id, "
 				"g.name, "
 				"l.url as endpoint, "
+				"l.rowid as epid, "
 				"g.default_game, "
 				"g.ICON,"
 				"g.status, "
@@ -324,11 +327,6 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 
 	int row=0;
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
-		locid_debug(DEBUG_DB,NULL,"Row %d, has %d columns",
-			row,
-			sqlite3_column_count(stmt)
-		);
-		locid_debug(DEBUG_DB,NULL,"%s",sqlite3_column_text(stmt, 0));
 		jobj = json_tokener_parse((const char*)sqlite3_column_text(stmt, 0));
 		row++;
 		break;  // only want the first row.
@@ -339,11 +337,15 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 
 	if(jobj == NULL) {
 		/* There was no match in the database. */
+		locid_debug(DEBUG_DB,NULL,"No gamedb entry found.");
 		return(NULL);
 	}
 
 	/* add in the endpoints in priority order. */
 	int gameid = json_object_get_int(json_object_object_get(jobj,"id"));
+
+	locid_debug(DEBUG_DB,NULL,"Found gamedb id %d.",gameid);
+
 	sqlstr = sqlite3_mprintf(
 		"SELECT URL "
 		"FROM LOCATORS WHERE GAME IS %d "
@@ -362,11 +364,7 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 	json_object *eobj= json_object_new_array();
 	row=0;
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
-		locid_debug(DEBUG_DB,NULL,"Row %d, has %d columns",
-			row,
-			sqlite3_column_count(stmt)
-		);
-		locid_debug(DEBUG_DB,NULL,"%s",sqlite3_column_text(stmt, 0));
+		locid_debug(DEBUG_DB,NULL,"Adding locator %s",sqlite3_column_text(stmt, 0));
 		json_object_array_add(eobj,
 			json_object_new_string((const char*)sqlite3_column_text(stmt, 0))
 		);
@@ -396,11 +394,7 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 
 	row=0;
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
-		locid_debug(DEBUG_DB,NULL,"Row %d, has %d columns",
-			row,
-			sqlite3_column_count(stmt)
-		);
-		locid_debug(DEBUG_DB,NULL,"%s",sqlite3_column_text(stmt, 0));
+		locid_debug(DEBUG_DB,NULL,"Adding MSSP entry");
 		json_object *mobj = json_tokener_parse((const char*)sqlite3_column_text(stmt, 0));
 		json_object_object_add(jobj,"mssp",mobj);
 		row++;
@@ -409,7 +403,7 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 	sqlite3_free(sqlstr);
 	sqlite3_finalize(stmt);
 
-	locid_debug(DEBUG_DB,NULL,"lookup was: %s",json_object_to_json_string(jobj));
+	locid_debug(DEBUG_DB,NULL,"lookup found: %s",json_object_to_json_string(jobj));
 
 	sqlite3_close(db);
 
@@ -554,6 +548,21 @@ int game_db_update_status(proxy_conn_t *pc,int dbstatus) {
 
 	int ret = game_db_exec(pc,sqlstr);
 	sqlite3_free(sqlstr);
+	if(ret != SQLITE_OK) return(ret);
+
+	int epid = json_object_get_int(json_object_object_get(pc->game_db_entry,"epid"));
+	sqlstr = sqlite3_mprintf(
+		"UPDATE LOCATORS \
+			SET STATUS = %d \
+			WHERE \
+			ROWID IS %d \
+		;",
+		dbstatus,epid
+	);
+
+	ret = game_db_exec(pc,sqlstr);
+	sqlite3_free(sqlstr);
+
 	return(ret);
 
 }
@@ -562,8 +571,9 @@ int game_db_update_status(proxy_conn_t *pc,int dbstatus) {
 int game_db_update_lastconnection(proxy_conn_t *pc) {
 
 	char *sqlstr=NULL;
-	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
+	int ret = SQLITE_OK;
 
+	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
 	if(id == 0) return(-1);
 
 	sqlstr = sqlite3_mprintf(
@@ -575,8 +585,23 @@ int game_db_update_lastconnection(proxy_conn_t *pc) {
 		id
 	);
 
-	int ret = game_db_exec(pc,sqlstr);
+	ret = game_db_exec(pc,sqlstr);
 	sqlite3_free(sqlstr);
+	if(ret != SQLITE_OK) return(ret);
+
+	int epid = json_object_get_int(json_object_object_get(pc->game_db_entry,"epid"));
+	sqlstr = sqlite3_mprintf(
+		"UPDATE LOCATORS \
+			SET LAST_USED = CURRENT_TIMESTAMP \
+			WHERE \
+			ROWID IS %d \
+		;",
+		epid
+	);
+
+	ret = game_db_exec(pc,sqlstr);
+	sqlite3_free(sqlstr);
+
 	return(ret);
 
 }
@@ -720,6 +745,7 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 
 }
 
+
 void game_db_learn_mssp_endpoints(proxy_conn_t *pc) {
 	
 	if(!pc) return;
@@ -727,9 +753,13 @@ void game_db_learn_mssp_endpoints(proxy_conn_t *pc) {
 
 	char *hostname=NULL;
 	json_object *jobj = NULL;
+	json_object *iobj = NULL;
 	int port = 0;
 	char url[8192];
 	int gameid = -1;
+	int array_len;
+	int idx;
+	endpoint_req_t *ep = NULL;
 
 	if((gameid = game_db_get_gameid(pc)) == -1) {
 		/* gotta have a gameid first. */
@@ -746,76 +776,57 @@ void game_db_learn_mssp_endpoints(proxy_conn_t *pc) {
 		hostname = strdup(ep->host);
 	}
 
-	/* add the telnet PORT there could be more than one port in this field, but
-	 * for now I'm not going to worry about it. */
+	/* add the telnet PORT(s).  Using loci_json_iter will handle either a
+	 * singlton value, or an array of values. */
 	jobj = json_object_object_get(pc->mssp,"PORT");
-	if(jobj) {
-		port = json_object_get_int(jobj);
-		if( (port>0) && (port < 65535) ) {
-			g_snprintf(url,sizeof(url),"telnet://%s:%d",
-				hostname,
-				port
-			);
-		}
-		endpoint_req_t *ep = loci_endpoint_from_url(pc,url);
-		if(ep) {
-			game_db_add_endpoint(ep,
-				game_db_get_status(pc),
-				"MSSP-PORT ENTRY",
-				&gameid
-			);
-			free_endpoint_req(ep);
-		} else {
-			locid_debug(DEBUG_MSSP,pc,"invalid url for endpoint '%s'",
-				url
-			);
-		}
-	}
-
-	/* add the telnets SSL there could be more than one port in this field, but
-	 * for now I'm not going to worry about it. */
-	jobj = json_object_object_get(pc->mssp,"SSL");
-	if(jobj) {
-		port = json_object_get_int(jobj);
-		if( (port>0) && (port < 65535) ) {
-			g_snprintf(url,sizeof(url),"telnets://%s:%d",
-				hostname,
-				port
-			);
-		}
-		endpoint_req_t *ep = loci_endpoint_from_url(pc,url);
-		if(ep) {
-			game_db_add_endpoint(ep,
-				game_db_get_status(pc),
-				"MSSP-SSL ENTRY",
-				&gameid
-			);
-			free_endpoint_req(ep);
-		} else {
-			locid_debug(DEBUG_MSSP,pc,"invalid url for endpoint '%s'",
-				url
-			);
-		}
-	}
-
-	/* add the websockets.  There could be more than one in this field, but
-	 * for now I'm not going to worry about it. */
-	jobj = json_object_object_get(pc->mssp,"WEBSOCKET");
-	if(jobj) {
-		endpoint_req_t *ep = loci_endpoint_from_url(pc,
-			json_object_get_string(jobj)
+	idx = 0;
+	while( (iobj=loci_json_iter(jobj,&idx)) ) {
+		g_snprintf(url,sizeof(url),"telnet://%s:%d",
+			hostname,
+			json_object_get_int(iobj)
 		);
-		if(ep) {
-			game_db_add_endpoint(ep,
-				game_db_get_status(pc),
-				"MSSP-WEBSOCKET ENTRY",
-				&gameid
+		if( !(ep = loci_endpoint_from_url(pc,url)) ) {
+			locid_debug(DEBUG_MSSP,pc,"invalid url for endpoint '%s'", url);
+		} else {
+			game_db_add_endpoint(ep, DBSTATUS_NOT_CHECKED, 
+				"MSSP TELNET", &gameid
 			);
 			free_endpoint_req(ep);
+		}
+	}
+
+	/* add the telnet SSL(s).  Using loci_json_iter will handle either a
+	 * singlton value, or an array of values. */
+	jobj = json_object_object_get(pc->mssp,"SSL");
+	idx = 0;
+	while( (iobj=loci_json_iter(jobj,&idx)) ) {
+		g_snprintf(url,sizeof(url),"telnets://%s:%d",
+			hostname,
+			json_object_get_int(iobj)
+		);
+		if( !(ep = loci_endpoint_from_url(pc,url)) ) {
+			locid_debug(DEBUG_MSSP,pc,"invalid url for endpoint '%s'", url);
 		} else {
-			locid_debug(DEBUG_MSSP,pc,"invalid url for endpoint '%s'",
-				url
+			game_db_add_endpoint(ep, DBSTATUS_NOT_CHECKED, 
+				"MSSP SSL", &gameid
 			);
+			free_endpoint_req(ep);
+		}
+	}
+
+
+	/* add the websockets. again, there could be more than one in this field. */
+	jobj = json_object_object_get(pc->mssp,"WEBSOCKET");
+	idx = 0;
+	while( (iobj=loci_json_iter(jobj,&idx)) ) {
+		const char *url = json_object_get_string(iobj);
+		if( !(ep = loci_endpoint_from_url(pc,url)) ) {
+			locid_debug(DEBUG_MSSP,pc,"invalid url for endpoint '%s'", url);
+		} else {
+			game_db_add_endpoint(ep, DBSTATUS_NOT_CHECKED, 
+				"MSSP WEBSOCKET", &gameid
+			);
+			free_endpoint_req(ep);
 		}
 	}
 
@@ -1030,78 +1041,6 @@ int game_db_is_mssp_updated(proxy_conn_t *pc) {
 
 	return(ret);
 	
-}
-
-json_object *game_db_mssplookup_orig(char *host, int port, int ssl) {
-
-	sqlite3 *db;
-	sqlite3_stmt *stmt;
-	json_object *jobj=NULL;
-	char *sqlstr;
-
-	if(!config->db_inuse) { 
-		return(NULL);
-	}
-
-	/* host should already have been validated, but this is important enough to
-	 * check again, because it is going into a sql statement as a string. */
-	if( !hostname_looks_valid(host) ) {
-		return(NULL);
-	}
-
-	if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
-		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
-		return(NULL);
-	}
-
-	sqlstr = sqlite3_mprintf(
-		"SELECT DISTINCT JSON_OBJECT( "
-			"'name',NAME, "
-			"'host',HOST, "
-			"'port',PORT, "
-			"'ssl',SSL, "
-			"'icon',ICON, "
-			"'default_game',DEFAULT_GAME, "
-			"'game_updated',GAME_UPDATED, "
-			"'mssp',MSSP "
-		") AS jobj FROM ( "
-			"SELECT "
-				"g.ID as ID, "
-				"MAX(m.CREATED), "
-				"COALESCE( g.NAME, json_extract(m.mssp,'$.NAME')) as NAME, "
-				"HOST, "
-				"PORT, "
-				"SSL, "
-				"COALESCE( g.ICON, json_extract(m.mssp,'$.ICON')) as ICON, "
-				"DEFAULT_GAME, "
-				"GAME_UPDATED, "
-				"MSSP "
-			"FROM GAMEDB AS g "
-			"INNER JOIN MSSP AS m ON g.ID == m.GAME "
-			"WHERE "
-			"HOST IS %Q AND "
-			"PORT IS %d AND "
-			"SSL IS %d "
-		");",
-		host,port,ssl
-	);
-
-	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
-		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
-		sqlite3_free(sqlstr);
-		sqlite3_close(db);
-		return(NULL);
-	}
-
-	while (sqlite3_step(stmt) == SQLITE_ROW) {
-		jobj = json_tokener_parse((const char*)sqlite3_column_text(stmt, 0));
-	}
-
-	sqlite3_free(sqlstr);
-	sqlite3_finalize(stmt);
-	sqlite3_close(db);
-
-	return(jobj);
 }
 
 void game_db_list(int approved) {
@@ -1966,3 +1905,22 @@ int game_db_add_endpoint( endpoint_req_t *req, int dbstatus, char *source, int *
 	return(ret);
 
 }
+
+/* return json_obj * to next item in j, or NULL when done. idx must be 0 on
+ * first call, and is incremented each call. */
+json_object *loci_json_iter(json_object *j, int *idx) {
+	
+	if(!(j&&idx)) return(NULL);
+
+	if(json_object_get_type(j) == json_type_array) {
+		int len = json_object_array_length(j);
+		if(*idx >= len) return(NULL);
+		*idx = *idx + 1;
+		return(json_object_array_get_idx(j, *idx-1));
+	} else {
+		if(*idx > 0) return(NULL);
+		*idx = *idx + 1;
+		return(j);
+	}
+}
+

@@ -669,9 +669,24 @@ json_object *mssp_to_json(struct mssp_t *mssp) {
 				t->var,
 				t->value
 			);
-			/* to hell with handling MSSP array type for now. */
-			/* to hell with inferring MSSP types for now. */
-			json_object_object_add(blob,t->var,json_object_new_string(t->value));
+			json_object *cur = json_object_object_get(blob,t->var);
+			if(!cur) {
+				/* first time seeing the var, add it as a string value. */
+				json_object_object_add(blob,t->var,json_object_new_string(t->value));
+			} else {
+				/* already exists as an array?  Add the new value to it. */
+				if(json_object_get_type(cur) == json_type_array) {
+					json_object_array_add(cur,json_object_new_string(t->value));
+				} else {
+					/* promote single value from whatever it was into an array. */
+					json_object_get(cur);
+					json_object_object_del(blob,t->var);
+					json_object *a = json_object_new_array();
+					json_object_array_add(a,cur);
+					json_object_array_add(a,json_object_new_string(t->value));
+					json_object_object_add(blob,t->var,a);
+				}
+			}
 		}
 	}
 	locid_debug(DEBUG_MSSP,NULL,"%s",json_object_to_json_string(blob));

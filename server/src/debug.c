@@ -29,12 +29,21 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <glib.h>
+#include <zlib.h>
+
+#ifdef HAVE_LOCOLOR
+#include <locolor.h>
+#endif
 
 #include "debug.h"
 
+/* local variables */
 unsigned int global_debug_facility = DEBUG_OFF;
 
 FILE *locid_logfile;
+
+/* local functions */
+int loci_log_autocolor(char *buf, size_t size, char *src);
 
 const gchar *debug_names[DEBUG_MAX] = {
 	"break",
@@ -62,14 +71,19 @@ void set_debug_from_strvec(gchar **vec) {
 }
 
 void locid_log_reinit(char *pathname) {
-	if(locid_logfile != stderr) {
-		fclose(locid_logfile);
-	}
+	locid_log_quit();
 	locid_log_init(pathname);
 }
 
 void locid_log_init(char *pathname) {
 	FILE *out;
+
+	#ifdef HAVE_LOCOLOR
+	locolor_init();
+	rgba_context *ctx = resolve_ctx(NULL);
+	ctx->color_mode = color_mode_from_env();
+	ctx->contrast_ratio = 4.0;
+	#endif
 
 	locid_logfile = stderr;
 	if(pathname && *pathname) {
@@ -81,6 +95,15 @@ void locid_log_init(char *pathname) {
 			locid_logfile = out;
 		}
 	}
+}
+
+void locid_log_quit(void) {
+	if(locid_logfile != stderr) {
+		fclose(locid_logfile);
+	}
+	#ifdef HAVE_LOCOLOR
+	locolor_quit();
+	#endif
 }
 	
 void locid_log(char *str, ...)
@@ -140,10 +163,16 @@ void locid_Debug(const char *caller, int facility, proxy_conn_t *pc, char *str, 
 	eov = vbuf + sizeof(vbuf)-1;
 
 	if(pc) {
-		v += g_snprintf(v,eov-v,"[%d] ",pc->id);
+		char pcbuf[80];
+		g_snprintf(pcbuf,sizeof(pcbuf),"[%d] ",pc->id);
+		v += loci_log_autocolor(v,eov-v,pcbuf);
+		v += g_snprintf(v,eov-v,"%s",pcbuf);
+		v += loci_log_autocolor(v,eov-v,NULL);
 	}
 	if(caller) {
+		v += loci_log_autocolor(v,eov-v,caller);
 		v += g_snprintf(v,eov-v,"%s(): ",caller);
+		v += loci_log_autocolor(v,eov-v,NULL);
 	}
 
 	va_start(ap,str);
@@ -300,3 +329,33 @@ const char *locid_lws_decode(int reason) {
 	return(reasonstr[reason]);
 
 }
+
+/* uses a crc32 algorithm to pick a consistent color based on the string in
+ * src. If src is null, normal color is set. */
+int loci_log_autocolor(char *buf, size_t size, char *src) {
+
+	#ifndef HAVE_LOCOLOR
+	return(0);
+	#else
+
+	uLong crc=0;
+
+	if(!src) {
+		/* turn off the color. */
+		return(sgr_ansiNormal(buf,size,resolve_ctx(NULL)));
+	}
+
+	crc = crc32_z(crc,Z_NULL,0);
+	crc = crc32_z(crc,(const unsigned char *)src,strlen(src));
+
+	int r,g,b;
+	r= (crc&0xff0000)>>16;
+	g= (crc&0x00ff00)>>8;
+	b= (crc&0x0000ff);
+	rgba_t color = rgba_from_channel(r,g,b,0xFF);
+
+	return(sgr_ansiColor(buf,size,color,resolve_ctx(NULL)));
+	#endif
+}
+
+

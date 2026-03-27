@@ -84,6 +84,15 @@ LINKLIBS += `pkg-config --libs sqlite3`
 LINKLIBS += `pkg-config --libs libuv`
 LINKLIBS += `pkg-config --libs libzstd`
 
+# locolor is an optional package.  if it is available, use it to colorize debug
+# messages.
+HAVE_LOCOLOR := $(shell pkg-config --exists locolor && echo "YES")
+ifdef HAVE_LOCOLOR
+CDEFINES += -DHAVE_LOCOLOR
+CFLAGS += `pkg-config --cflags locolor`
+LINKLIBS += `pkg-config --libs locolor`
+endif
+
 # #### ############################################# ###
 # ####         Makefile magic begins here.           ###
 # #### Very little needs to change beyond this line! ###
