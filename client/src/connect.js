@@ -36,6 +36,7 @@ class ConnectGame {
 		this.wants_to_select = false;
 		this.gamelist = [];
 		this.aboutgame = undefined;
+		this.searchTimeout = undefined;
 
 		this.menuhandler.mydiv.appendChild(
 			this.create_connect_direct("sys_connect_direct")
@@ -115,20 +116,24 @@ class ConnectGame {
 		let deets;
 		let summary;
 
-		this.elementid = elementid;
-
-		let divs = this.menuhandler.create_generic_window(
+		let handle = this.menuhandler.create_generic_live_window(
 			elementid,
-			"Suggest Game",
-			(()=> {
+			"Suggest & Connect",
+			()=>this.create_connect_direct(elementid),
+			()=> {
 				this.in_use = false;
 				this.menuhandler.done(elementid);
 			} 
-			)
 		);
 
-		let overlay = divs[0];
-		let content = divs[1];
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+
+		this.elementid = elementid;
+
+		let overlay = handle.overlay;
+		let content = handle.content;
 
 		cdiv = content;
 
@@ -148,43 +153,62 @@ class ConnectGame {
 
 		l = document.createElement('label');
 		cdiv.appendChild(l);
-		l.innerText = "💡Games must have a DNS hostname, and be open to the public. Connections to non-telnet ports are queued for adminstrative approval, and will not be immediately available.";
+		l.innerText = "💡Servers must have a non-numeric DNS hostname, and be open to the public. Suggestions for non-Telnet servers are queued for adminstrative approval, and may not be immediately available for use.";
 
 		divstack.pop(); //imgcontainer
 		cdiv = divstack[divstack.length-1];
+
+		deets = this.menuhandler.create_generic_details(
+			"TCP Host and Port",
+			`${this.menuname}_entrystyle`
+		);
+		deets.addEventListener("toggle",
+			(e) => { 
+				// look at e.newState to see if "open"
+			}
+		);
+
+		cdiv.appendChild(deets);
+		divstack.push(cdiv);
+		cdiv = deets;
 
 		id = `${elementid}_hostname`;
 		l = this.generic_field(id,"Host Name",
 			((e)=>{this.hostname = e.target.value.trim() })
 		);
+		l.childNodes[1].value = this.hostname;
 		cdiv.appendChild(l);
 
+		// port
 		id = `${elementid}_port`;
 		l = this.generic_field(id,"Port Number",
 			((e)=>{this.port = e.target.value.trim() })
 		);
 		l.childNodes[1].setAttribute("type","number");
+		l.childNodes[1].value = this.port;
 		cdiv.appendChild(l);
-
+		
 		// ssl
 		id = `${elementid}_ssl`;
 		l = this.generic_checkbox(id,"Use SSL",
 			((e)=>{this.ssl = e.target.checked })
 		);
+		l.childNodes[1].value = this.ssl;
 		cdiv.appendChild(l);
 
 		l = document.createElement('button');
 		cdiv.appendChild(l);
-		l.setAttribute("type","submit");
-		l.innerText = "Submit";
+		l.setAttribute("type","button");
+		l.innerText = "Connect";
 		l.onclick = (
 			()=> {
-				this.hostname = document.getElementById(`${elementid}_hostname_input`).value;
-				this.port = document.getElementById(`${elementid}_port_input`).value;
-				this.ssl = document.getElementById(`${elementid}_ssl_checkbox`).checked;
+				//this.hostname = document.getElementById(`${elementid}_hostname_input`).value;
+				//this.port = document.getElementById(`${elementid}_port_input`).value;
+				//this.ssl = document.getElementById(`${elementid}_ssl_checkbox`).checked;
+				this.endpoint = undefined;
 				let server = {};
 				if( (this.hostname == "") || (this.port =="") || (this.port == 0) ) {
-					this.host == "";
+					this.hostname == "";
 					this.port == 0;
 					this.ssl = 0;
 					this.in_use = false;
@@ -200,6 +224,49 @@ class ConnectGame {
 				this.connect_direct(server);
 			}
 		);
+
+
+		divstack.pop(); //imgcontainer
+		cdiv = divstack[divstack.length-1];
+
+		deets = this.menuhandler.create_generic_details(
+			"WebSocket or Telnet URL",
+			`${this.menuname}_entrystyle`
+		);
+
+		cdiv.appendChild(deets);
+		divstack.push(cdiv);
+		cdiv = deets;
+
+		id = `${elementid}_endpoint`;
+		l = this.generic_field(id,"scheme://hostname:port/path",
+			((e)=>{this.endpoint = e.target.value.trim() })
+		);
+		l.childNodes[1].type = "url";
+		l.childNodes[1].value = this.endpoint;
+		cdiv.appendChild(l);
+
+		l = document.createElement('button');
+		cdiv.appendChild(l);
+		l.setAttribute("type","button");
+		l.innerText = "Connect";
+		l.onclick = (
+			()=> {
+				this.hostname = undefined;
+				this.port = undefined;
+				this.ssl = undefined;
+				let server = {};
+				this.in_use = true;
+				server.endpoint = this.endpoint;
+				this.menuhandler.close(this.elementid);
+				this.menuhandler.loadLogin();
+				this.lociterm.resetTerm();
+				this.connect_direct(server);
+			}
+		);
+
+		divstack.pop(); //imgcontainer
+		cdiv = divstack[divstack.length-1];
 
 		this.menuhandler.openHandler.set(
 			"sys_game_select", 
@@ -292,7 +359,7 @@ class ConnectGame {
 			data.push("✅ Connected");
 			data.push("🔥 Recently Updated");
 			data.push("🔐 Uses Encryption");
-			data.push("🔌 Uses WebSocket Telnet");
+			data.push("🕸️ Uses WebSocket Telnet");
 
 			data.forEach( (v,i,a) => {
 				let li = document.createElement('li');
@@ -302,10 +369,23 @@ class ConnectGame {
 		}
 		cdiv.appendChild(legend);
 
+		// Search bar.
+		id = `${elementid}_search`;
+		l = this.generic_field(id,"Search",
+			((e)=>{
+				this.doSearchInput(e.target.value);
+			})
+		);
+		l.childNodes[1].value = "";
+		//l.childNodes[1].addEventListener("input",this.onSearchInput(l.childNodes[1].value));
+		l.childNodes[1].oninput = (e)=>{this.onSearchInput(e);}
+		cdiv.appendChild(l);
+
+
 		l = document.createElement('button');
 		cdiv.appendChild(l);
 		l.id = `${elementid}_suggest`;
-		l.setAttribute("type","submit");
+		l.setAttribute("type","button");
 		l.innerText = "Suggest New";
 		l.onclick = (
 			()=> {
@@ -383,7 +463,7 @@ class ConnectGame {
 				(game.endpoint.startsWith("wss:"))
 			) {
 				// This is a websocket game
-				data.innerText += "🔌";
+				data.innerText += "🕸️";
 			}
 
 			row.appendChild(data);
@@ -514,16 +594,16 @@ class ConnectGame {
 		l.id = `${elementid}_gameabout`;
 		l.innerText = "(Nothing yet...)";
 
-		l = document.createElement('button');
-		cdiv.appendChild(l);
-		l.id = `${elementid}_connect`;
-		l.setAttribute("type","submit");
-		l.innerText = "Connect";
-		l.onclick = (
-			()=> {
-				this.menuhandler.close('sys_game_about');
-			}
-		);
+//		l = document.createElement('button');
+//		cdiv.appendChild(l);
+//		l.id = `${elementid}_connect`;
+//		l.setAttribute("type","submit");
+//		l.innerText = "Connect";
+//		l.onclick = (
+//			()=> {
+//				this.menuhandler.close('sys_game_about');
+//			}
+//		);
 
 		return(overlay);
 	}
@@ -534,6 +614,7 @@ class ConnectGame {
 		let t;
 		let cdiv;
 		let divstack = [];
+		let deets;
 
 		if((game == undefined) || (game == {})) {
 			return;
@@ -545,6 +626,18 @@ class ConnectGame {
 				try { mssp = JSON.parse(game.mssp) } catch { mssp = {} };
 			} else {
 				mssp = game.mssp;
+			}
+		}
+
+		// For our purposes, we don't need any of the remaining array values in
+		// mssp.  If one of the mssp values is multivariate, discard all but
+		// the last value in the array (the most important value, according to
+		// MSSP specs.) (this also means I don't have to re-write any of the
+		// code that follows this block, after adding mssp arrays to the mssp
+		// data.  -jsj)
+		for (const [key,val] of Object.entries(mssp)) {
+			if (typeof(val) == "object") {
+				mssp[key] = mssp[key].at(-1);
 			}
 		}
 
@@ -652,7 +745,7 @@ class ConnectGame {
 			(mssp.SSL) &&
 			(mssp.SSL > 1)
 		) {
-			mssptext = ` Supports SSL on port ${mssp.SSL}. `;
+			mssptext = ` Supports Telnet SSL on port ${mssp.SSL}. `;
 			l.innerText += mssptext;
 		}
 
@@ -691,12 +784,6 @@ class ConnectGame {
 			cdiv.appendChild(l);
 		}
 
-		// Endpoint link:
-		if(game.endpoint) {
-			l = this.connect_link(`Direct`,game.endpoint,game.endpoint);
-			cdiv.appendChild(l);
-		}
-
 		// Lociterm: share link
 		if(game.endpoint) {
 			let epenc = encodeURIComponent(game.endpoint);
@@ -705,25 +792,59 @@ class ConnectGame {
 			cdiv.appendChild(l);
 		}
 
+		// endpoint selector
+		if(game.locators) {
+			let optionList = [];
+			game.locators.forEach(
+				(x)=>optionList.push({name: x, label: x})
+			);
+
+			// if the currently connected game is in the list, make that the
+			// default.  Otherwise, default is the first in the enpoinst list.
+			let epdefault = game.locators.findIndex(
+				(x)=>x == this.lociterm.reconnect_key.endpoint
+			);
+			if(epdefault < 0) {
+				epdefault = 0;
+			}
+
+			// FIXME get the opener right.
+			deets = this.menuhandler.create_generic_selector(
+				`${id}_locators`,
+				`Connect To:`,
+				optionList,
+				epdefault,
+				((e)=>{})
+			);
+
+			cdiv.appendChild(deets);
+
+			l = document.createElement('button');
+			l.id = `${id}_connect`;
+			l.setAttribute("type","button");
+			l.innerText = "Connect";
+			l.onclick = (
+				()=> {
+					let epidx = document.getElementById(`${id}_locators`).value;
+					this.menuhandler.done();
+					this.in_use = true;
+					let server = {};
+					server.endpoint = this.endpoint = game.locators[epidx];
+					this.hostname = "";
+					this.port = 0;
+					this.ssl = 0;
+					//this.menuhandler.voidLoginAutologin();
+					this.menuhandler.loadLogin();
+					this.lociterm.resetTerm();
+					this.connect_direct(server);
+				}
+			);
+			deets.appendChild(l);
+
+		}
+
 		divstack.pop(); 
 		cdiv = divstack[divstack.length-1];
-
-		l = document.getElementById(`${id}_connect`);
-		l.onclick = (
-			()=> {
-				this.menuhandler.done();
-				this.in_use = true;
-				let server = {};
-				server.endpoint = this.endpoint = game.endpoint;
-				server.hostname = this.hostname = game.host;
-				server.port = this.port = game.port;
-				server.ssl = this.ssl = game.ssl;
-				//this.menuhandler.voidLoginAutologin();
-				this.menuhandler.loadLogin();
-				this.lociterm.resetTerm();
-				this.connect_direct(server);
-			}
-		);
 
 		return;
 	}
@@ -802,6 +923,17 @@ class ConnectGame {
 		cdiv.appendChild(l);
 		return(cdiv);
 
+	}
+
+	onSearchInput(e) {
+		clearTimeout(this.searchTimeout); 
+		let val = e.target.value;
+		this.searchTimeout = setTimeout(() => this.doSearchInput(val) , 500.0); 
+	}
+
+	doSearchInput(val) {
+		val = val.trim();
+		this.lociterm.requestGameList(val);
 	}
 
 }

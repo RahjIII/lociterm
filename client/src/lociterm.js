@@ -335,8 +335,10 @@ class LociTerm {
 	}
 
 	// ask server to send us a list of games.  request is ignored for now.
-	requestGameList(request) {
-		request = new Object();	 // ignore the request for now.
+	requestGameList(searchterm="") {
+		// send the request
+		let request = new Object(); 
+		request.search = searchterm;
 		this.sendMsg(Command.GAME_LIST,JSON.stringify(request));
 	}
 

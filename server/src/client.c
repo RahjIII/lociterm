@@ -510,9 +510,20 @@ int loci_client_json_cmd_parse(proxy_conn_t *pc,char *str, size_t len) {
 void loci_client_game_list(proxy_conn_t *pc, char *msg) {
 
 	json_object *jobj;
+	json_object *request;
 	char *jstr;
 
-	jobj = game_db_get_server_list();
+	/* extract the request */
+	if(!(request = json_tokener_parse(msg))) {
+		locid_debug(DEBUG_CLIENT,pc,"%s Bad game_list request %s", pc->client->hostname,msg);
+		return;
+	}
+	char *searchstr = json_object_get_string(json_object_object_get(request,"search"));
+
+	/* fulfill the request */
+	jobj = game_db_get_server_list(searchstr);
+
+	/* ship out the answer */
 	jstr = json_object_to_json_string(jobj);
 
 	loci_client_send_cmd(pc,GAME_LIST,jstr,strlen(jstr));

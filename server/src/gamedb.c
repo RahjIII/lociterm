@@ -469,7 +469,7 @@ int game_db_suggest(proxy_conn_t *pc, endpoint_req_t *req) {
 			/* if status was in the database, return the status with no other checks.*/
 			return(dbstatus);
 		} else {
-			locid_debug(DEBUG_DB,NULL,"'%s' is a new db entry.",req->url);
+			locid_debug(DEBUG_DB,NULL,"'%s' is NOT in the db.",req->url);
 		}
 	}
 
@@ -846,7 +846,7 @@ int game_db_get_default_game(proxy_conn_t *pc) {
 }
 
 /* return a jobj from db showing sorted list of playable games. */
-json_object *game_db_get_server_list(void) {
+json_object *game_db_get_server_list(char *search) {
 
 	sqlite3 *db;
 	sqlite3_stmt *stmt;
@@ -855,6 +855,7 @@ json_object *game_db_get_server_list(void) {
 	json_object *aobj=NULL;
 	json_object *dobj=NULL;
 	char *sqlstr;
+	char pat[128];
 
 	if(!config->db_inuse) { 
 		
@@ -879,6 +880,14 @@ json_object *game_db_get_server_list(void) {
 			return(NULL);
 		}
 
+		if(search && strlen(search)>1) {
+			g_snprintf(pat,sizeof(pat),"%%%s%%",search);
+		} else {
+			g_snprintf(pat,sizeof(pat),"%%%%");
+		}
+		locid_debug(DEBUG_DB,NULL,"pat is :%s:",pat);
+
+
 		sqlstr = sqlite3_mprintf(
 			"SELECT JSON_OBJECT("
 				"'name',NAME, "
@@ -901,6 +910,11 @@ json_object *game_db_get_server_list(void) {
 				") AS l on l.game == g.id "
 				"WHERE "
 					"(STATUS IS %d) "
+					"AND ("
+						"(g.host like %Q ) OR "
+						"(g.name like %Q ) OR "
+						"(l.url like %Q ) "
+					") "
 				"GROUP BY g.ID "
 				"ORDER BY "
 					"DEFAULT_GAME DESC, "
@@ -910,8 +924,11 @@ json_object *game_db_get_server_list(void) {
 				"LIMIT 52"
 			");",
 			config->mssp_recently_updated,
-			DBSTATUS_APPROVED
+			DBSTATUS_APPROVED,
+			pat,pat,pat
 		);
+
+		locid_debug(DEBUG_DB,NULL,"query is: %s",sqlstr);
 
 		if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
 			locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
