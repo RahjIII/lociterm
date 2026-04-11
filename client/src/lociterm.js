@@ -578,11 +578,14 @@ class LociTerm {
 			// way down.  When a connect request is recieved by locid, the
 			// locid server automatically shuts down the current telnet
 			// connection, and opens the newly requested one.
-			delete this.reconnect_key.reconnect;
+			//
 			// Remove the reconnect from the reconnect_key, but leave the rest
 			// of the reconnect key (containing the endpoint) alone. 
+			delete this.reconnect_key.reconnect;
+			// uncheck the auto-login box
+			this.menuhandler.voidLoginAutologin();
 			this.reconnect_delay = 0;
-			this.endpointConnect();
+			this.endpointConnect(this.reconnect_key.endpoint);
 			return;
 		} else if(how == "localRestart") {
 			this.reload("Restarting Client...");

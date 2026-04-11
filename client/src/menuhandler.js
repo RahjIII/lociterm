@@ -895,9 +895,8 @@ class MenuHandler {
 						icon.src = TerminalIcon;
 					}
 					let fig = document.getElementById(`${id}_gamehost`);
-					if(this.lociterm.reconnect_key.host) {
-						fig.innerText = `(${this.lociterm.reconnect_key.host} `;
-						fig.innerText += `:${this.lociterm.reconnect_key.port})`;
+					if(this.lociterm.reconnect_key.endpoint) {
+						fig.innerText = `(${this.lociterm.reconnect_key.endpoint})`;
 					} else {
 						fig.innerText = "";
 					}
@@ -914,10 +913,16 @@ class MenuHandler {
 		return(overlay);
 	}
 
+	// the key was built from host and port before there were endpoints.
+	credsetKeyOld() {
+		let cg = this.lociterm.reconnect_key || { host: "-", port: 23 };
+		let ep = new URL(this.lociterm.reconnect_key.endpoint);
+		return(`${ep.hostname}${ep.port}`);
+	}
 
 	credsetKey() {
-		let cg = this.lociterm.reconnect_key || { host: "-", port: 23 };
-		return(`${cg.host}${cg.port}`);
+		let cg = this.lociterm.reconnect_key || { endpoint: "none" };
+		return(`${cg.endpoint}`);
 	}
 
 	loadLogin() {
@@ -934,7 +939,11 @@ class MenuHandler {
 		let autologin = document.getElementById("autologin");
 
 		if(fullset[key] == undefined) {
-			fullset[key] = {};
+			if(fullset[this.credsetKeyOld()] != undefined) {
+				key = this.credsetKeyOld();
+			} else {
+				fullset[key] = {};
+			}
 		}
 
 		username.value = fullset[key].u || "";
