@@ -289,48 +289,61 @@ class LociTerm {
 		//console.log(`Resize message not sent due to socket not open.`);
 	}
 
-	// Connect using a connect_verbose message.
-	doConnectGame() {
-		let request = {};
 
-		// This wants_to_select logic is important, because if the client would
-		// automatically try and connect to a game that is down, the
-		// 'disconnect' message will keep withdrawing the
-		// select-a-different-game window, and the player ends up stuck.   So
-		// if wants_to_select is true, DONT try to connect to a game just yet.
+	// Connect to a game using an endpoint URL.  This may ask the lociterm
+	// server to proxy connect to the game, or this client may choose to
+	// connect to the websocket enpoint directly (but that isn't supported
+	// yet).  The endpoint may be undefined, in which case the client may
+	// provide a stored reconnect key to the server, or it may make an empty
+	// connect request.
+	endpointConnect(endpoint=undefined) {
+
+		// This wants_to_select logic is important, because if the client is
+		// trying to automatically reconnect to a game that is down, the
+		// recurring 'disconnect' messages will keep withdrawing the
+		// select-a-different-game window, and the player ends up stuck. So if
+		// wants_to_select is true, DONT try to connect to a game just yet.
 		if(this.connectgame.wants_to_select == true) {
 			this.menuhandler.open("sys_game_select");
 			this.connectgame.wants_to_select = false;
 			return;
 		}
 
-		// The client might have a reconnect key that it wants to send up to
-		// the server, or it might be trying to use a connectgame suggestion.
-		if(this.reconnect_key != "") {
-			try {request.reconnect = this.reconnect_key.reconnect;} catch {};
-			try {request.host = this.reconnect_key.host;} catch {};
-			try {request.port = this.reconnect_key.port;} catch {};
-			try {request.ssl = this.reconnect_key.ssl;} catch {};
-			try {request.endpoint = this.reconnect_key.endpoint;} catch {};
-		} else if(this.connectgame.in_use) {
-			request.host = this.connectgame.hostname;
-			request.port = this.connectgame.port;
-			request.ssl = this.connectgame.ssl;
-			request.endpoint = this.connectgame.endpoint;
-		}
-		this.connectgame.in_use = false;
-		if(request.host) {
-			// this.menuhandler.update_oob_message(`🔀Trying ${request.host} ${request.port}...`);
-			this.menuhandler.update_oob_message(`🔀Trying ${request.endpoint}...`);
-		} else {
-			this.menuhandler.update_oob_message(`🔀Connecting...`);
-		}
+		let request = {};
+
 		// reset the hotkeys to any users saved default.  (clears out any
 		// hotkeys dynamically set in the session.)
 		this.hotkey.reset();
 
+		// Could branch on the protocol here. 
+		if(endpoint != undefined) {
+			let ep = new URL(endpoint);
+			if(ep.protocol == "wss:") {
+				// but for now, everthing goes through the proxy.
+				console.log("Local wss: connect not supported yet.")
+			}
+		}
+
+		// The client might have a reconnect key that it wants to send up to
+		// the server.
+		if(this.reconnect_key != "") {
+			// if the reconnect endpoint is the same as the requested one, the
+			// request is copied from the saved reconnect_key.  It may or may
+			// not have a reconnect uuid.
+			if(this.reconnect_key.endpoint == endpoint) {
+				request = { ...this.reconnect_key };
+			} 
+		} else {
+			request.endpoint = endpoint;
+		}
+
 		// ...and make it so.
 		console.log(`Connecting to ${JSON.stringify(request)}`);
+		if(request.endpoint) {
+			this.menuhandler.update_oob_message(`🔀Requesting ${request.endpoint}...`);
+		} else {
+			this.menuhandler.update_oob_message(`🔀Requesting a game...`);
+		}
 		this.sendMsg(Command.CONNECT,JSON.stringify(request));
 	}
 
@@ -566,8 +579,10 @@ class LociTerm {
 			// locid server automatically shuts down the current telnet
 			// connection, and opens the newly requested one.
 			delete this.reconnect_key.reconnect;
+			// Remove the reconnect from the reconnect_key, but leave the rest
+			// of the reconnect key (containing the endpoint) alone. 
 			this.reconnect_delay = 0;
-			this.doConnectGame();
+			this.endpointConnect();
 			return;
 		} else if(how == "localRestart") {
 			this.reload("Restarting Client...");
@@ -723,7 +738,24 @@ class LociTerm {
 						// this.paste("\x12");
 						// this.terminal.write(`\r\n┅┅┅┅┅ Reconnected. ┅┅┅┅┅\r\n\r\n`);
 
+					} else if(robj.state == "suggest") {
+						// The server requests that we open the suggestion
+						// menu.  Probably because a game supplied in the url
+						// isn't approved yet.
+						//this.terminal.write(`\x1b[H\x1b[2J\x1b[38;2;46;46;186mLociTerm>\r\n`);
+						this.resetTerm();
+						this.menuhandler.open("sys_connect_direct");
+						this.connectgame.wants_to_select = true;
+					} else if(robj.state == "select") {
+						// The server requests that we open the select menu,
+						// probably because there is no default game
+						// configured.
+						// this.terminal.write(`\x1b[H\x1b[2J\x1b[38;2;46;46;186mLociTerm>\r\n`);
+						this.resetTerm();
+						this.menuhandler.open("sys_game_select");
+						this.connectgame.wants_to_select = true;
 					}
+
 					if(robj.msg && (robj.msg != "")) {
 						this.menuhandler.update_oob_message(`🤖 ${robj.msg}`);
 					} else {
@@ -841,8 +873,8 @@ class LociTerm {
 					this.lastResize = "";  // Force it.
 					this.doWindowResize();
 
-					// Request connection to the current game.
-					this.doConnectGame(0);
+					// Request connection to the saved reconnect game, or the default.
+					this.endpointConnect();
 					this.menuhandler.close("sys_connect");
 				}
 				break;

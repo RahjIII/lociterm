@@ -112,7 +112,7 @@ endpoint_req_t *loci_endpoint_from_url(proxy_conn_t *pc,char *url) {
 	}
 
 	if(!g_uri_is_valid(url,G_URI_FLAGS_SCHEME_NORMALIZE,&error)) {
-		locid_debug(DEBUG_DB,pc,"'%s' %s",url,error->message);
+		locid_debug(DEBUG_DB,pc,"invalid uri '%s' %s",url,error->message);
 		g_error_free(error);
 		return(NULL);
 	}
@@ -130,8 +130,8 @@ endpoint_req_t *loci_endpoint_from_url(proxy_conn_t *pc,char *url) {
 		return(NULL);
 	}
 
-	if( (host==NULL) ||
-		(scheme==NULL) ||
+	if( (host==NULL || *host=='\0') ||
+		(scheme==NULL || *scheme=='\0') ||
 		(path==NULL)
 	) {
 		locid_debug(DEBUG_DB,pc,"'%s' invalid endpoint url.",url);
@@ -204,6 +204,10 @@ endpoint_req_t *endpoint_normalize(proxy_conn_t *pc,endpoint_req_t *req) {
 		req->priority = EP_WS_PRIO;
 	} else {
 		locid_debug(DEBUG_DB,pc,"'%s' unsupported scheme.",req->scheme);
+		return(NULL);
+	}
+	if(!req->host || *req->host=='\0') {
+		locid_debug(DEBUG_DB,pc,"'%s' missing hostname.",req->host);
 		return(NULL);
 	}
 	if( (req->port < 1) || (req->port > 65535) ) {

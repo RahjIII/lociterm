@@ -126,7 +126,7 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 	 * free these string pointers. */
 	char *uuid = json_object_get_string(json_object_object_get(request,"reconnect"));
 	char *hostname = json_object_get_string(json_object_object_get(request,"host"));
-	char *locator = json_object_get_string(json_object_object_get(request,"endpoint"));
+	char *endpoint = json_object_get_string(json_object_object_get(request,"endpoint"));
 
 	/* check for and honor a reconnect key first. */
 	if(uuid) {
@@ -136,9 +136,9 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 			return(0);
 		}
 	}
-	if(locator) {
+	if(endpoint && *endpoint != '\0') {
 		/* maybe there was a url requested. */
-		req = loci_endpoint_from_url(pc,locator);
+		req = loci_endpoint_from_url(pc,endpoint);
 	} else if (hostname) {
 		/* maybe there was a specific hostname requested. */
 		if(!hostname_looks_valid(hostname)) {
@@ -180,10 +180,10 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 				/* These other responses mean we aren't going to try to
 				 * connect again. Admin can review and delete/redact/accept
 				 * whatever manually.*/
-				loci_client_send_connectmsg(pc,"banned","Couldn't connect.");
+				loci_client_send_connectmsg(pc,"suggest","");
 				/* return will leave user hanging, break will load the default game. */
-				/* return(-1); */
-				break;
+				return(-1);
+				/* break; */
 		}
 	}
 
@@ -208,6 +208,7 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 		ret = loci_connect_to_endpoint(pc,req);
 	} else {
 		locid_info(pc,"No default game configured.");
+		loci_client_send_connectmsg(pc,"select","");
 	}
 
 	if(req) free_endpoint_req(req);

@@ -32,11 +32,11 @@ class ConnectGame {
 		this.hostname = "localhost";
 		this.port = "4000";
 		this.ssl = false;
-		this.in_use = false;
 		this.wants_to_select = false;
 		this.gamelist = [];
 		this.aboutgame = undefined;
 		this.searchTimeout = undefined;
+		this.source = undefined;
 
 		this.menuhandler.mydiv.appendChild(
 			this.create_connect_direct("sys_connect_direct")
@@ -121,7 +121,6 @@ class ConnectGame {
 			"Suggest & Connect",
 			()=>this.create_connect_direct(elementid),
 			()=> {
-				this.in_use = false;
 				this.menuhandler.done(elementid);
 			} 
 		);
@@ -202,26 +201,24 @@ class ConnectGame {
 		l.innerText = "Connect";
 		l.onclick = (
 			()=> {
-				//this.hostname = document.getElementById(`${elementid}_hostname_input`).value;
-				//this.port = document.getElementById(`${elementid}_port_input`).value;
-				//this.ssl = document.getElementById(`${elementid}_ssl_checkbox`).checked;
-				this.endpoint = undefined;
-				let server = {};
-				if( (this.hostname == "") || (this.port =="") || (this.port == 0) ) {
-					this.hostname == "";
-					this.port == 0;
-					this.ssl = 0;
-					this.in_use = false;
+				if( (this.hostname == "") ) {
+					return;
+				}
+				this.endpoint = "telnet";
+				if(this.ssl) {
+					this.enpoint+="s:";
 				} else {
-					server.hostname = this.hostname;
-					server.port = this.port;
-					server.ssl = this.ssl;
-					this.in_use = true;
+					this.endpoint+=":";
+				}
+				this.endpoint+=`//${this.hostname}`;
+				if(this.port > 0 && this.port < 65535) {
+					this.endpoint+=`:${this.port}`;
 				}
 				this.menuhandler.close(this.elementid);
 				this.menuhandler.loadLogin();
 				this.lociterm.resetTerm();
-				this.connect_direct(server);
+				this.lociterm.reconnect_key = "";
+				this.lociterm.endpointConnect(this.endpoint);
 			}
 		);
 
@@ -255,13 +252,11 @@ class ConnectGame {
 				this.hostname = undefined;
 				this.port = undefined;
 				this.ssl = undefined;
-				let server = {};
-				this.in_use = true;
-				server.endpoint = this.endpoint;
 				this.menuhandler.close(this.elementid);
 				this.menuhandler.loadLogin();
 				this.lociterm.resetTerm();
-				this.connect_direct(server);
+				this.lociterm.reconnect_key = "";
+				this.lociterm.endpointConnect(this.endpoint);
 			}
 		);
 
@@ -278,12 +273,6 @@ class ConnectGame {
 		);
 	
 		return(overlay);
-	}
-
-	connect_direct(server) {
-		// console.log(`connect_direct: ${server.hostname} ${server.port} ssl=${server.ssl}`);
-		this.lociterm.reconnect_key = "";
-		this.lociterm.doConnectGame();
 	}
 
 	create_game_select(elementid) {
@@ -320,7 +309,6 @@ class ConnectGame {
 		l = document.createElement('span');
 		cdiv.appendChild(l);
 		l.onclick = (()=> {
-			this.in_use = false;
 			this.wants_to_select = false;
 			this.menuhandler.done(elementid);
 		} );
@@ -431,8 +419,6 @@ class ConnectGame {
 			let data;
 
 			// what do do when a row is clicked? 
-			// open the game.
-			// row.onclick = (() => this.select_gamerow(idx));
 			// open the verbose description.
 			row.onclick = (() => this.about_gamerow(idx));
 
@@ -502,23 +488,6 @@ class ConnectGame {
 	}
 
 	// Connect to the game stored in the this.gamelist by number.
-	select_gamerow(rownumber) {
-		let game = this.gamelist[rownumber];
-		this.endpoint = game.endpoint;
-		this.hostname = game.host;
-		this.port = game.port;
-		this.ssl = game.ssl;
-		this.wants_to_select = false;
-		this.in_use = true;
-		//this.menuhandler.voidLoginAutologin();
-		this.menuhandler.loadLogin();
-		this.menuhandler.close("sys_game_select");
-		this.lociterm.resetTerm();
-		this.lociterm.reconnect_key = "";
-		this.lociterm.doConnectGame();
-	}
-
-	// Connect to the game stored in the this.gamelist by number.
 	about_gamerow(rownumber) {
 		let game = this.gamelist[rownumber];
 		this.wants_to_select = false;
@@ -556,7 +525,6 @@ class ConnectGame {
 			elementid,
 			"",
 			(()=> {
-				this.in_use = false;
 				this.wants_to_select = false;
 				this.menuhandler.done(elementid);
 			})
@@ -827,16 +795,12 @@ class ConnectGame {
 				()=> {
 					let epidx = document.getElementById(`${id}_locators`).value;
 					this.menuhandler.done();
-					this.in_use = true;
-					let server = {};
-					server.endpoint = this.endpoint = game.locators[epidx];
-					this.hostname = "";
-					this.port = 0;
-					this.ssl = 0;
+					this.endpoint = game.locators[epidx];
 					//this.menuhandler.voidLoginAutologin();
 					this.menuhandler.loadLogin();
 					this.lociterm.resetTerm();
-					this.connect_direct(server);
+					this.lociterm.reconnect_key = "";
+					this.lociterm.endpointConnect(this.endpoint);
 				}
 			);
 			deets.appendChild(l);
@@ -861,10 +825,11 @@ class ConnectGame {
 			ret[item[0]] = decodeURIComponent(item[1] || '');
 		});
 
+		this.source = "search";
+		let rk = (this.lociterm.reconnect_key || {});
+
 		// if they gave us both a host and port...
 		if( ret.host && ret.port ) {
-			let rk = (this.lociterm.reconnect_key || {});
-
 			// only dump the reconnect key if host or port are different.
 			if ( (ret.host != rk.host) || (ret.port != rk.port)) {
 				// console.log(`Using search suggestion ${search}`);
@@ -872,18 +837,21 @@ class ConnectGame {
 				this.hostname = ret.host;
 				this.port = ret.port;
 				this.ssl = (ret.ssl || 0);
-				this.in_use = true;
+				this.endpoint = "";
 			}
-		}
-		if (ret.endpoint ) {
-			let rk = (this.lociterm.reconnect_key || {});
+		} else if (ret.endpoint ) {
 			if ( (ret.endpoint != rk.endpoint) ) {
 				console.log(`endpoint is ${ret.endpoint}`);
 				this.lociterm.reconnect_key = "";
+				this.hostname = "";
+				this.port = 0;
+				this.ssl = 0;
 				this.endpoint = ret.endpoint;
-				this.in_use = true;
 			}
+		} else {
+			// they didnt' really offer anything.
 		}
+			
 
 		if( ret.menu ) {
 			let idx = this.lociterm.menuhandler.menuThemes.findIndex( 

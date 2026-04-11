@@ -620,9 +620,8 @@ int main(int argc, char **argv) {
 	locid_log("Starting %s", config->locid_proxy_name);
 	locid_log("Loaded config file %s", configfilename);
 	locid_log("Mountpoint is %s", config->mountpoint);
-	locid_log("Default game is %s %d security %s", 
-		config->game_host, config->game_port,
-		config->game_security
+	locid_log("Default endpoint is %s ", 
+		config->game_default_endpoint
 	);
 
 	if(config->db_inuse == 1) {
