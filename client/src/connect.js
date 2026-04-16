@@ -45,13 +45,6 @@ class ConnectGame {
 		this.menuhandler.mydiv.appendChild(
 			this.create_game_select("sys_game_select")
 		);
-		this.menuhandler.openHandler.set(	
-			"sys_game_select", 
-			() => { 
-				this.wants_to_select = true;
-				this.lociterm.requestGameList(); 
-			}
-		);
 
 		this.menuhandler.mydiv.appendChild(
 			this.create_game_about("sys_game_about")
@@ -284,44 +277,24 @@ class ConnectGame {
 		let deets;
 		let summary;
 
+		let handle = this.menuhandler.create_generic_live_window(
+			elementid,
+			"Game Server",
+			()=> { 
+				this.create_game_select(elementid) ;
+				this.wants_to_select = true;
+			}
+		);
+
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+
+		let overlay = handle.overlay;
+		let content = handle.content;
+		cdiv = content;
+
 		this.elementid = elementid;
-
-		let overlay = document.createElement('div');
-		overlay.id=elementid;
-		overlay.classList.add('overlay');
-		divstack.push(overlay);
-		cdiv = overlay;
-
-		l = document.createElement('form');
-		cdiv.appendChild(l);
-		l.setAttribute("actions","");
-		l.setAttribute("method","dialog");
-		l.classList.add('menupop');
-		divstack.push(l);
-		cdiv = l;
-
-		l = document.createElement('div');
-		cdiv.appendChild(l);
-		l.classList.add('imgcontainer');
-		divstack.push(l);
-		cdiv = l;
-
-		l = document.createElement('span');
-		cdiv.appendChild(l);
-		l.onclick = (()=> {
-			this.wants_to_select = false;
-			this.menuhandler.done(elementid);
-		} );
-		l.classList.add('close');
-		l.title = `Close ${elementid}`;
-		l.innerText = "×";
-
-		l = document.createElement('label');
-		cdiv.appendChild(l);
-		l.innerText = "Game Server";
-
-		divstack.pop(); //imgcontainer
-		cdiv = divstack[divstack.length-1];
 
 		// ------------------- 
 		
@@ -384,6 +357,7 @@ class ConnectGame {
 			}
 		);
 
+		this.lociterm.requestGameList();
 		return(overlay);
 	}
 
