@@ -62,7 +62,7 @@ class NetStat {
 			host="INIT";
 		}
 
-		let lock = (encrypted==true)?"🔐":"🔍";
+		let lock = (encrypted==true)?"🔐":"🔎";
 
 		line = `${host} is ${state} ${lock}`;
 		return(line);

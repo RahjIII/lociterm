@@ -144,6 +144,8 @@ int game_db_exec(proxy_conn_t *pc,char *sqlstr);
 int game_db_is_mssp_updated(proxy_conn_t *pc);
 GString *strip_ansi(char *in, int keepcolor);
 json_object *loci_json_iter(json_object *j, int *idx);
+json_object *game_db_get_server_search_fts(char *search);
+json_object *game_db_get_server_search_std(char *search);
 
 /* Creates a new DB if configured one can't be opened. */
 int game_db_init(char *filename) {
@@ -875,75 +877,18 @@ json_object *game_db_get_server_list(char *search) {
 		);
 		json_object_array_add( aobj, dobj );
 	} else {
-		if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
-			locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
-			return(NULL);
-		}
 
-		if(search && strlen(search)>1) {
-			g_snprintf(pat,sizeof(pat),"%%%s%%",search);
+		if(search && strlen(search)>=3) {
+			aobj = game_db_get_server_search_fts(search);
 		} else {
-			g_snprintf(pat,sizeof(pat),"%%%%");
-		}
-		locid_debug(DEBUG_DB,NULL,"pat is :%s:",pat);
-
-
-		sqlstr = sqlite3_mprintf(
-			"SELECT JSON_OBJECT("
-				"'name',NAME, "
-				"'endpoint', ENDPOINT, "
-				"'default_game', DEFAULT_GAME, "
-				"'updated', UPDATED "
-			") FROM ( "
-				"SELECT "
-					"g.NAME as NAME, "
-					"DEFAULT_GAME, "
-					"IIF( (UNIXEPOCH(CURRENT_TIMESTAMP)-UNIXEPOCH(GAME_UPDATED))/3600 <= %d ,1,0) "
-						"as UPDATED, "
-					"l.url as ENDPOINT "
-				"FROM GAMEDB AS g "
-				"LEFT JOIN ( "
-					"SELECT "
-						"GAME, MAX(PRIORITY), URL "
-					"FROM LOCATORS "
-					"GROUP BY GAME "
-				") AS l on l.game == g.id "
-				"WHERE "
-					"(STATUS IS %d) "
-					"AND ("
-						"(g.host like %Q ) OR "
-						"(g.name like %Q ) OR "
-						"(l.url like %Q ) "
-					") "
-				"GROUP BY g.ID "
-				"ORDER BY "
-					"DEFAULT_GAME DESC, "
-					"UPDATED DESC, "
-					"(LAST_MSSP IS NULL) asc, "
-					"LAST_CONNECTION DESC "
-				"LIMIT 52"
-			");",
-			config->mssp_recently_updated,
-			DBSTATUS_APPROVED,
-			pat,pat,pat
-		);
-
-		locid_debug(DEBUG_DB,NULL,"query is: %s",sqlstr);
-
-		if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
-			locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
-			sqlite3_free(sqlstr);
-			sqlite3_close(db);
-			return(NULL);
+			aobj = game_db_get_server_search_std(NULL);
 		}
 
-		jobj = json_object_new_object();
-		aobj = json_object_new_array();
-		json_object_object_add(jobj, "servers", aobj);
-
-		while (sqlite3_step(stmt) != SQLITE_DONE) {
-			dobj = json_tokener_parse((const char*)sqlite3_column_text(stmt, 0));
-			/* since this is going over the network, remove any zero or null fields. */
+		/* strip out any zero or null items from the aobj, so as to save a
+		 * little network bandwidth. */
+		int len = json_object_array_length(aobj);
+		for(int i=0;i<len;i++) {
+			dobj = json_object_array_get_idx(aobj,i);
 			json_object_object_foreach(dobj,key,val) {
 				if(json_object_get_type(val) == json_type_int) {
 					if(json_object_get_int(val) == 0) {
@@ -954,17 +899,17 @@ json_object *game_db_get_server_list(char *search) {
 					json_object_object_del(dobj,key);
 				}
 			}
-
-			json_object_array_add( aobj, dobj );
 		}
+
+		jobj = json_object_new_object();
+		json_object_object_add(jobj, "servers", aobj);
 
 		locid_debug(DEBUG_DB,NULL,json_object_to_json_string(jobj));
 
-		sqlite3_free(sqlstr);
-		sqlite3_finalize(stmt);
-		sqlite3_close(db);
 	}
 
+	/* let 'em know if suggestions are allowed.  The ui may or may not make use
+	 * of this information, but at least make it avaialble. */
 	dobj = json_object_new_object();
 	json_object_object_add(jobj, "suggestions",	
 		json_object_new_int(
@@ -973,6 +918,202 @@ json_object *game_db_get_server_list(char *search) {
 	);
 
 	return(jobj);
+}
+
+/* returns a json array object containing the matching servers. */
+json_object *game_db_get_server_search_fts(char *search) {
+
+	sqlite3 *db;
+	sqlite3_stmt *stmt=NULL;
+	json_object *aobj=NULL;
+	json_object *dobj=NULL;
+	char *sqlstr=NULL;
+	char *errmsg=NULL;
+	int ret = SQLITE_OK;
+
+	if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
+		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
+		return(NULL);
+	}
+
+	/* being done as one big transaction so as to rollback the virt table. */
+	sqlstr = sqlite3_mprintf("BEGIN TRANSACTION;");
+	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+	if ( ret != SQLITE_OK ) goto cleanup;
+
+	/* create the vtable */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf(
+		"CREATE VIRTUAL TABLE IF NOT EXISTS search "
+		"USING FTS5(id,host,mssp,tokenize = 'trigram');"
+	);
+	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+	if ( ret != SQLITE_OK ) goto cleanup;
+
+	/* populate the fts table. */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf(
+		"INSERT INTO search "
+		"SELECT g.id, g.host, m.MSSP "
+		"FROM gamedb AS g "
+		"LEFT JOIN mssp AS m "
+		"ON (g.last_mssp_id == m.id) "
+		";"
+	);
+	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+	if ( ret != SQLITE_OK ) goto cleanup;
+
+	/* run the query for the jobj. */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf(
+		"SELECT JSON_OBJECT("
+			"'name',NAME, "
+			"'endpoint', ENDPOINT, "
+			"'default_game', DEFAULT_GAME, "
+			"'updated', UPDATED "
+		") FROM ( "
+			"SELECT DISTINCT "
+				"g.NAME as NAME, "
+				"DEFAULT_GAME, "
+				"IIF( (UNIXEPOCH(CURRENT_TIMESTAMP)-UNIXEPOCH(GAME_UPDATED))/3600 <= %d ,1,0) "
+					"as UPDATED, "
+				"l.url as ENDPOINT "
+			"FROM GAMEDB AS g "
+			"LEFT JOIN ( "
+				"SELECT "
+					"GAME, MAX(PRIORITY), URL "
+				"FROM LOCATORS "
+				"GROUP BY GAME "
+			") AS l on l.game == g.id "
+			"WHERE "
+				"(STATUS IS %d) "
+				"AND ("
+					"g.id IN (SELECT id FROM search(%Q)) "
+				") "
+			"GROUP BY g.ID "
+			"ORDER BY "
+				"DEFAULT_GAME DESC, "
+				"UPDATED DESC, "
+				"(LAST_MSSP IS NULL) asc, "
+				"LAST_CONNECTION DESC "
+			"LIMIT 52"
+		");",
+		config->mssp_recently_updated,
+		DBSTATUS_APPROVED,
+		search
+	);
+
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
+		goto cleanup;
+	}
+
+	aobj = json_object_new_array();
+
+	while (sqlite3_step(stmt) == SQLITE_ROW) {
+		dobj = json_tokener_parse((const char*)sqlite3_column_text(stmt, 0));
+		json_object_array_add( aobj, dobj );
+	}
+
+	/* clean up the virutal table with a rollback. */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf("ROLLBACK;");
+	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+	if ( ret != SQLITE_OK ) goto cleanup;
+
+	cleanup: {
+		if(ret != SQLITE_OK) {
+			locid_debug(DEBUG_DB,NULL,"Ooops, %s. sql='%s'",
+				sqlite3_errmsg(db),
+				sqlstr
+			);
+		}
+		if(errmsg) sqlite3_free(errmsg);
+		if(sqlstr) sqlite3_free(sqlstr);
+		if(stmt) sqlite3_finalize(stmt);
+		if(db) sqlite3_close(db);
+	}
+
+	return(aobj);
+}
+
+/* returns a json array object containing the matching servers.  This version
+ * ignores the search string entirely. */
+json_object *game_db_get_server_search_std(char *search) {
+
+	sqlite3 *db;
+	sqlite3_stmt *stmt=NULL;
+	json_object *aobj=NULL;
+	json_object *dobj=NULL;
+	char *sqlstr=NULL;
+	char *errmsg=NULL;
+	int ret = SQLITE_OK;
+
+	if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
+		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
+		return(NULL);
+	}
+
+	/* run the query for the jobj. */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf(
+		"SELECT JSON_OBJECT("
+			"'name',NAME, "
+			"'endpoint', ENDPOINT, "
+			"'default_game', DEFAULT_GAME, "
+			"'updated', UPDATED "
+		") FROM ( "
+			"SELECT DISTINCT "
+				"g.NAME as NAME, "
+				"DEFAULT_GAME, "
+				"IIF( (UNIXEPOCH(CURRENT_TIMESTAMP)-UNIXEPOCH(GAME_UPDATED))/3600 <= %d ,1,0) "
+					"as UPDATED, "
+				"l.url as ENDPOINT "
+			"FROM GAMEDB AS g "
+			"LEFT JOIN ( "
+				"SELECT "
+					"GAME, MAX(PRIORITY), URL "
+				"FROM LOCATORS "
+				"GROUP BY GAME "
+			") AS l on l.game == g.id "
+			"WHERE "
+				"(STATUS IS %d) "
+			"GROUP BY g.ID "
+			"ORDER BY "
+				"DEFAULT_GAME DESC, "
+				"UPDATED DESC, "
+				"(LAST_MSSP IS NULL) asc, "
+				"LAST_CONNECTION DESC "
+			"LIMIT 52"
+		");",
+		config->mssp_recently_updated,
+		DBSTATUS_APPROVED
+	);
+
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
+		goto cleanup;
+	}
+
+	aobj = json_object_new_array();
+
+	while (sqlite3_step(stmt) == SQLITE_ROW) {
+		dobj = json_tokener_parse((const char*)sqlite3_column_text(stmt, 0));
+		json_object_array_add( aobj, dobj );
+	}
+
+	cleanup: {
+		if(ret != SQLITE_OK) {
+			locid_debug(DEBUG_DB,NULL,"Ooops, %s. sql='%s'",
+				sqlite3_errmsg(db),
+				sqlstr
+			);
+		}
+		if(errmsg) sqlite3_free(errmsg);
+		if(sqlstr) sqlite3_free(sqlstr);
+		if(stmt) sqlite3_finalize(stmt);
+		if(db) sqlite3_close(db);
+	}
+
+	return(aobj);
 }
 
 /* return 1 if one of the important vars is updated, 0 otherwise */
@@ -1208,14 +1349,17 @@ void game_db_list_down(void) {
 	return;
 }
 
+
 void game_db_list_info(int gameid) {
 
 	sqlite3 *db;
 	sqlite3_stmt *stmt;
 	json_object *jobj=NULL;
-	char *sqlstr;
+	char *sqlstr=NULL;
+	char *errmsg=NULL;
 	int row, splashlen;
 	char *lastsplash=NULL,*splash=NULL;
+	int ret = SQLITE_OK;
 
 	game_db_status_t filter;
 
@@ -1241,19 +1385,30 @@ void game_db_list_info(int gameid) {
 		gameid
 	);
 
-	if( (game_db_sqlstart(sqlstr,&db,&stmt)) == SQLITE_ROW ) {
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ) {
+		goto cleanup;
+	}
+	while(sqlite3_step(stmt) != SQLITE_DONE) {
 		lastsplash = strdup((const char*)sqlite3_column_text(stmt,0));
 		splash = strdup((const char*)sqlite3_column_text(stmt,1));
 		splashlen = sqlite3_column_int(stmt,2);
+		break;
 	}
 
 	if(!lastsplash) {
 		lastsplash = strdup("(Never)");
-		splash = strdup("");
-		splashlen = 0;
+		splash = strdup("(No splash available)");
+		splashlen = strlen(splash);
 	}
 
-	game_db_sqlstop(&sqlstr,NULL,&stmt); /* keep the db open */
+	GString *splashed = strip_ansi(splash,1);
+	fprintf(stdout,"%s\n\n",splashed->str);
+	g_string_free(splashed,TRUE);
+	fprintf(stdout,"Game ID: %d\n",gameid);
+
+	sqlite3_free(sqlstr);
+	sqlite3_finalize(stmt);
+	stmt = NULL;
 
 	sqlstr = sqlite3_mprintf(
 		"SELECT "
@@ -1266,18 +1421,12 @@ void game_db_list_info(int gameid) {
 		";",
 		gameid
 	);
-	if( (game_db_sqlstart(sqlstr,&db,&stmt)) != SQLITE_ROW ) {
-		locid_log("Ooops.  %s",sqlite3_errmsg(db));
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ) {
 		goto cleanup;
 	}
 
-	GString *splashed = strip_ansi(splash,1);
-	fprintf(stdout,"%s\n\n",splashed->str);
-	g_string_free(splashed,TRUE);
-	fprintf(stdout,"Game ID: %d\n",gameid);
-
 	row=0;
-	do {
+	while (sqlite3_step(stmt) != SQLITE_DONE) {
 		fprintf(stdout,"%15.15s: %s \n",
 			"Host",
 			sqlite3_column_text(stmt,0)	/* name */
@@ -1302,14 +1451,16 @@ void game_db_list_info(int gameid) {
 			);
 		}
 		row++;
-	} while (sqlite3_step(stmt) != SQLITE_DONE);
+	} 
 
 	if(row == 0) {
 		fprintf(stdout,"Not Found\n");
 		goto cleanup;
 	}
 
-	game_db_sqlstop(&sqlstr,NULL,&stmt); /* keep the db open */
+	sqlite3_free(sqlstr);
+	sqlite3_finalize(stmt);
+	stmt = NULL;
 
 	/* print the endpoint data */
 	sqlstr = sqlite3_mprintf(
@@ -1322,21 +1473,25 @@ void game_db_list_info(int gameid) {
 		";",
 		gameid
 	);
-	if( (game_db_sqlstart(sqlstr,&db,&stmt)) == SQLITE_ROW ) {
-		do { 
-			fprintf(stdout,"%15.15s: %s%s",
-				"Address",
-				sqlite3_column_text(stmt,0),
-				(sqlite3_column_int(stmt,1)==DBSTATUS_APPROVED)?"\n":""
-			);
-			if(sqlite3_column_int(stmt,1) != DBSTATUS_APPROVED) {
-				fprintf(stdout," (%s)\n",
-					sqlite3_column_text(stmt,2)
-				);
-			}
-		} while (sqlite3_step(stmt) != SQLITE_DONE);
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ) {
+		goto cleanup;
 	}
-	game_db_sqlstop(&sqlstr,NULL,&stmt); /* keep the db open */
+
+	while (sqlite3_step(stmt) != SQLITE_DONE) {
+		fprintf(stdout,"%15.15s: %s%s",
+			"Address",
+			sqlite3_column_text(stmt,0),
+			(sqlite3_column_int(stmt,1)==DBSTATUS_APPROVED)?"\n":""
+		);
+		if(sqlite3_column_int(stmt,1) != DBSTATUS_APPROVED) {
+			fprintf(stdout," (%s)\n",
+				sqlite3_column_text(stmt,2)
+			);
+		}
+	} 
+	sqlite3_free(sqlstr);
+	sqlite3_finalize(stmt);
+	stmt = NULL;
 
 	/* print scan data */
 	sqlstr = sqlite3_mprintf(
@@ -1351,13 +1506,12 @@ void game_db_list_info(int gameid) {
 		gameid
 	);
 
-	if( (game_db_sqlstart(sqlstr,&db,&stmt)) != SQLITE_ROW ) {
-		locid_log("Ooops.  %s",sqlite3_errmsg(db));
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ) {
 		goto cleanup;
 	}
 
 	row=0;
-	do {
+	while (sqlite3_step(stmt) != SQLITE_DONE) {
 		if(sqlite3_column_text(stmt,0) == NULL) {
 			break;
 		}
@@ -1375,9 +1529,17 @@ void game_db_list_info(int gameid) {
 			sqlite3_column_int(stmt,2)
 		);
 		row++;
-	} while (sqlite3_step(stmt) != SQLITE_DONE);
+	} 
+	if(row == 0) {
+		fprintf(stdout,"%15.15s: %s\n",
+			"Last Scanned",
+			"(never)"
+		);
+	}
+	sqlite3_free(sqlstr);
+	sqlite3_finalize(stmt);
+	stmt = NULL;
 
-	game_db_sqlstop(&sqlstr,NULL,&stmt); /* keep the db open */
 
 	/* print mssp data */
 	sqlstr = sqlite3_mprintf(
@@ -1394,12 +1556,9 @@ void game_db_list_info(int gameid) {
 		gameid
 	);
 
-	/* FIXME */
-	if( (game_db_sqlstart(sqlstr,&db,&stmt)) != SQLITE_OK ) {
-		locid_log("Ooops.  %s",sqlite3_errmsg(db));
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ) {
 		goto cleanup;
 	}
-
 	row=0;
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
 		if(sqlite3_column_text(stmt,0) == NULL) {
@@ -1431,18 +1590,31 @@ void game_db_list_info(int gameid) {
 		);
 		row++;
 	}
-	game_db_sqlstop(&sqlstr,NULL,&stmt); /* keep the db open */
+	sqlite3_free(sqlstr);
+	sqlstr = NULL;
+	sqlite3_finalize(stmt);
+	stmt = NULL;
 
-	cleanup:
+	/* cleanup before leaving. */
+	cleanup: {
 
-	if(lastsplash) free(lastsplash);
-	if(splash) free(splash);
+		if(lastsplash) free(lastsplash);
+		if(splash) free(splash);
 
-	game_db_sqlstop(&sqlstr,&db,&stmt);
+		if(ret != SQLITE_OK) {
+			locid_debug(DEBUG_DB,NULL,"Ooops, %s. sql='%s'",
+				sqlite3_errmsg(db),
+				sqlstr
+			);
+		}
+
+		if(errmsg) sqlite3_free(errmsg);
+		if(sqlstr) sqlite3_free(sqlstr);
+		if(stmt) sqlite3_finalize(stmt);
+		if(db) sqlite3_close(db);
+	}
 
 	fprintf(stdout,"\n");
-
-
 	return;
 }
 
@@ -1761,70 +1933,6 @@ int game_db_delete_game_id(int id) {
 
 	return(ret);
 
-}
-
-/* convienience db wrapper. zSql is a string created with sqlite3_mprintf.  db
- * and ppStmnt are pointers to where the db and prepared statement should be
- * returned. */
-int game_db_sqlstart(char *zSql, sqlite3 **db, sqlite3_stmt **ppStmt) {
-
-	int ret;
-
-	/* make sure there was a sqlstr */
-	if( (zSql == NULL) ||
-		(db == NULL) || (ppStmt == NULL)
-	) {
-		locid_debug(DEBUG_DB,NULL,"Ooops. Called with null parameter.");
-		return(SQLITE_ERROR);
-	}
-
-	/* open up a db conn and set db to it, if db was null */
-	if(*db == NULL) {
-		ret = sqlite3_open(config->db_location, db);
-		if ( ret != SQLITE_OK ) {
-			locid_debug(DEBUG_DB,NULL,"Open. %s",sqlite3_errmsg(*db));
-			return(ret);
-		}
-	}
-
-	ret = sqlite3_prepare_v2(*db,zSql,-1,ppStmt,NULL);
-	if(ret != SQLITE_OK) {
-		locid_debug(DEBUG_DB,NULL,"Prep error, %s. sql='%s'",
-			sqlite3_errmsg(*db),
-			zSql
-		);
-		return(ret);
-	}
-
-	locid_debug(DEBUG_DB,NULL,"sql='%s'",zSql);
-
-	/* execute one step.  Should return SQLITE_DONE if there are no rows
-	 * returned, or SQLITE_ROW if there was a row of data.  Anything else is a
-	 * problem. */
-	ret = sqlite3_step(*ppStmt);
-
-	return(ret);
-		
-}
-
-/* frees db, zSql, and ppStmt if they are set. They don't have to be set! */
-void game_db_sqlstop(char **zSql, sqlite3 **db, sqlite3_stmt **ppStmt) {
-
-	if(ppStmt) {
-		sqlite3_finalize(*ppStmt);
-		*ppStmt = NULL;
-	}
-
-	if(zSql) {
-		if(*zSql) sqlite3_free(*zSql);
-		*zSql = NULL;
-	}
-
-	if(db) {
-		if(*db) sqlite3_close(*db);
-		*db = NULL;
-	}
-	
 }
 
 /* Add an endpoint into the db. If a gameid is non-null, and *gameid is

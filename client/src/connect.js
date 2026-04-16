@@ -347,6 +347,7 @@ class ConnectGame {
 			data.push("✅ Connected");
 			data.push("🔥 Recently Updated");
 			data.push("🔐 Uses Encryption");
+			data.push("🔎 Not Encrypted");
 			data.push("🕸️ Uses WebSocket Telnet");
 
 			data.forEach( (v,i,a) => {
@@ -410,68 +411,100 @@ class ConnectGame {
 		}
 
 		let table  = document.createElement('table');
+		
+		// Could apply a header if you wanted.
+		// let thead = document.createElement('thead');
+		// table.appendChild(thead);
+
+		let tbody = document.createElement('tbody');
+		table.appendChild(tbody);
+
 		let game;
 
-		
-		for (let idx=0; idx<gamedata.servers.length; idx=idx +1) {
-			game = gamedata.servers[idx];
-			let row  = document.createElement('tr');
-			let data;
+		if(gamedata.servers.length > 0) {
+			for (let idx=0; idx<gamedata.servers.length; idx=idx +1) {
+				game = gamedata.servers[idx];
+				let row  = document.createElement('tr');
+				let data;
 
-			// what do do when a row is clicked? 
-			// open the verbose description.
-			row.onclick = (() => this.about_gamerow(idx));
+				// what do do when a row is clicked? 
+				// open the verbose description.
+				row.onclick = (() => this.about_gamerow(idx));
 
-			table.appendChild(row);
+				tbody.appendChild(row);
 
-			data  = document.createElement('td');
-			data.innerText = "";
-			if( (this.enpoint == game.endpoint) ) {
-				// This is the game we're connected to.
-				data.innerText += "✅";
-			}
-			if(game.default_game == 1) {
-				// This is a default game.
-				data.innerText += "📌";
-			}
-			if((game.updated == 1)) {
-				// Server says recently changed mssp data
-				// data.innerText += "🌱";
-				data.innerText += "🔥";
-			} 
-			if( (game.endpoint.startsWith("telnets:")) ||
-				(game.endpoint.startsWith("wss:")) 
-			) {
-				// This is in SSL game.
-				data.innerText += "🔐";
-			}
-			if( (game.endpoint.startsWith("ws:")) ||
-				(game.endpoint.startsWith("wss:"))
-			) {
-				// This is a websocket game
-				data.innerText += "🕸️";
-			}
-
-			row.appendChild(data);
-
-			data  = document.createElement('td');
-			if(game.name && (game.name != "")) {
-				data.innerText = game.name;
-			} else {
-				try {	
-					const endpoint = new URL(game.endpoint);
-					data.innerText = `${endpoint.hostname}`;
-				} catch {
-					data.innerText = `(Unknown)`;
+				data  = document.createElement('td');
+				data.innerText = "";
+				if( (this.enpoint == game.endpoint) ) {
+					// This is the game we're connected to.
+					data.innerText += "✅";
 				}
-				data.style.fontStyle = 'italic';
+				if(game.default_game == 1) {
+					// This is a default game.
+					data.innerText += "📌";
+				}
+				if((game.updated == 1)) {
+					// Server says recently changed mssp data
+					// data.innerText += "🌱";
+					data.innerText += "🔥";
+				} 
+				if( (game.endpoint.startsWith("telnets:")) ||
+					(game.endpoint.startsWith("wss:")) 
+				) {
+					// This is in SSL game.
+					data.innerText += "🔐";
+				} else {
+					// This is an unencrypted game.
+					data.innerText += "🔎";
+				}
+				if( (game.endpoint.startsWith("ws:")) ||
+					(game.endpoint.startsWith("wss:"))
+				) {
+					// This is a websocket game
+					data.innerText += "🕸️";
+				}
+
+				row.appendChild(data);
+
+				data  = document.createElement('td');
+				if(game.name && (game.name != "")) {
+					data.innerText = game.name;
+				} else {
+					try {	
+						const endpoint = new URL(game.endpoint);
+						data.innerText = `${endpoint.hostname}`;
+					} catch {
+						data.innerText = `(Unknown)`;
+					}
+					data.style.fontStyle = 'italic';
+				}
+				if(game.default_game == 1) {
+					data.style.fontWeight = 'bold';
+				}
+				row.appendChild(data);
 			}
-			if(game.default_game == 1) {
-				data.style.fontWeight = 'bold';
-			}
+		} else {
+			// nothing found
+			let row  = document.createElement('tr');
+			let data  = document.createElement('td');
+			data.innerText = "💭";
 			row.appendChild(data);
-			
-			table.appendChild(row);
+			data  = document.createElement('td');
+			data.innerText = "(Nothing Found...)";
+			row.appendChild(data);
+			tbody.appendChild(row);
+		}
+
+		// Could apply a footer if you wanted.
+		// let tfoot = document.createElement('tfoot');
+		// table.appendChild(tfoot);
+
+		let searchterm = document.getElementById("sys_game_select_search_input");
+		let searchlabel = document.getElementById("sys_game_select_search_label");
+		if(searchterm.value.trim() != "") {
+			searchlabel.innerText = `Search found ${gamedata.servers.length}`;
+		} else {
+			searchlabel.innerText = `Search`;
 		}
 
 		gdiv.appendChild(table);
@@ -764,7 +797,19 @@ class ConnectGame {
 		if(game.locators) {
 			let optionList = [];
 			game.locators.forEach(
-				(x)=>optionList.push({name: x, label: x})
+				(x)=> {
+					let l = x;
+					if ( x.startsWith("telnets:") ) {
+						l = "🔐"+x;
+					} else if ( x.startsWith("telnet:") ) {
+						l = "🔎"+x;
+					} else if ( x.startsWith("wss:") ) {
+						l = "🔐🕸️"+x;
+					} else if ( x.startsWith("wss:") ) {
+						l = "🔎🕸️"+x;
+					}
+					optionList.push({name: x, label: l})
+				}
 			);
 
 			// if the currently connected game is in the list, make that the
@@ -813,55 +858,6 @@ class ConnectGame {
 		return;
 	}
 
-	// search is a string in url search format, i.e. "?var1=val1&var2=val2",
-	// as would be obtained from document.location.search.
-	connect_from_search(search) {
-
-		let ret = new Object;
-		let items = search.slice(1).split('&');
-
-		items.forEach( (item) => {
-			item = item.split('=');
-			ret[item[0]] = decodeURIComponent(item[1] || '');
-		});
-
-		this.source = "search";
-		let rk = (this.lociterm.reconnect_key || {});
-
-		// if they gave us both a host and port...
-		if( ret.host && ret.port ) {
-			// only dump the reconnect key if host or port are different.
-			if ( (ret.host != rk.host) || (ret.port != rk.port)) {
-				// console.log(`Using search suggestion ${search}`);
-				this.lociterm.reconnect_key = "";
-				this.hostname = ret.host;
-				this.port = ret.port;
-				this.ssl = (ret.ssl || 0);
-				this.endpoint = "";
-			}
-		} else if (ret.endpoint ) {
-			if ( (ret.endpoint != rk.endpoint) ) {
-				console.log(`endpoint is ${ret.endpoint}`);
-				this.lociterm.reconnect_key = "";
-				this.hostname = "";
-				this.port = 0;
-				this.ssl = 0;
-				this.endpoint = ret.endpoint;
-			}
-		} else {
-			// they didnt' really offer anything.
-		}
-			
-
-		if( ret.menu ) {
-			let idx = this.lociterm.menuhandler.menuThemes.findIndex( 
-				(x)=>{return(x.name === ret.menu)}
-			);
-			if(idx != -1) {
-				this.lociterm.menuhandler.applyMenuNo(idx);
-			}
-		}
-	}
 
 	// Create a div with a titled link in it.
 	connect_link( name, href, text="" ) {

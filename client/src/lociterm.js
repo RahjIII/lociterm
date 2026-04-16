@@ -139,6 +139,7 @@ class LociTerm {
 		this.lastResize = "";
 		this.login = { requested: 0, name: "", password: "", remember: 1 };
 		this.socket = undefined;
+		this.endpoint = undefined;
 		this.reconnect_key = "";
 		this.url = "";
 		this.nerfbar = new NerfBar(this,"nerfbar");
@@ -148,8 +149,6 @@ class LociTerm {
 		this.encodings = ["utf-8", "cp437", "big5", "gbk", "ascii"];
 		this.encoding = "utf-8";
 		this.cpdecoder = new CpDecoder();
-
-
 
 		console.log(`Unicode version is ${this.terminal.unicode.activeVersion}`);
 		this.terminal.loadAddon(this.fitAddon);
@@ -326,13 +325,20 @@ class LociTerm {
 
 		// The client might have a reconnect key that it wants to send up to
 		// the server.
-		if(this.reconnect_key != "") {
+		if(this.reconnect_key) {
 			// if the reconnect endpoint is the same as the requested one, the
 			// request is copied from the saved reconnect_key.  It may or may
 			// not have a reconnect uuid.
-			if(this.reconnect_key.endpoint == endpoint) {
+			console.log(`reconnect_key.endpoint is ${this.reconnect_key.endpoint}`);
+			console.log(`              endpoint is ${endpoint}`);
+
+			if(endpoint == undefined || this.reconnect_key.endpoint == endpoint) {
+				console.log(`they match`);
 				request = { ...this.reconnect_key };
-			} 
+				delete request.icon;
+			} else {
+				request.endpoint = endpoint;
+			}
 		} else {
 			request.endpoint = endpoint;
 		}
@@ -725,8 +731,10 @@ class LociTerm {
 				if( robj.reconnect) {
 					if ((robj.reconnect == "invalidate")) {
 						delete this.reconnect_key.reconnect;
+						this.endpoint = undefined;
 					} else {
 						this.reconnect_key = robj;
+						this.endpoint = robj.endpoint;
 					}
 				}
 				if (robj.state) {
@@ -765,15 +773,19 @@ class LociTerm {
 						this.menuhandler.close("sys_oob_message");
 					}
 				}
-				let sobj = {};
-				sobj.host = this.reconnect_key.host;
-				sobj.port = this.reconnect_key.port;
-				sobj.ssl = this.reconnect_key.ssl;
-				localStorage.setItem("reconnect_key",JSON.stringify(sobj));
-				if(this.reconnect_key.reconnect !== undefined) {
-					sobj.reconnect = this.reconnect_key.reconnect;
-				}
+
+				// Save the reconnect key to storage.
+				let sobj = { ...this.reconnect_key };
+				delete sobj.icon;  // no need to save the icon.
+				// save the key in per-session storage so that it can be
+				// re-fetched after a browser unload on mobile platforms
 				sessionStorage.setItem("reconnect_key",JSON.stringify(sobj));
+				// ...but in local storage, save it without the reconnect uuid,
+				// so that lociterm opened in a different tab will always
+				// request a new session.
+				delete sobj.reconnect;
+				localStorage.setItem("reconnect_key",JSON.stringify(sobj));
+
 				break;	
 			}
 			case Command.GMCP_DATA: {
@@ -877,7 +889,7 @@ class LociTerm {
 					this.doWindowResize();
 
 					// Request connection to the saved reconnect game, or the default.
-					this.endpointConnect();
+					this.endpointConnect(this.endpoint);
 					this.menuhandler.close("sys_connect");
 				}
 				break;
@@ -1026,6 +1038,63 @@ class LociTerm {
 			},
 			delay
 		);
+	}
+
+	// search is a string in url search format, i.e. "?var1=val1&var2=val2", as
+	// would be obtained from document.location.search.  Sets various internal
+	// parameters including menu, endpoint, and host/port format urls.
+	parse_url_args(search) {
+
+		// parse the search component
+		let opt = new Object;
+		let items = search.slice(1).split('&');
+		items.forEach( (item) => {
+			item = item.split('=');
+			opt[item[0]] = decodeURIComponent(item[1] || '');
+		});
+
+		// Apply the arguments
+
+		// menu overrides the user's menu
+		if( opt.menu ) {
+			let idx = this.menuhandler.menuThemes.findIndex( 
+				(x)=>{return(x.name === opt.menu)}
+			);
+			if(idx != -1) {
+				this.menuhandler.applyMenuNo(idx);
+			}
+		}
+		
+		// if both host and port were provided, build a telnet endpoint from it.
+		if( opt.host && opt.port ) {
+			let ep = "telnet";
+			if (opt.ssl) {
+				ep += "s";
+			}
+			ep += `://${opt.host}:${opt.port}`
+			try { 
+				// force a little sanity onto the the thing.
+				let u = new URL(ep.toLowerCase(ep));
+				this.endpoint = u.href;
+				console.log(`Host/port parsed from URL: ${this.endpoint}`);
+			} catch {
+				console.log("Bad host/port argument in URL.");
+				// nope, don't set the endpoint.
+			}
+		}
+		
+		// see if an url encoded endpoint was provided.
+		if (opt.endpoint) {
+			try { 
+				// force a little sanity onto the the thing.
+				let u = new URL(opt.endpoint.toLowerCase(opt.endpoint));
+				this.endpoint = u.href;
+				console.log(`Endpoint parsed from URL: ${this.endpoint}`);
+			} catch {
+				console.log("Bad endpoint argument in URL.");
+				// nope, don't set the endpoint.
+			}
+		}
 	}
 
 }

@@ -916,8 +916,12 @@ class MenuHandler {
 	// the key was built from host and port before there were endpoints.
 	credsetKeyOld() {
 		let cg = this.lociterm.reconnect_key || { host: "-", port: 23 };
-		let ep = new URL(this.lociterm.reconnect_key.endpoint);
-		return(`${ep.hostname}${ep.port}`);
+		try {
+			let ep = new URL(this.lociterm.reconnect_key.endpoint);
+			return(`${ep.hostname}${ep.port}`);
+		} catch {
+			return(`none`);
+		}
 	}
 
 	credsetKey() {
