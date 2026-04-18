@@ -295,7 +295,8 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 			"'icon',ICON, "
 			"'status',STATUS, "
 			"'default_game',DEFAULT_GAME, "
-			"'game_updated',GAME_UPDATED "
+			"'game_updated',GAME_UPDATED, "
+			"'epstatus',epstatus "
 		") FROM ( "
 			"select "
 				"g.id, "
@@ -306,7 +307,8 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 				"g.ICON,"
 				"g.status, "
 				"g.default_game, "
-				"g.game_updated "
+				"g.game_updated, "
+				"l.status as epstatus "
 			"FROM LOCATORS as l "
 			"LEFT JOIN GAMEDB as g on g.id == l.game "
 			"WHERE "
@@ -343,7 +345,7 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 		return(NULL);
 	}
 
-	/* add in the endpoints in priority order. */
+	/* add in the endpoints to the returned object in priority order. */
 	int gameid = json_object_get_int(json_object_object_get(jobj,"id"));
 
 	locid_debug(DEBUG_DB,NULL,"Found gamedb id %d.",gameid);
@@ -351,9 +353,12 @@ json_object *game_db_endpoint_lookup(endpoint_req_t *endpoint) {
 	sqlstr = sqlite3_mprintf(
 		"SELECT URL "
 		"FROM LOCATORS WHERE GAME IS %d "
+		"AND STATUS IN (%d,%d) "
 		"ORDER BY PRIORITY DESC "
 		";",
-		gameid
+		gameid,
+		DBSTATUS_APPROVED,
+		DBSTATUS_NOT_CHECKED
 	);
 
 	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
@@ -472,17 +477,26 @@ int game_db_suggest(proxy_conn_t *pc, endpoint_req_t *req) {
 			return(dbstatus);
 		} else {
 			locid_debug(DEBUG_DB,NULL,"'%s' is NOT in the db.",req->url);
+			if(config->db_suggestions == DBSTATUS_BANNED) {
+				locid_debug(DEBUG_DB,NULL,"Suggestions ARE NOT allowed by config.");
+				return(DBSTATUS_BANNED);
+			} else {
+				locid_debug(DEBUG_DB,NULL,"Suggestions are allowed by config.");
+			}
 		}
 	}
 
 	/* OK, this is a newly suggested endpoint */
 
 	/* lets take the default for new suggestions. */
-	dbstatus = config->db_suggestions;
+	/* dbstatus = config->db_suggestions; */
+	/* no, lets not. */
+	dbstatus = DBSTATUS_NOT_CHECKED;
+
 	if (dbstatus == DBSTATUS_BANNED) {
 		/* corresponds to suggestions being neither "open" nor "queued" i.e.
 		 * "closed"*/
-		locid_debug(DEBUG_DB,NULL,"Not saving suggestions, per config.");
+		locid_debug(DEBUG_DB,NULL,"NOT saving suggestions, per config.");
 		do_not_save = 1;
 	}
 
@@ -531,28 +545,22 @@ int game_db_suggest(proxy_conn_t *pc, endpoint_req_t *req) {
 
 }
 
-/* zero on success, non zero on error. */
+/* zero on success, non zero on error. Always updates the active endpoint
+ * status.  May update the overall game status. */
 int game_db_update_status(proxy_conn_t *pc,int dbstatus) {
 
 	char *sqlstr=NULL;
-	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
 
-	if(id == 0) return(-1);
-
-	sqlstr = sqlite3_mprintf(
-		"UPDATE GAMEDB \
-			SET STATUS = %d \
-			WHERE \
-			ID IS %d \
-		;",
-		dbstatus,id
-	);
-
-	int ret = game_db_exec(pc,sqlstr);
-	sqlite3_free(sqlstr);
-	if(ret != SQLITE_OK) return(ret);
-
+	/* get the current endpoint status */
 	int epid = json_object_get_int(json_object_object_get(pc->game_db_entry,"epid"));
+	int epstatus = json_object_get_int(json_object_object_get(pc->game_db_entry,"epstatus"));
+	
+	if(epid == 0) {
+		locid_debug(DEBUG_DB,pc,"Couldn't find the epid in pc->game_db_entry.");
+		return(-1);
+	}
+
+	/* Can always update the enpoint's status */
 	sqlstr = sqlite3_mprintf(
 		"UPDATE LOCATORS \
 			SET STATUS = %d \
@@ -562,8 +570,57 @@ int game_db_update_status(proxy_conn_t *pc,int dbstatus) {
 		dbstatus,epid
 	);
 
-	ret = game_db_exec(pc,sqlstr);
+	int ret = game_db_exec(pc,sqlstr);
 	sqlite3_free(sqlstr);
+	if(ret != SQLITE_OK) return(ret);
+
+	/* and update the game_db_entry jobj with the current result. */
+	json_object_object_del(pc->game_db_entry,"epstatus");
+	json_object_object_add(pc->game_db_entry,"epstatus",
+		json_object_new_int(dbstatus)
+	);
+
+	locid_debug(DEBUG_DB,pc,"Set epstatus to %d",dbstatus);
+
+	/* Might be able to update the overall game status. */
+
+	/* get the current overall game status */
+	int gid = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
+	int gstatus = json_object_get_int(json_object_object_get(pc->game_db_entry,"status"));
+
+	if(gid == 0) {
+		locid_debug(DEBUG_DB,pc,"Couldn't find the gid in pc->game_db_entry.");
+		return(-1);
+	}
+
+	if( (dbstatus == DBSTATUS_APPROVED) && ( 
+			(gstatus == DBSTATUS_NULL) ||
+			(gstatus == DBSTATUS_NOT_CHECKED) ||
+			(gstatus == DBSTATUS_NO_ANSWER) ||
+			(gstatus == DBSTATUS_BAD_PROTOCOL)
+		) 
+	) {
+
+		sqlstr = sqlite3_mprintf(
+			"UPDATE GAMEDB \
+				SET STATUS = %d \
+				WHERE \
+				ID IS %d \
+			;",
+			dbstatus,gid
+		);
+
+		ret = game_db_exec(pc,sqlstr);
+		sqlite3_free(sqlstr);
+
+		/* and update the game_db_entry jobj with the result. */
+		json_object_object_del(pc->game_db_entry,"status");
+		json_object_object_add(pc->game_db_entry,"status",
+			json_object_new_int(dbstatus)
+		);
+		locid_debug(DEBUG_DB,pc,"Set status to %d",dbstatus);
+
+	}
 
 	return(ret);
 
@@ -834,13 +891,26 @@ void game_db_learn_mssp_endpoints(proxy_conn_t *pc) {
 
 }
 
+/* returns the overall status of the game. */
 int game_db_get_status(proxy_conn_t *pc) {
 	return(json_object_get_int(json_object_object_get(pc->game_db_entry,"status")));
 }
 
+/* returns the id of the game. */
 int game_db_get_gameid(proxy_conn_t *pc) {
 	if(!pc->game_db_entry) return(-1);
 	return(json_object_get_int(json_object_object_get(pc->game_db_entry,"id")));
+}
+
+/* returns the status of the current endpoint. */
+int game_db_get_epstatus(proxy_conn_t *pc) {
+	return(json_object_get_int(json_object_object_get(pc->game_db_entry,"epstatus")));
+}
+
+/* returns the epid of the endpoint. */
+int game_db_get_epid(proxy_conn_t *pc) {
+	if(!pc->game_db_entry) return(-1);
+	return(json_object_get_int(json_object_object_get(pc->game_db_entry,"epid")));
 }
 
 int game_db_get_default_game(proxy_conn_t *pc) {

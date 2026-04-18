@@ -180,7 +180,11 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 				/* These other responses mean we aren't going to try to
 				 * connect again. Admin can review and delete/redact/accept
 				 * whatever manually.*/
-				loci_client_send_connectmsg(pc,"suggest","");
+				if(config->db_suggestions == DBSTATUS_BANNED) {
+					loci_client_send_connectmsg(pc,"select","");
+				} else {
+					loci_client_send_connectmsg(pc,"suggest","");
+				}
 				/* return will leave user hanging, break will load the default game. */
 				return(-1);
 				/* break; */

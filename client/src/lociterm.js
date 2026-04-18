@@ -732,6 +732,7 @@ class LociTerm {
 					if ((robj.reconnect == "invalidate")) {
 						delete this.reconnect_key.reconnect;
 						this.endpoint = undefined;
+						this.connectgame.wants_to_select = false;
 					} else {
 						this.reconnect_key = robj;
 						this.endpoint = robj.endpoint;
@@ -1065,7 +1066,8 @@ class LociTerm {
 			}
 		}
 		
-		// if both host and port were provided, build a telnet endpoint from it.
+		// if both host and port were provided, build a telnet endpoint from
+		// it, and forget any reconnect key.
 		if( opt.host && opt.port ) {
 			let ep = "telnet";
 			if (opt.ssl) {
@@ -1076,6 +1078,7 @@ class LociTerm {
 				// force a little sanity onto the the thing.
 				let u = new URL(ep.toLowerCase(ep));
 				this.endpoint = u.href;
+				this.reconnect_key = {};
 				console.log(`Host/port parsed from URL: ${this.endpoint}`);
 			} catch {
 				console.log("Bad host/port argument in URL.");
@@ -1083,12 +1086,14 @@ class LociTerm {
 			}
 		}
 		
-		// see if an url encoded endpoint was provided.
+		// see if an url encoded endpoint was provided, and forget any
+		// reconnect key.
 		if (opt.endpoint) {
 			try { 
 				// force a little sanity onto the the thing.
 				let u = new URL(opt.endpoint.toLowerCase(opt.endpoint));
 				this.endpoint = u.href;
+				this.reconnect_key = {};
 				console.log(`Endpoint parsed from URL: ${this.endpoint}`);
 			} catch {
 				console.log("Bad endpoint argument in URL.");

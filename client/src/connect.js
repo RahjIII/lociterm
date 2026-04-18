@@ -242,9 +242,9 @@ class ConnectGame {
 		l.innerText = "Connect";
 		l.onclick = (
 			()=> {
-				this.hostname = undefined;
-				this.port = undefined;
-				this.ssl = undefined;
+				this.hostname = "";
+				this.port = 0
+				this.ssl = 0;
 				this.menuhandler.close(this.elementid);
 				this.menuhandler.loadLogin();
 				this.lociterm.resetTerm();
@@ -357,7 +357,7 @@ class ConnectGame {
 			}
 		);
 
-		this.lociterm.requestGameList();
+		this.lociterm.requestGameList("");
 		return(overlay);
 	}
 
@@ -505,15 +505,11 @@ class ConnectGame {
 	}
 
 	about_game_open() {
-		if(this.aboutgame == undefined) {
+		if((this.aboutgame == undefined) || (this.aboutgame = -1)) {
 			let req = new Object;
-			try {
-				req.endpoint = this.endpoint;
-				this.lociterm.requestGameInfo(req);
-				this.aboutgame = -1;
-			} catch {
-				// oh well.  can't do it, can't do it.
-			}
+			req.endpoint = this.lociterm.endpoint;
+			this.lociterm.requestGameInfo(req);
+			this.aboutgame = -1;
 		}
 	}
 
@@ -869,7 +865,7 @@ class ConnectGame {
 		this.searchTimeout = setTimeout(() => this.doSearchInput(val) , 500.0); 
 	}
 
-	doSearchInput(val) {
+	doSearchInput(val="") {
 		val = val.trim();
 		this.lociterm.requestGameList(val);
 	}

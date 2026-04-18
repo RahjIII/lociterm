@@ -280,6 +280,8 @@ void loci_client_send_connectmsg(proxy_conn_t *pc, char *state, char *msg) {
 
 	r = json_object_new_object();
 	if(state) {
+		/* valid states understood by the client are: approved banned checking
+		 * default reconnect select suggest */
 		json_object_object_add(r,"state",json_object_new_string(state));
 	}
 	if(msg) {

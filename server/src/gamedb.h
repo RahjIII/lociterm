@@ -59,6 +59,8 @@ int game_db_update_lastconnection(proxy_conn_t *pc);
 int game_db_update_mssp(proxy_conn_t *pc);
 int game_db_get_status(proxy_conn_t *pc);
 int game_db_get_gameid(proxy_conn_t *pc);
+int game_db_get_epstatus(proxy_conn_t *pc);
+int game_db_get_epid(proxy_conn_t *pc);
 int game_db_get_default_game(proxy_conn_t *pc);
 json_object *game_db_get_server_list(char *search);
 void game_db_list(int approved);
