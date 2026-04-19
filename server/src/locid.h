@@ -51,6 +51,7 @@ struct locid_conf {
 	char *game_name;
 	char *game_default_endpoint;
 	char *game_sws_protocol;
+	int  game_sws_validate;
 	char *cert_file;
 	char *key_file;
 	char *chain_file;

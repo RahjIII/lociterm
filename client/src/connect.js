@@ -28,8 +28,8 @@ class ConnectGame {
 		this.lociterm = lociterm;
 		this.menuhandler = menuhandler;
 		this.elementid = "";
-		this.endpoint = "telnet://localhost:4000/";
-		this.hostname = "localhost";
+		this.endpoint = "";
+		this.hostname = "";
 		this.port = "4000";
 		this.ssl = false;
 		this.wants_to_select = false;
@@ -48,12 +48,6 @@ class ConnectGame {
 
 		this.menuhandler.mydiv.appendChild(
 			this.create_game_about("sys_game_about")
-		);
-		this.menuhandler.openHandler.set(	
-			"sys_game_about", 
-			() => { 
-				this.about_game_open(); 
-			}
 		);
 
 	}
@@ -114,6 +108,7 @@ class ConnectGame {
 			"Suggest & Connect",
 			()=>this.create_connect_direct(elementid),
 			()=> {
+				this.wants_to_select = false;
 				this.menuhandler.done(elementid);
 			} 
 		);
@@ -128,6 +123,8 @@ class ConnectGame {
 		let content = handle.content;
 
 		cdiv = content;
+
+		this.wants_to_select = true;
 
 		l = document.createElement('form');
 		cdiv.appendChild(l);
@@ -283,6 +280,10 @@ class ConnectGame {
 			()=> { 
 				this.create_game_select(elementid) ;
 				this.wants_to_select = true;
+			},
+			()=> {
+				this.wants_to_select = false;
+				this.menuhandler.done(elementid);
 			}
 		);
 
@@ -351,9 +352,9 @@ class ConnectGame {
 		l.innerText = "Suggest New";
 		l.onclick = (
 			()=> {
+				this.wants_to_select = false;
 				this.menuhandler.close(this.elementid);
 				this.menuhandler.open("sys_connect_direct");
-				this.wants_to_select = false;
 			}
 		);
 
@@ -504,6 +505,8 @@ class ConnectGame {
 		this.lociterm.requestGameInfo(game);
 	}
 
+	// If there's not currently an 'aboutgame' object, try and grab one before
+	// updating the about game window.
 	about_game_open() {
 		if((this.aboutgame == undefined) || (this.aboutgame = -1)) {
 			let req = new Object;
@@ -522,18 +525,24 @@ class ConnectGame {
 		let deets;
 		let summary;
 
-		this.elementid = elementid;
-
-		let divs = this.menuhandler.create_generic_window(
+		let handle = this.menuhandler.create_generic_live_window(
 			elementid,
-			"",
-			(()=> {
+			"About Server",
+			()=>this.create_game_about(elementid),
+			()=> {
 				this.wants_to_select = false;
 				this.menuhandler.done(elementid);
-			})
+			} 
 		);
-		let overlay = divs[0];
-		let content = divs[1];
+
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+
+		this.elementid = elementid;
+
+		let overlay = handle.overlay;
+		let content = handle.content;
 
 		cdiv = content;
 		cdiv.classList.add('gameabout');
@@ -563,18 +572,9 @@ class ConnectGame {
 		cdiv.appendChild(l);
 		l.classList.add('gameabout');
 		l.id = `${elementid}_gameabout`;
-		l.innerText = "(Nothing yet...)";
+		l.innerText = "(Nothing Yet...)";
 
-//		l = document.createElement('button');
-//		cdiv.appendChild(l);
-//		l.id = `${elementid}_connect`;
-//		l.setAttribute("type","submit");
-//		l.innerText = "Connect";
-//		l.onclick = (
-//			()=> {
-//				this.menuhandler.close('sys_game_about');
-//			}
-//		);
+		this.about_game_open();
 
 		return(overlay);
 	}

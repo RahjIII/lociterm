@@ -231,7 +231,7 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 	case LWS_CALLBACK_CLIENT_CONNECTION_ERROR:
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_CLIENT_CONNECTION_ERROR.");
 
-		locid_info(pc,"game lws connection error: %s",
+		locid_info(pc,"Game LWS connection error, %s",
 			(in)?in:"(No error message)"
 		);
 
@@ -316,9 +316,28 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 		char val[1024];
 		int len = lws_hdr_copy(wsi,val,sizeof(val),WSI_TOKEN_PROTOCOL);
 		if(len != -1) {
-			locid_debug(DEBUG_GAME,pc,"Using Sec-WebSocket-Protocol '%s'",val);
+			locid_debug(DEBUG_GAME,pc,"Game chose Sec-WebSocket-Protocol '%s'",val);
 		} else {
-			locid_debug(DEBUG_GAME,pc,"No Sec-WebSocket-Protocol found");
+			locid_debug(DEBUG_GAME,pc,"Game did not chose a Sec-WebSocket-Protocol");
+			*val = '\0';
+		}
+
+		/* if validation is enabled, check that the upgraded protocol is one of
+		 * the ones we offered. */
+		if(config->game_sws_validate && strcmp(config->game_sws_protocol,"")) {
+			gchar **allowed = g_strsplit(config->game_sws_protocol,",",-1);
+			gboolean validated = g_strv_contains((const gchar**) allowed,val);
+			g_strfreev(allowed);
+			if(!validated) {
+				locid_debug(DEBUG_GAME,pc,"Could not find '%s' in configured protocls '%s'.",
+					val,
+					config->game_sws_protocol
+				);
+				locid_info(pc,"Game Sec-WebSocket-Protocol validation failed.");
+				/* close the connection. */
+				return(-1);
+			}
+
 		}
 		break;
 	}

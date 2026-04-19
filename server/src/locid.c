@@ -287,6 +287,7 @@ struct locid_conf *new_config(char *filename) {
 
 	c->game_name = get_conf_string(gkf,"game","name","Default Game");
 	c->game_sws_protocol = get_conf_string(gkf,"game","sws_protocol","telnet");
+	c->game_sws_validate = get_conf_boolean(gkf,"game","sws_validate",1);
 
 	c->cert_file = get_conf_string(gkf,"ssl","cert","cert.pem");
 	c->key_file = get_conf_string(gkf,"ssl","key","key.pem");
