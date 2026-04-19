@@ -127,7 +127,10 @@ class MenuHandler {
 			} else {
 				let focusme = e.getElementsByClassName("overlay_content")[0];
 				if( focusme != null ) {
-					focusme.firstElementChild.focus();
+					let kid = this.firstFocusable(focusme);
+					if(kid) kid.focus();
+				//	focusme.firstElementChild.focus();
+					console.log(`${document.activeElement} id=${document.activeElement.id} txt=${document.activeElement.innerText.substring(0,10)}`);
 				} else {
 					e.firstElementChild.focus();
 				}
@@ -2074,6 +2077,30 @@ class MenuHandler {
 			this.applyMenuNo(idx);
 		}
 	}
+
+	firstFocusable(e) {
+		const focusSelector = `
+			a[href],
+			button:not([disabled]),
+			input:not([disabled]),
+			select:not([disabled]),
+			textarea:not([disabled]),
+			[tabindex]:not([tabindex^="-"]),
+			[contentEditable="true"],
+			summary
+		`;
+		if(!e) return(e);
+		if (e.nodeType == Node.ELEMENT_NODE && e.matches(focusSelector)) {
+			return(e);
+		}
+		let kid = e.firstChild;
+		while (kid) {
+			kid = this.firstFocusable(kid);
+			if(kid) return(kid);
+		}
+		return(this.firstFocusable(e.nextSibling));
+	}
+
 
 }
 
