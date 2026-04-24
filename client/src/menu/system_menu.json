@@ -36,7 +36,7 @@
 		{ "id": "sys_client_settings",
 			"item" : [
 				{
-					"label": "Game Server",
+					"label": "Server List",
 					"open": "sys_game_select"
 				},
 				{

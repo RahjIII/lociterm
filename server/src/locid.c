@@ -70,6 +70,7 @@ static struct lws_protocols protocols[] = {
 
 struct lws_protocol_vhost_options *extra_mimetypes(void);
 void free_extra_mimetypes(struct lws_protocol_vhost_options *f);
+int parseidarg(char *arg, int *gameid, int *epid);
 
 void sigint_handler(int sig) {
 	uv_stop(uv_default_loop());
@@ -432,6 +433,7 @@ int main(int argc, char **argv) {
 	int listinfo = -1;
 	int dbinfo_id = 0;
 	int dbupdate_id = -1;
+	int dbupdate_epid = -1;
 	game_db_status_t dbupdate_status = DBSTATUS_NOT_CHECKED;
 	struct lws_context_creation_info info;
 	struct lws_context *context = NULL;
@@ -493,25 +495,25 @@ int main(int argc, char **argv) {
 				break;
 			case 'F':
 				scan_forced = 1;
-				fix_id = atoi(optarg);
+				parseidarg(optarg,&fix_id,&dbupdate_epid);
 				break;
 			case 's':
 				listscan = 1;
 				break;
 			case 'A':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_APPROVED;
 				break;
 			case 'B':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_BANNED;
 				break;
 			case 'R':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_REDACTED;
 				break;
 			case 'D':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_NULL;
 				break;
 			case 'i':
@@ -614,7 +616,7 @@ int main(int argc, char **argv) {
 	}
 
 	if( dbupdate_id > 0) {
-		game_db_update(dbupdate_id,dbupdate_status);
+		game_db_update(dbupdate_id,dbupdate_epid,dbupdate_status);
 		exit(EXIT_SUCCESS);
 	}
 
@@ -801,4 +803,20 @@ struct lws_context *locid_get_default_lws_context(void) {
 /* Stop the main event loop. */
 void locid_stop(void) {
 	uv_stop(uv_default_loop());
+}
+
+int parseidarg(char *arg, int *gameid, int *epid) {
+
+	*gameid = -1;
+	*epid = -1;
+
+	if(sscanf(arg,"%d.%d",gameid,epid) == 2) {
+		return(2);
+	}
+	if(sscanf(arg,"%d",gameid) == 1) {
+		*epid = -1;
+		return(1);
+	}
+	return(0);
+
 }

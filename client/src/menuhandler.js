@@ -129,8 +129,6 @@ class MenuHandler {
 				if( focusme != null ) {
 					let kid = this.firstFocusable(focusme);
 					if(kid) kid.focus();
-				//	focusme.firstElementChild.focus();
-					console.log(`${document.activeElement} id=${document.activeElement.id} txt=${document.activeElement.innerText.substring(0,10)}`);
 				} else {
 					e.firstElementChild.focus();
 				}

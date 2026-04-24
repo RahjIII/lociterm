@@ -160,7 +160,7 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 			case DBSTATUS_REDACTED: 
 				/* redacted is approved- it doesn't show up in the main list. */
 				/* approved means it doesn't have to pass any protocol checks. */
-				loci_client_send_connectmsg(pc,"approved","");
+				//loci_client_send_connectmsg(pc,"approved","");
 				security_require(pc,0,0);
 				ret = loci_connect_to_endpoint(pc,req);
 				return(ret);
@@ -169,7 +169,7 @@ int loci_connect_requested_game(proxy_conn_t *pc) {
 				/* not_checked means its still ok to try and connect, to
 				 * see if protocol checks pass.*/
 				/* same with NO_ANSWER */
-				loci_client_send_connectmsg(pc,"checking","Thanks for the suggestion!");
+				//loci_client_send_connectmsg(pc,"checking","Thanks for the suggestion!");
 				/* DO enforce security checks. */
 				security_require(pc,config->db_min_protocol,3);
 				ret = loci_connect_to_endpoint(pc,req);
@@ -322,7 +322,8 @@ int loci_connect_to_endpoint(proxy_conn_t *pc, endpoint_req_t *req) {
 		return(0);
 	}
 
-	loci_client_send_key(pc);
+	// Lets try deferring sending the key until an actual connect.
+	// loci_client_send_key(pc);
 
 	return(0);
 }

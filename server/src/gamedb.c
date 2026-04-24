@@ -1537,7 +1537,8 @@ void game_db_list_info(int gameid) {
 		"SELECT "
 			"URL, "
 			"STATUS, "
-			"(SELECT STATUS FROM GAMEDBSTATUS WHERE GAMEDBSTATUS.ID == LOCATORS.STATUS) "
+			"(SELECT STATUS FROM GAMEDBSTATUS WHERE GAMEDBSTATUS.ID == LOCATORS.STATUS), "
+			"ROWID "
 		"FROM LOCATORS WHERE GAME IS %d "
 		"ORDER BY PRIORITY DESC "
 		";",
@@ -1548,9 +1549,10 @@ void game_db_list_info(int gameid) {
 	}
 
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
-		fprintf(stdout,"%15.15s: %s%s",
+		fprintf(stdout,"%15.15s: %s [%d.%d]%s",
 			"Address",
 			sqlite3_column_text(stmt,0),
+			gameid,sqlite3_column_int(stmt,3),
 			(sqlite3_column_int(stmt,1)==DBSTATUS_APPROVED)?"\n":""
 		);
 		if(sqlite3_column_int(stmt,1) != DBSTATUS_APPROVED) {
@@ -1688,7 +1690,7 @@ void game_db_list_info(int gameid) {
 	return;
 }
 
-void game_db_update(int id,game_db_status_t status) {
+void game_db_update(int id,int epid,game_db_status_t status) {
 
 	sqlite3 *db;
 	char *errmsg;
@@ -1705,21 +1707,44 @@ void game_db_update(int id,game_db_status_t status) {
 		return;
 	}
 
+	/* it was a deletion request. */
+
 	if(status == DBSTATUS_NULL) {
-		/* it was a deletion request. */
-		sqlstr = sqlite3_mprintf(
-			"DELETE FROM GAMEDB "
-				"WHERE ID IS %d "
-			";",
-			id
-		);
-	} else {
+		if(id > 0 && epid == -1) {
+			/* delete the whole game */
+			if(game_db_delete_game_id(id) == SQLITE_OK) {
+				fprintf(stdout,"Deleted [%d]\n",id);
+				return;
+			}
+		} else if(id > 0 && epid > 0) {
+			/* delete just the endpoint */
+			if(game_db_delete_endpoint_id(epid) == SQLITE_OK) {
+				fprintf(stdout,"Deleted [%d.%d]\n",id,epid);
+				return;
+			}
+		}
+		fprintf(stdout,"There was a problem deleting.  Enable debug for more info.\n");
+		return;
+	} 
+
+	/* its a status update. */
+	if( (id >= 0) && (epid == -1) ) {
+		/* update the gamedb entry only. */
 		sqlstr = sqlite3_mprintf(
 			"UPDATE GAMEDB SET "
 				"status = %d "
 				"WHERE ID IS %d "
 			";",
 			status, id
+		);
+	} else { 
+		/* update the epid entry only. */
+		sqlstr = sqlite3_mprintf(
+			"UPDATE LOCATORS SET "
+				"status = %d "
+				"WHERE ROWID IS %d "
+			";",
+			status, epid
 		);
 	}
 
@@ -1729,10 +1754,11 @@ void game_db_update(int id,game_db_status_t status) {
 	} 
 	sqlite3_close(db);
 
-	fprintf(stdout,"%s game id %d\n", 
-		(status==DBSTATUS_NULL)?"Deleted":"Updated",
-		id
-	);
+	if(epid != -1) {
+		fprintf(stdout,"Updated [%d.%d]\n",id,epid);
+	} else {
+		fprintf(stdout,"Updated [%d]\n",id);
+	}
 	
 	return;
 }
@@ -1992,9 +2018,29 @@ int game_db_delete_game_id(int id) {
 		"DELETE FROM GREETING WHERE GAME IS %d; "
 		"DELETE FROM TELOPTS WHERE GAME IS %d; "
 		"DELETE FROM SCAN WHERE GAME IS %d; "
-		"DELETE FROM GAMEDB WHERE GAME IS %d; "
+		"DELETE FROM LOCATORS WHERE GAME IS %d; "
+		"DELETE FROM GAMEDB WHERE ID IS %d; "
 		"COMMIT; ",
-		id,id,id,id,id
+		id,id,id,id,id,id
+	);
+
+	ret = game_db_exec(0,sqlstr);
+	sqlite3_free(sqlstr);
+	if(ret != SQLITE_OK) return(ret);
+
+	return(ret);
+
+}
+
+/* remove endpoint id and associated data from the db. */
+int game_db_delete_endpoint_id(int epid) {
+
+	char *sqlstr=NULL;
+	int ret;
+
+	sqlstr = sqlite3_mprintf(
+		"DELETE FROM LOCATORS WHERE ROWID IS %d; ",
+		epid
 	);
 
 	ret = game_db_exec(0,sqlstr);

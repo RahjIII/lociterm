@@ -241,8 +241,6 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 		scanner_update_status(pc,DBSTATUS_NO_ANSWER);
 		pc->game->wsi_game = NULL;
 		set_game_state(pc,PRXY_INIT);
-		/* close the websocket side, rather than hang... */
-		// loci_client_shutdown(pc);
 		loci_proxy_shutdown(pc);
 		break;
 
@@ -371,6 +369,7 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 			}
 			scanner_update_status(pc,DBSTATUS_APPROVED);
 			set_game_state(pc,PRXY_UP);
+			loci_client_send_key(pc);
 			loci_client_send_echosga(pc);
 		}
 		/* arrange for a timer pulse for idle timeout and rate tracking. */
@@ -500,6 +499,7 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 				scanner_update_status(pc,DBSTATUS_APPROVED);
 				locid_info(pc,"game passed protocol requirements.");
 				set_game_state(pc,PRXY_UP);
+				loci_client_send_key(pc);
 			}
 		}
 	

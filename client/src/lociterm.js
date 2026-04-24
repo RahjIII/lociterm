@@ -305,6 +305,7 @@ class LociTerm {
 		if(this.connectgame.wants_to_select == true) {
 			this.menuhandler.open("sys_game_select");
 			this.connectgame.wants_to_select = false;
+			console.log("deferring endpointConnect for game selection.");
 			return;
 		}
 
@@ -344,7 +345,7 @@ class LociTerm {
 		}
 
 		// ...and make it so.
-		console.log(`Connecting to ${JSON.stringify(request)}`);
+		console.log(`Requesting proxied connection to ${JSON.stringify(request)}`);
 		if(request.endpoint) {
 			this.menuhandler.update_oob_message(`🔀Requesting ${request.endpoint}...`);
 		} else {
@@ -544,7 +545,7 @@ class LociTerm {
 
 		this.url = url;
 		// this.terminal.write(`\r\nTrying ${url}... `);
-		console.log(`Connecting to ${url} . `);
+		console.log(`Connecting to locid server ${url} . `);
 		this.menuhandler.update_connect_message(`🌀 Connecting...`);
 		this.socket = undefined;
 		try {

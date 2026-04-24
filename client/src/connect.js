@@ -196,7 +196,7 @@ class ConnectGame {
 				}
 				this.endpoint = "telnet";
 				if(this.ssl) {
-					this.enpoint+="s:";
+					this.endpoint+="s:";
 				} else {
 					this.endpoint+=":";
 				}
@@ -208,6 +208,7 @@ class ConnectGame {
 				this.menuhandler.loadLogin();
 				this.lociterm.resetTerm();
 				this.lociterm.reconnect_key = "";
+				this.wants_to_select = false;
 				this.lociterm.endpointConnect(this.endpoint);
 			}
 		);
@@ -246,6 +247,7 @@ class ConnectGame {
 				this.menuhandler.loadLogin();
 				this.lociterm.resetTerm();
 				this.lociterm.reconnect_key = "";
+				this.wants_to_select = false;
 				this.lociterm.endpointConnect(this.endpoint);
 			}
 		);
@@ -276,7 +278,7 @@ class ConnectGame {
 
 		let handle = this.menuhandler.create_generic_live_window(
 			elementid,
-			"Game Server",
+			"Server List",
 			()=> { 
 				this.create_game_select(elementid) ;
 				this.wants_to_select = true;
@@ -296,9 +298,8 @@ class ConnectGame {
 		cdiv = content;
 
 		this.elementid = elementid;
-
 		// ------------------- 
-		
+
 		id = `${elementid}_gamedata`;
 		l = document.createElement('div');
 		cdiv.appendChild(l);
@@ -399,6 +400,12 @@ class ConnectGame {
 		if(gamedata.servers.length > 0) {
 			for (let idx=0; idx<gamedata.servers.length; idx=idx +1) {
 				game = gamedata.servers[idx];
+				
+				// If the game comes back with no way to connect to it (because
+				// there's an approved gamedb record, but no valid endpoints
+				// due to deletion, skip the record.
+				if(!(game.endpoint)) continue;
+
 				let row  = document.createElement('tr');
 				let data;
 
@@ -410,7 +417,7 @@ class ConnectGame {
 
 				data  = document.createElement('td');
 				data.innerText = "";
-				if( (this.enpoint == game.endpoint) ) {
+				if( (this.endpoint == game.endpoint) ) {
 					// This is the game we're connected to.
 					data.innerText += "✅";
 				}
@@ -423,20 +430,25 @@ class ConnectGame {
 					// data.innerText += "🌱";
 					data.innerText += "🔥";
 				} 
-				if( (game.endpoint.startsWith("telnets:")) ||
-					(game.endpoint.startsWith("wss:")) 
-				) {
-					// This is in SSL game.
-					data.innerText += "🔐";
+
+				if(game.endpoint) {
+					if( (game.endpoint.startsWith("telnets:")) ||
+						(game.endpoint.startsWith("wss:")) 
+					) {
+						// This is in SSL game.
+						data.innerText += "🔐";
+					} else {
+						// This is an unencrypted game.
+						data.innerText += "🔎";
+					}
+					if( (game.endpoint.startsWith("ws:")) ||
+						(game.endpoint.startsWith("wss:"))
+					) {
+						// This is a websocket game
+						data.innerText += "🕸️";
+					}
 				} else {
-					// This is an unencrypted game.
-					data.innerText += "🔎";
-				}
-				if( (game.endpoint.startsWith("ws:")) ||
-					(game.endpoint.startsWith("wss:"))
-				) {
-					// This is a websocket game
-					data.innerText += "🕸️";
+					data.innerText += "🚫";
 				}
 
 				row.appendChild(data);
