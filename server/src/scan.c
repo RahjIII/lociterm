@@ -59,14 +59,16 @@ GList *scanner_get_tbd(char *sqlstr);
 GList *scanner_enabled_list(void);
 GList *scanner_forced_list(void);
 GList *scanner_single_game_list(int id);
+void add_endpoints_to_tbde(struct scan_tbd_entry *tbde,void *data);
+GList *get_endpoint_url_list(int gameid);
 
 /* ---- code starts here. ---- */
 struct scan_tbd_entry *new_scan_tbd_entry(void) {
 	struct scan_tbd_entry *new;
 	new = (struct scan_tbd_entry *)malloc(sizeof(struct scan_tbd_entry));
-	new->host = NULL;
 	new->laststatus = 0;
 	new->status = 0;
+	new->endpoints = NULL;
 	/* initial size is just a guess, it'll grow as needed */
 	new->greeting = g_string_sized_new(8192);
 	return(new);
@@ -74,12 +76,15 @@ struct scan_tbd_entry *new_scan_tbd_entry(void) {
 
 void free_scan_tbd_entry(struct scan_tbd_entry *f) {
 	if(!f) return;
-	if(f->host) {
-		free(f->host);
-	}
 	if(f->greeting) {
 		g_string_free(f->greeting,TRUE);
+		f->greeting = NULL;
 	}
+	if(f->endpoints) {
+		g_list_free_full(g_steal_pointer (&(f->endpoints)) ,g_free);
+		f->endpoints = NULL;
+	}
+
 	free(f);
 }
 
@@ -189,7 +194,7 @@ GList *scanner_enabled_list(void) {
 	char *sqlstr;
 
 	sqlstr = sqlite3_mprintf(
-		"SELECT G.ID, G.HOST, G.PORT, G.SSL, S.STATUS "
+		"SELECT G.ID, S.STATUS "
 			"FROM GAMEDB AS G "
 		"LEFT JOIN SCAN AS S ON S.GAME = G.ID "
 		"WHERE "
@@ -206,7 +211,9 @@ GList *scanner_enabled_list(void) {
 		scan_down_after_s
 	);
 
-	return(scanner_get_tbd(sqlstr));
+	GList *tbd = scanner_get_tbd(sqlstr);
+	g_list_foreach(tbd,(GFunc)add_endpoints_to_tbde,NULL);
+	return(tbd);
 }
 
 /* returns a GList of games to be scanned when the force-scan option is enabled. */
@@ -215,7 +222,7 @@ GList *scanner_forced_list(void) {
 	char *sqlstr;
 
 	sqlstr = sqlite3_mprintf(
-		"SELECT G.ID, G.HOST, G.PORT, G.SSL, S.STATUS "
+		"SELECT G.ID, S.STATUS "
 			"FROM GAMEDB AS G "
 		"LEFT JOIN SCAN AS S ON S.GAME = G.ID "
 		"WHERE "
@@ -230,7 +237,9 @@ GList *scanner_forced_list(void) {
 		DBSTATUS_NOT_CHECKED
 	);
 
-	return(scanner_get_tbd(sqlstr));
+	GList *tbd = scanner_get_tbd(sqlstr);
+	g_list_foreach(tbd,(GFunc)add_endpoints_to_tbde,NULL);
+	return(tbd);
 }
 
 /* returns a GList of a single game to be scanned, given its id. */
@@ -239,7 +248,7 @@ GList *scanner_single_game_list(int id) {
 	char *sqlstr;
 	sqlstr = sqlite3_mprintf(
 		"SELECT "
-		" G.ID, G.HOST, G.PORT, G.SSL, S.STATUS "
+		" G.ID, S.STATUS "
 		"FROM GAMEDB AS G "
 		"LEFT JOIN SCAN AS S ON S.GAME = G.ID "
 		"WHERE "
@@ -248,17 +257,19 @@ GList *scanner_single_game_list(int id) {
 		id
 	);
 
-	return(scanner_get_tbd(sqlstr));
+	GList *tbd = scanner_get_tbd(sqlstr);
+	g_list_foreach(tbd,(GFunc)add_endpoints_to_tbde,NULL);
+	return(tbd);
 }
 
-
 /* generic 'get my scan list from a sql string' function. */
-GList *scanner_get_tbd(char *sqlstr) {
+GList *scanner_get_tbd(char *matching) {
 
 	GList *tbd = NULL;
 	sqlite3 *db;
 	sqlite3_stmt *stmt;
 	struct scan_tbd_entry *tbde;
+	char *sqlstr;
 
 	if(!config->db_inuse) { 
 		return(NULL);
@@ -269,24 +280,22 @@ GList *scanner_get_tbd(char *sqlstr) {
 		return(NULL); 
 	}
 
-	/* sqlstr has to look something like this.
+	/* matching has to look something like this.
 	sqlstr = sqlite3_mprintf(
 		"SELECT "
-		" G.ID, G.HOST, G.PORT, G.SSL, S.STATUS "
+		" G.ID, S.STATUS "
 		"FROM GAMEDB AS G "
 		"LEFT JOIN SCAN AS S ON S.GAME = G.ID "
 		";"
 	);
 	*/
 
-	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) == SQLITE_OK) ){
+	/* first pass, get a list of all the gameids to be scanned. */
+	if ( (sqlite3_prepare(db,matching,-1,&stmt,NULL) == SQLITE_OK) ){
 		while (sqlite3_step(stmt) == SQLITE_ROW) {
 			tbde = new_scan_tbd_entry();
 			tbde->id = sqlite3_column_int(stmt,0);
-			tbde->host = (strdup((char *)sqlite3_column_text(stmt,1)));
-			tbde->port = sqlite3_column_int(stmt,2);
-			tbde->ssl = sqlite3_column_int(stmt,3);
-			tbde->status = sqlite3_column_int(stmt,4);
+			tbde->status = sqlite3_column_int(stmt,1);
 			tbde->laststatus = tbde->status;
 			tbd = g_list_append(tbd,tbde);
 		}
@@ -296,29 +305,89 @@ GList *scanner_get_tbd(char *sqlstr) {
 		return(NULL); 
 	}
 
-	/* cleanup: */
-	sqlite3_free(sqlstr);
+
 	sqlite3_close(db);
 	return(tbd);
 }
 
+/* get a list of endpoints and concact them into the tbd entry's enpoints
+ * list.*/
+void add_endpoints_to_tbde(struct scan_tbd_entry *tbde,void *data) {
+
+	GList *epl = get_endpoint_url_list(tbde->id);
+	tbde->endpoints = g_list_concat(tbde->endpoints,epl);
+
+}
+
+/* return glist of endpoint urls for a given gameid. */
+GList *get_endpoint_url_list(int gameid) {
+
+	char *sqlstr = NULL;
+	sqlite3 *db = NULL;
+	sqlite3_stmt *stmt = NULL;
+	GList *epl = NULL;
+
+	if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
+		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
+		return(NULL); 
+	}
+
+	/* second pass, add an ordered list of endpoints to each game. */
+	sqlstr = sqlite3_mprintf(
+		"SELECT URL "
+		"FROM LOCATORS WHERE GAME IS %d "
+		"AND STATUS IN (%d,%d,%d) "
+		"ORDER BY PRIORITY DESC "
+		";",
+		gameid,
+		DBSTATUS_APPROVED,
+		DBSTATUS_NOT_CHECKED,
+		DBSTATUS_NO_ANSWER
+	);
+
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
+		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
+		sqlite3_free(sqlstr);
+		sqlite3_close(db);
+		return(epl);
+	}
+
+	while (sqlite3_step(stmt) != SQLITE_DONE) {
+		epl = g_list_append(epl,
+			g_strdup((const char*)sqlite3_column_text(stmt, 0))
+		);
+	}
+	sqlite3_free(sqlstr);
+	sqlite3_finalize(stmt);
+	sqlite3_close(db);
+	return(epl);
+}
+
+
 /* creates a client-less proxy connection to a game. */
 void scanner_dispatch(struct scan_tbd_entry *tbde) {
 
-	proxy_conn_t *pc;
+	proxy_conn_t *pc=0;
 
 	if(!tbde) return;
+	if(!(tbde->endpoints)) {
+		locid_info(0,"%sScanning game %d - No endpoints to scan.",
+			(config->scan_dry_run)?"DRY RUN ":"",
+			tbde->id
+		);
+		return;
+	}
 
 	pc = new_proxy_conn();
 	locid_info(pc,"New proxy connection [%d] for scanner.", pc->id);
 	pc->scanner = tbde;
 
-	locid_info(pc,"%sScanning game %d %s %d %s",
+	char *epurl = (char *)(g_list_first(tbde->endpoints)->data);
+
+	locid_info(pc,"%sScanning game %d %s",
 		(config->scan_dry_run)?"DRY RUN ":"",
 		tbde->id,
-		tbde->host,
-		tbde->port,
-		(tbde->ssl)?"SSL":"TCP"
+		epurl
 	);
 
 	/* dry_run isn't documented in the config file, but if it is set, the
@@ -333,7 +402,7 @@ void scanner_dispatch(struct scan_tbd_entry *tbde) {
 		 * MUSH, YOU HUSKIES! MAKE IT BE HAPPENING! SAFETIES OFF WEAPONS HOT.
 		 * OPEN FIRE, ALL WEAPONS! ...and dispatch War Rocket Ajax to bring
 		 * back his body. */
-		endpoint_req_t *req = loci_endpoint_from_game_host(pc,tbde->host,tbde->port,tbde->ssl);
+		endpoint_req_t *req = loci_endpoint_from_url(pc,epurl);
 		loci_connect_to_endpoint(pc,req);
 		free_endpoint_req(req);
 	}
@@ -348,12 +417,39 @@ void scanner_finalize(proxy_conn_t *pc) {
 
 	if(!(pc && pc->scanner)) return;
 
-	locid_info(pc,"Scanned game %s %d %s is %s",
-		pc->scanner->host,
-		pc->scanner->port,
-		(pc->scanner->ssl)?"SSL":"TCP",
+	GList *endpoints = pc->scanner->endpoints;
+	char *epurl = (char *)(g_list_first(endpoints)->data);
+
+	locid_info(pc,"Scanned game id %d %s is %d %s",
+		pc->scanner->id,
+		epurl,
+		pc->scanner->status,
 		(pc->scanner->status==DBSTATUS_APPROVED)?"UP":"DOWN"
 	);
+
+	/* If it came back as not up, pop the epurl off the list, and re-schedule
+	 * the next endpoing url for scanning. */
+	if(pc->scanner->status!=DBSTATUS_APPROVED) {
+		if(g_list_length(endpoints) > 1) {
+			/* take ownership of the tbde entry from the pc */
+			struct scan_tbd_entry *tbde = pc->scanner;
+			pc->scanner = NULL;
+			
+			/* pop off the topmost endpoint url that was just scanned. */
+			endpoints = tbde->endpoints;
+			g_free(endpoints->data);
+			endpoints = g_list_delete_link(endpoints,endpoints);
+			tbde->endpoints = endpoints;
+
+			locid_debug(DEBUG_SCAN,NULL,
+				"endpoint for game %d was status %d. Trying next endpoint.",
+				tbde->id,
+				tbde->status
+			);
+			scanner_dispatch(tbde);
+			return;
+		}
+	}
 
 	locid_debug(DEBUG_SCAN,NULL,"Finalizing scan of game %d, status %d",
 		pc->scanner->id,
@@ -409,13 +505,10 @@ void scanner_finalize(proxy_conn_t *pc) {
 
 	/* in forced scanner mode, print the updated stats immediately. */
 	if(config->scan_forced) {
-		fprintf(stdout,"---- %s %d %s ----\n",
-			pc->scanner->host,
-			pc->scanner->port,
-			(pc->scanner->ssl)?"SSL":"TCP"
+		fprintf(stdout,"---- %d %s ----\n",
+			pc->scanner->id,
+			epurl
 		);
-		//fprintf(stdout,"%s",pc->scanner->greeting->str);
-		//fprintf(stdout,"\n----\n");
 		game_db_list_info(pc->scanner->id);
 	}
 
