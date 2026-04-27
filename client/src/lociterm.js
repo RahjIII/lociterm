@@ -347,9 +347,9 @@ class LociTerm {
 		// ...and make it so.
 		console.log(`Requesting proxied connection to ${JSON.stringify(request)}`);
 		if(request.endpoint) {
-			this.menuhandler.update_oob_message(`🔀Requesting ${request.endpoint}...`);
+			this.menuhandler.update_oob_message(`🔀Requesting ${request.endpoint} ...`);
 		} else {
-			this.menuhandler.update_oob_message(`🔀Requesting a game...`);
+			this.menuhandler.update_oob_message(`🔀Requesting a game ...`);
 		}
 		this.sendMsg(Command.CONNECT,JSON.stringify(request));
 	}

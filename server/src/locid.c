@@ -442,11 +442,12 @@ int main(int argc, char **argv) {
 	char buf[1024];
 	sigset_t mask;
 	char filename[PATH_MAX];
+	char *mergearg = NULL;
 
 	/* ...and begin. */
 
 	while(1) {
-		char *short_options = "hbc:dvalsfF:A:B:R:D:i:";
+		char *short_options = "hbc:dvalsfF:A:B:R:D:i:M:";
 		static struct option long_options[] = {
 			{"help", no_argument,0,'h'},
 			{"browser", no_argument,0,'b'},
@@ -464,6 +465,7 @@ int main(int argc, char **argv) {
 			{"redact", required_argument,0,'R'},
 			{"delete", required_argument,0,'D'},
 			{"info", required_argument,0,'i'},
+			{"merge", required_argument,0,'M'},
 			{NULL,no_argument,NULL,0}
 		};
 		int option_index = 0;
@@ -518,7 +520,10 @@ int main(int argc, char **argv) {
 				break;
 			case 'i':
 				listinfo = 1;
-				dbinfo_id = atoi(optarg);
+				parseidarg(optarg,&dbinfo_id,&dbupdate_epid);
+				break;
+			case 'M':
+				mergearg = optarg;
 				break;
 			case 'h':
 			default:
@@ -537,7 +542,8 @@ int main(int argc, char **argv) {
 				fprintf(stdout,"\t-A / --approve <id>  Mark game approved\n");
 				fprintf(stdout,"\t-R / --redact <id>   Mark game approved/redacted\n");
 				fprintf(stdout,"\t-B / --ban <id>      Mark game banned\n");
-				fprintf(stdout,"\t-D / --delete <id>   Remove game from DB\n");
+				fprintf(stdout,"\t-M / --merge A,B     Move B's endpoints to A\n");
+				fprintf(stdout,"\t-D / --delete <id>   Remove id from DB\n");
 				exit(EXIT_SUCCESS);
 		}
 	}
@@ -600,6 +606,7 @@ int main(int argc, char **argv) {
 		config->db_inuse = 0;
 	}
 
+
 	if(listmode != -1) {
 		game_db_list(listmode);
 		exit(EXIT_SUCCESS);
@@ -612,6 +619,11 @@ int main(int argc, char **argv) {
 
 	if(listinfo > 0) {
 		game_db_list_info(dbinfo_id);
+		exit(EXIT_SUCCESS);
+	}
+
+	if(mergearg != NULL) {
+		game_db_merge(mergearg);
 		exit(EXIT_SUCCESS);
 	}
 
@@ -806,6 +818,11 @@ void locid_stop(void) {
 }
 
 int parseidarg(char *arg, int *gameid, int *epid) {
+
+	int junk;
+
+	if(gameid == NULL) gameid = &junk;
+	if(epid == NULL) epid = &junk;
 
 	*gameid = -1;
 	*epid = -1;

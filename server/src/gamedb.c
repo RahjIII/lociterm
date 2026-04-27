@@ -1294,7 +1294,8 @@ void game_db_list(int approved) {
 		"SELECT "
 			"id,"
 			"(select status from gamedbstatus where GAMEDBSTATUS.id = gamedb.status), "
-			"COALESCE ( NAME, HOST ) as NAME "
+			"HOST, "
+			"COALESCE ( NAME, '' ) as NAME "
 		"FROM GAMEDB "
 			"WHERE "
 			"status %s in (%d,%d)"
@@ -1311,9 +1312,10 @@ void game_db_list(int approved) {
 		return;
 	}
 
-	fprintf(stdout,"%s\t%s\t %s\n",
+	fprintf(stdout,"%s\t%s\t%s\t%s\n",
 		"ID",
-		"Status     ",
+		"Status  ",
+		"Host",
 		"Name"
 	);
 	fprintf(stdout,"-------------------------------------------------------\n");
@@ -1321,10 +1323,11 @@ void game_db_list(int approved) {
 	int row=0;
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
 		int ssl = sqlite3_column_int(stmt,4);
-		fprintf(stdout,"%d\t%s\t%s\n",
+		fprintf(stdout,"%d\t%s\t%s\t%s\n",
 			sqlite3_column_int(stmt,0),
 			sqlite3_column_text(stmt,1),
-			sqlite3_column_text(stmt,2)
+			sqlite3_column_text(stmt,2),
+			sqlite3_column_text(stmt,3)
 		);
 		row++;
 	}
@@ -1397,13 +1400,20 @@ void game_db_list_down(void) {
 
 	int row=0;
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
-		int ssl = sqlite3_column_int(stmt,3);
-		int down = sqlite3_column_int(stmt,4);
-		int wasup = sqlite3_column_int(stmt,6);
+		char *infostr[] = {
+			"Unlikely",
+			"NeverUp ",
+			"Down    ",
+			"Offline "
+		};
+
+		int down = sqlite3_column_int(stmt,2);
+		int wasup = sqlite3_column_int(stmt,4);
+
 		fprintf(stdout,"%d\t%s %s %4d\t%s\n",
 			sqlite3_column_int(stmt,0), /* id */
 			(wasup==1)?"✔":"✘",
-			(down==1)?"Manual":"Auto  ",
+			(infostr[((wasup<<1)&0x2)+(down)]),
 			sqlite3_column_int(stmt,3), /* days */
 			sqlite3_column_text(stmt,1)/* name */
 		);
@@ -2165,3 +2175,97 @@ json_object *loci_json_iter(json_object *j, int *idx) {
 	}
 }
 
+/* parse the game/epids out of arg, and perform the requested merge. */
+void game_db_merge(char *arg) {
+
+	char *arg2 = NULL;
+	char *errmsg=NULL;
+	char *sqlstr=NULL;
+	int dst_id = -1;
+	int ret = SQLITE_OK;
+	int src_epid = -1;
+	int src_id = -1;
+	sqlite3 *db;
+	sqlite3_stmt *stmt=NULL;
+
+	if( parseidarg(arg,&dst_id,NULL) != 1 ) {	
+		fprintf(stderr,"The first argument has to be a single game id.\n");
+		return;
+	}
+
+	if( (arg2 = strchr(arg,',')) ) {
+		if( parseidarg(arg2+1,&src_id,&src_epid) == 0 ) {	
+			fprintf(stderr,"The second argument is a game id like '1', or an endpoint id like '1.2'\n");
+			return;
+		}
+	} else {
+		fprintf(stderr,"The merge ids should be seperated with a ',' ex: '1,2.8' \n");
+		return;
+	}
+
+	/* ok, we've got our arguments parsed, lets do this. */
+	
+	if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
+		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
+		return;
+	}
+
+	/* update the locators as requested. */
+	if(src_epid == -1) {
+		sqlstr = sqlite3_mprintf(
+			"BEGIN TRANSACTION; "
+			"UPDATE LOCATORS SET GAME = %d "
+				"WHERE GAME IS %d; "
+			"DELETE FROM LOCATORS "
+				"WHERE GAME IS %d; "
+			"COMMIT; ",
+			dst_id,
+			src_id,
+			src_id
+		);
+		ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+		if ( ret != SQLITE_OK ) goto cleanup;
+		fprintf(stderr,"Moved all endpoints from [%d] into [%d]\n",
+			src_id,
+			dst_id
+		);
+	} else {
+		sqlstr = sqlite3_mprintf(
+			"BEGIN TRANSACTION; "
+			"UPDATE LOCATORS SET GAME = %d "
+				"WHERE GAME IS %d AND ROWID IS %d; "
+			"DELETE FROM LOCATORS "
+				"WHERE GAME IS %d AND ROWID IS %d; "
+			"COMMIT; ",
+			dst_id,
+			src_id,src_epid,
+			src_id,src_epid
+		);
+		ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+		if ( ret != SQLITE_OK ) goto cleanup;
+		fprintf(stderr,"Moved endpoint [%d.%d] into [%d]\n",
+			src_id,src_epid,
+			dst_id
+		);
+	}
+	/* this should really only be displayed if src has no more endpoints, but
+	 * its a good reminder regardless. */
+	fprintf(stderr,"(Consider deleting [%d] with the -D option)\n",
+		src_id
+	);
+
+	cleanup: {
+		if(ret != SQLITE_OK) {
+			locid_debug(DEBUG_DB,NULL,"Ooops, %s. sql='%s'",
+				sqlite3_errmsg(db),
+				sqlstr
+			);
+		}
+		if(errmsg) sqlite3_free(errmsg);
+		if(sqlstr) sqlite3_free(sqlstr);
+		if(stmt) sqlite3_finalize(stmt);
+		if(db) sqlite3_close(db);
+	}
+
+	return;
+}

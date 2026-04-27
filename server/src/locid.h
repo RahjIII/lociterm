@@ -88,5 +88,6 @@ extern struct locid_conf *config;
 char *get_proxy_name(void);
 struct lws_context *locid_get_default_lws_context(void);
 void locid_stop(void);
+int parseidarg(char *arg, int *gameid, int *epid);
 
 #endif /* LO_LOCID_H */
