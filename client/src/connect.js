@@ -769,8 +769,16 @@ class ConnectGame {
 
 		// Lociterm: share link
 		if(game.endpoint) {
-			let epenc = encodeURIComponent(game.endpoint);
-			let locihref = `${document.location.origin}${document.location.pathname}?endpoint=${epenc}`
+			let br = new URL(game.endpoint);
+			let locihref = `${document.location.origin}${document.location.pathname}`
+			if(br.protocol.startsWith("ws")) {
+				let epenc = encodeURIComponent(game.endpoint);
+				locihref += `?endpoint=${epenc}`;
+			} else if(br.protocol.startsWith("telnets")) {
+				locihref += `?host=${br.hostname}&port=${(br.port||992)}&ssl=1`;
+			} else if(br.protocol.startsWith("telnet")) {
+				locihref += `?host=${br.hostname}&port=${(br.port||23)}`;
+			}
 			l = this.connect_link("LociTerm",locihref,"");
 			cdiv.appendChild(l);
 		}
@@ -787,7 +795,7 @@ class ConnectGame {
 						l = "🔎"+x;
 					} else if ( x.startsWith("wss:") ) {
 						l = "🔐🕸️"+x;
-					} else if ( x.startsWith("wss:") ) {
+					} else if ( x.startsWith("ws:") ) {
 						l = "🔎🕸️"+x;
 					}
 					optionList.push({name: x, label: l})

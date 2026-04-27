@@ -248,6 +248,10 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_CONNECTING");
 		set_game_state(pc,PRXY_CONNECTING);
 		pc->game->data_sent = 0;
+		/* set up a timeout for connecting.  If connection is still in
+		 * PRXY_CONNECTING after this timer fires, the timer handler will kill
+		 * the connection attempt. */
+		lws_set_timer_usecs(wsi,CONNECTING_TIMEOUT_USEC);
 		break;
 
 	case LWS_CALLBACK_WSI_CREATE:
@@ -537,6 +541,11 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 	case LWS_CALLBACK_TIMER: {
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_TIMER");
 		if(!pc) break;
+
+		if( get_game_state(pc) == PRXY_CONNECTING ) {
+			locid_debug(DEBUG_GAME,pc,"Connection timeout!");
+			return(-1);
+		}
 
 		iostat_checkpoint(pc->game->ios,0.9);
 

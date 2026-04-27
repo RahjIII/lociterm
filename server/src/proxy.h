@@ -30,6 +30,7 @@
 /* global #defines */
 
 #define IDLE_TIMER_USEC 10*1000000
+#define CONNECTING_TIMEOUT_USEC 5*1000000
 
 /* structs and typedefs */
 

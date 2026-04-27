@@ -540,10 +540,10 @@ int main(int argc, char **argv) {
 				fprintf(stdout,"\t-i / --info          show game info for id\n");
 				fprintf(stdout,"\t-F / --fix-scan <id> Scan a single game\n");
 				fprintf(stdout,"\t-A / --approve <id>  Mark game approved\n");
-				fprintf(stdout,"\t-R / --redact <id>   Mark game approved/redacted\n");
+				fprintf(stdout,"\t-R / --redact <id>   Mark game redacted\n");
 				fprintf(stdout,"\t-B / --ban <id>      Mark game banned\n");
 				fprintf(stdout,"\t-M / --merge A,B     Move B's endpoints to A\n");
-				fprintf(stdout,"\t-D / --delete <id>   Remove id from DB\n");
+				fprintf(stdout,"\t-D / --delete <id>   Remove game from DB\n");
 				exit(EXIT_SUCCESS);
 		}
 	}

@@ -54,7 +54,6 @@ char *dbstatus_str[] = {
 	[DBSTATUS_BAD_PROTOCOL] =	"Bad Protocol",
 	[DBSTATUS_BANNED] = 		"Banned",
 	[DBSTATUS_REDACTED] = 		"Hidden",
-	[DBSTATUS_MERGED] = 		"Merged",
 	[DBSTATUS_MAX] = 			"Max"
 };
 
@@ -74,7 +73,6 @@ char database_definition[] = \
 	"CREATE TABLE IF NOT EXISTS GAMEDB ( "
 		"ID INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "
 		"STATUS INTEGER, "
-		"MERGED_WITH INTEGER DEFAULT NULL, "
 		"HOST TEXT NOT NULL, "
 		"NAME TEXT, "
 		"DEFAULT_GAME INTEGER NOT NULL DEFAULT 0, "
@@ -1064,7 +1062,7 @@ json_object *game_db_get_server_search_fts(char *search) {
 			"ORDER BY "
 				"DEFAULT_GAME DESC, "
 				"UPDATED DESC, "
-				"(LAST_MSSP IS NULL) asc, "
+				// "(LAST_MSSP IS NULL) asc, "
 				"LAST_CONNECTION DESC "
 			"LIMIT 52"
 		");",
@@ -1151,7 +1149,7 @@ json_object *game_db_get_server_search_std(char *search) {
 			"ORDER BY "
 				"DEFAULT_GAME DESC, "
 				"UPDATED DESC, "
-				"(LAST_MSSP IS NULL) asc, "
+				// "(LAST_MSSP IS NULL) asc, "
 				"LAST_CONNECTION DESC "
 			"LIMIT 52"
 		");",
@@ -1402,7 +1400,7 @@ void game_db_list_down(void) {
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
 		char *infostr[] = {
 			"Unlikely",
-			"NeverUp ",
+			"Never   ",
 			"Down    ",
 			"Offline "
 		};
