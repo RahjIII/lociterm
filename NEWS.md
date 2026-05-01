@@ -1,5 +1,20 @@
 ## What's New
 
+### Version 2.17.0
+
+- Major change to backend database to support generic url endpoints instead of
+  the host,port,ssl tuple.
+
+- Added Telnet over WebSocket support to server.
+
+- Added search bar to server list window.
+
+- Removed 'default game' requirement.  Server can direct the client to the
+  server list selector instead, when default game is set to 'none'.
+
+- Fixed bug where some window types did not focus an item, and were not
+  keyboard navigable.
+
 ### Version 2.16.0
 
 - Added a db table for saving the greeting splash screen text, and a command

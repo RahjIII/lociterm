@@ -1700,6 +1700,10 @@ class MenuHandler {
 			"and is listed with a 🔐 icon in the Game Server menu. " +
 			"You use this Web-to-Telnet proxy AT YOUR OWN RISK. " +
 			"The operator of the LociTerm proxy server is not responsible for lost or stolen data.",
+			"This version of LociTerm supports Proxied WebSocket Telnet, which " +
+			"is handled in the same way as Telnet.  The connection to the game " +
+			"is made via the LociTerm Proxy, and not directly from your web " +
+			"browser.",
 
 			"Game Server " +
 			"login credentials for automatic login are stored in your browser's " +
