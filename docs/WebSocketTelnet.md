@@ -1,10 +1,7 @@
 ## Telnet over WebSocket Support in LociTerm
 
 LociTerm has the ability to speak MUD Telnet over WebSocket to games that
-provide an endpoint URL for the protocol.   (As of version LociTerm version
-2.17.0, the WebSocket is made from the locid server, but future versions of
-LociTerm may provide an option for direct-from-browser connectivity over the
-wss: protocol. )
+provide an endpoint URL for the protocol.   
 
 WebSocket support is fairly simple.   When LociTerm makes a conenction to a
 WebSocket URL, it will send a protocol upgrade request via the
@@ -56,8 +53,7 @@ Example Telnet WebSocket URL:
 - ws://localhost:3000/
 - wss://dev.cryosphere.org:4443/telnet/ 
 
-##   
-Recommendations for Game Servers
+## Recommendations for Game Servers
 
 **Implementing a WebSocket endpoint for your game will enable future web
 browser clients to connect to your game directly, without going through a 3rd
@@ -66,8 +62,13 @@ party telnet proxy service.**
 It is **strongly recommended** that game servers should implement the encrypted
 wss scheme.  Because of web browser connection security constraints, web
 clients operating in a secure context from an https: site will **only** be able
-to connect to wss: URL's.    
-  
+to directly connect to wss: URL's.
+
+(Note that as of LociTerm version 2.17.0, both ws: and wss: WebSocket
+connections are made from the locid server and not directly from the browser.
+Future versions of LociTerm may provide an additional option for
+direct-from-browser connectivity when the wss: protocol is available.)
+
 Regardless of the compression offered within the Telnet protocol itself, Telnet
 WebSockets are encouraged to implement per-message websocket compression.
 However, it is valid to run a Telnet level compression algorithm even when
@@ -75,7 +76,7 @@ permessage compression is enabled at the WebSocket level.
 
 Games should accept the Sec-WebSocket-Protocol name "telnet" whenever possible,
 to allow clients to automatically detect that the websocket is indeed expecting
-Telnet.  
+Telnet.
 
 If it is not possible to specify 'telnet' as a valid Sec-WebSocket-Protocol,
 the game server should try to include 'telnet' somewhere in the URL path to
@@ -101,5 +102,3 @@ telnet://localhost:4000
 (Note that websockify does not allow setting the Sec-WebSocket-Protocol.  It
 defaults to 'binary'.  LociTerm's default protocol list is "telnet,binary", so
 it should be able to talk to websockify proxies without modfication.)
-
- 
