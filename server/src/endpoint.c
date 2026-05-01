@@ -139,14 +139,14 @@ endpoint_req_t *loci_endpoint_from_url(proxy_conn_t *pc,char *url) {
 	}
 
 	/* enforce lowercase on scheme and host. Path is case sensitive, so leave it alone. */
-	GString *tmp;
-	tmp = g_string_new_take(host);
-	tmp = g_string_ascii_down(tmp);
-	host = g_string_free_and_steal(tmp);
+	gchar *tmp = host;
+	host = g_ascii_strdown(host,-1);
+	g_free(tmp);
 
-	tmp = g_string_new_take(scheme);
-	tmp = g_string_ascii_down(tmp);
-	scheme = g_string_free_and_steal(tmp);
+	tmp = scheme;
+	scheme = g_ascii_strdown(scheme,-1);
+	g_free(tmp);
+
 
 	req = new_endpoint_req();
 	req->host = host;
