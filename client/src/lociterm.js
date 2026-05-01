@@ -139,6 +139,7 @@ class LociTerm {
 		this.lastResize = "";
 		this.login = { requested: 0, name: "", password: "", remember: 1 };
 		this.socket = undefined;
+		this.endpoint = undefined;
 		this.reconnect_key = "";
 		this.url = "";
 		this.nerfbar = new NerfBar(this,"nerfbar");
@@ -148,8 +149,6 @@ class LociTerm {
 		this.encodings = ["utf-8", "cp437", "big5", "gbk", "ascii"];
 		this.encoding = "utf-8";
 		this.cpdecoder = new CpDecoder();
-
-
 
 		console.log(`Unicode version is ${this.terminal.unicode.activeVersion}`);
 		this.terminal.loadAddon(this.fitAddon);
@@ -289,51 +288,77 @@ class LociTerm {
 		//console.log(`Resize message not sent due to socket not open.`);
 	}
 
-	// Connect using a connect_verbose message.
-	doConnectGame() {
-		let request = {};
 
-		// This wants_to_select logic is important, because if the client would
-		// automatically try and connect to a game that is down, the
-		// 'disconnect' message will keep withdrawing the
-		// select-a-different-game window, and the player ends up stuck.   So
-		// if wants_to_select is true, DONT try to connect to a game just yet.
+	// Connect to a game using an endpoint URL.  This may ask the lociterm
+	// server to proxy connect to the game, or this client may choose to
+	// connect to the websocket enpoint directly (but that isn't supported
+	// yet).  The endpoint may be undefined, in which case the client may
+	// provide a stored reconnect key to the server, or it may make an empty
+	// connect request.
+	endpointConnect(endpoint=undefined) {
+
+		// This wants_to_select logic is important, because if the client is
+		// trying to automatically reconnect to a game that is down, the
+		// recurring 'disconnect' messages will keep withdrawing the
+		// select-a-different-game window, and the player ends up stuck. So if
+		// wants_to_select is true, DONT try to connect to a game just yet.
 		if(this.connectgame.wants_to_select == true) {
 			this.menuhandler.open("sys_game_select");
 			this.connectgame.wants_to_select = false;
+			console.log("deferring endpointConnect for game selection.");
 			return;
 		}
 
-		// The client might have a reconnect key that it wants to send up to
-		// the server, or it might be trying to use a connectgame suggestion.
-		if(this.reconnect_key != "") {
-			try {request.reconnect = this.reconnect_key.reconnect;} catch {};
-			try {request.host = this.reconnect_key.host;} catch {};
-			try {request.port = this.reconnect_key.port;} catch {};
-			try {request.ssl = this.reconnect_key.ssl;} catch {};
-		} else if(this.connectgame.in_use) {
-			request.host = this.connectgame.hostname;
-			request.port = this.connectgame.port;
-			request.ssl = this.connectgame.ssl;
-		}
-		this.connectgame.in_use = false;
-		if(request.host) {
-			this.menuhandler.update_oob_message(`🔀Trying ${request.host} ${request.port}...`);
-		} else {
-			this.menuhandler.update_oob_message(`🔀Connecting...`);
-		}
+		let request = {};
+
 		// reset the hotkeys to any users saved default.  (clears out any
 		// hotkeys dynamically set in the session.)
 		this.hotkey.reset();
 
+		// Could branch on the protocol here. 
+		if(endpoint != undefined) {
+			let ep = new URL(endpoint);
+			if(ep.protocol == "wss:") {
+				// but for now, everthing goes through the proxy.
+				console.log("Local wss: connect not supported yet.")
+			}
+		}
+
+		// The client might have a reconnect key that it wants to send up to
+		// the server.
+		if(this.reconnect_key) {
+			// if the reconnect endpoint is the same as the requested one, the
+			// request is copied from the saved reconnect_key.  It may or may
+			// not have a reconnect uuid.
+			console.log(`reconnect_key.endpoint is ${this.reconnect_key.endpoint}`);
+			console.log(`              endpoint is ${endpoint}`);
+
+			if(endpoint == undefined || this.reconnect_key.endpoint == endpoint) {
+				console.log(`they match`);
+				request = { ...this.reconnect_key };
+				delete request.icon;
+			} else {
+				request.endpoint = endpoint;
+			}
+		} else {
+			request.endpoint = endpoint;
+		}
+
 		// ...and make it so.
-		console.log(`Connecting to ${JSON.stringify(request)}`);
+		console.log(`Requesting proxied connection to ${JSON.stringify(request)}`);
+		if(request.endpoint) {
+			this.menuhandler.update_oob_message(`🔀Requesting ${request.endpoint} ...`);
+		} else {
+			this.menuhandler.update_oob_message(`🔀Requesting a game ...`);
+		}
 		this.sendMsg(Command.CONNECT,JSON.stringify(request));
 	}
 
 	// ask server to send us a list of games.  request is ignored for now.
-	requestGameList(request) {
-		request = new Object();	 // ignore the request for now.
+	requestGameList(searchterm="") {
+		// send the request
+		let request = new Object(); 
+		request.search = searchterm;
 		this.sendMsg(Command.GAME_LIST,JSON.stringify(request));
 	}
 
@@ -341,6 +366,7 @@ class LociTerm {
 	requestGameInfo(request) {
 		let msg = new Object();
 		try {
+			msg.endpoint = request.endpoint;
 			msg.host = request.host;
 			msg.port = request.port;
 			msg.ssl = request.ssl;
@@ -519,7 +545,7 @@ class LociTerm {
 
 		this.url = url;
 		// this.terminal.write(`\r\nTrying ${url}... `);
-		console.log(`Connecting to ${url} . `);
+		console.log(`Connecting to locid server ${url} . `);
 		this.menuhandler.update_connect_message(`🌀 Connecting...`);
 		this.socket = undefined;
 		try {
@@ -559,9 +585,14 @@ class LociTerm {
 			// way down.  When a connect request is recieved by locid, the
 			// locid server automatically shuts down the current telnet
 			// connection, and opens the newly requested one.
+			//
+			// Remove the reconnect from the reconnect_key, but leave the rest
+			// of the reconnect key (containing the endpoint) alone. 
 			delete this.reconnect_key.reconnect;
+			// uncheck the auto-login box
+			this.menuhandler.voidLoginAutologin();
 			this.reconnect_delay = 0;
-			this.doConnectGame();
+			this.endpointConnect(this.reconnect_key.endpoint);
 			return;
 		} else if(how == "localRestart") {
 			this.reload("Restarting Client...");
@@ -701,8 +732,11 @@ class LociTerm {
 				if( robj.reconnect) {
 					if ((robj.reconnect == "invalidate")) {
 						delete this.reconnect_key.reconnect;
+						this.endpoint = undefined;
+						this.connectgame.wants_to_select = false;
 					} else {
 						this.reconnect_key = robj;
+						this.endpoint = robj.endpoint;
 					}
 				}
 				if (robj.state) {
@@ -717,22 +751,43 @@ class LociTerm {
 						// this.paste("\x12");
 						// this.terminal.write(`\r\n┅┅┅┅┅ Reconnected. ┅┅┅┅┅\r\n\r\n`);
 
+					} else if(robj.state == "suggest") {
+						// The server requests that we open the suggestion
+						// menu.  Probably because a game supplied in the url
+						// isn't approved yet.
+						//this.terminal.write(`\x1b[H\x1b[2J\x1b[38;2;46;46;186mLociTerm>\r\n`);
+						this.resetTerm();
+						this.menuhandler.open("sys_connect_direct");
+						this.connectgame.wants_to_select = true;
+					} else if(robj.state == "select") {
+						// The server requests that we open the select menu,
+						// probably because there is no default game
+						// configured.
+						// this.terminal.write(`\x1b[H\x1b[2J\x1b[38;2;46;46;186mLociTerm>\r\n`);
+						this.resetTerm();
+						this.menuhandler.open("sys_game_select");
+						this.connectgame.wants_to_select = true;
 					}
+
 					if(robj.msg && (robj.msg != "")) {
 						this.menuhandler.update_oob_message(`🤖 ${robj.msg}`);
 					} else {
 						this.menuhandler.close("sys_oob_message");
 					}
 				}
-				let sobj = {};
-				sobj.host = this.reconnect_key.host;
-				sobj.port = this.reconnect_key.port;
-				sobj.ssl = this.reconnect_key.ssl;
-				localStorage.setItem("reconnect_key",JSON.stringify(sobj));
-				if(this.reconnect_key.reconnect !== undefined) {
-					sobj.reconnect = this.reconnect_key.reconnect;
-				}
+
+				// Save the reconnect key to storage.
+				let sobj = { ...this.reconnect_key };
+				delete sobj.icon;  // no need to save the icon.
+				// save the key in per-session storage so that it can be
+				// re-fetched after a browser unload on mobile platforms
 				sessionStorage.setItem("reconnect_key",JSON.stringify(sobj));
+				// ...but in local storage, save it without the reconnect uuid,
+				// so that lociterm opened in a different tab will always
+				// request a new session.
+				delete sobj.reconnect;
+				localStorage.setItem("reconnect_key",JSON.stringify(sobj));
+
 				break;	
 			}
 			case Command.GMCP_DATA: {
@@ -798,7 +853,8 @@ class LociTerm {
 			case Command.MORE_INFO: {
 				let obj;
 				let msg = new TextDecoder('utf8').decode(rawbuffer).slice(1);
-				try { obj = JSON.parse(msg); } catch { obj = {}; }
+				//try { obj = JSON.parse(msg); } catch { obj = {}; }
+				obj = JSON.parse(msg);
 				this.connectgame.update_game_about(obj);
 				break;
 			}
@@ -834,8 +890,8 @@ class LociTerm {
 					this.lastResize = "";  // Force it.
 					this.doWindowResize();
 
-					// Request connection to the current game.
-					this.doConnectGame(0);
+					// Request connection to the saved reconnect game, or the default.
+					this.endpointConnect(this.endpoint);
 					this.menuhandler.close("sys_connect");
 				}
 				break;
@@ -984,6 +1040,67 @@ class LociTerm {
 			},
 			delay
 		);
+	}
+
+	// search is a string in url search format, i.e. "?var1=val1&var2=val2", as
+	// would be obtained from document.location.search.  Sets various internal
+	// parameters including menu, endpoint, and host/port format urls.
+	parse_url_args(search) {
+
+		// parse the search component
+		let opt = new Object;
+		let items = search.slice(1).split('&');
+		items.forEach( (item) => {
+			item = item.split('=');
+			opt[item[0]] = decodeURIComponent(item[1] || '');
+		});
+
+		// Apply the arguments
+
+		// menu overrides the user's menu
+		if( opt.menu ) {
+			let idx = this.menuhandler.menuThemes.findIndex( 
+				(x)=>{return(x.name === opt.menu)}
+			);
+			if(idx != -1) {
+				this.menuhandler.applyMenuNo(idx);
+			}
+		}
+		
+		// if both host and port were provided, build a telnet endpoint from
+		// it, and forget any reconnect key.
+		if( opt.host && opt.port ) {
+			let ep = "telnet";
+			if (opt.ssl) {
+				ep += "s";
+			}
+			ep += `://${opt.host}:${opt.port}`
+			try { 
+				// force a little sanity onto the the thing.
+				let u = new URL(ep.toLowerCase(ep));
+				this.endpoint = u.href;
+				this.reconnect_key = {};
+				console.log(`Host/port parsed from URL: ${this.endpoint}`);
+			} catch {
+				console.log("Bad host/port argument in URL.");
+				// nope, don't set the endpoint.
+			}
+		}
+		
+		// see if an url encoded endpoint was provided, and forget any
+		// reconnect key.
+		if (opt.endpoint) {
+			try { 
+				// force a little sanity onto the the thing.
+				let u = new URL(opt.endpoint.toLowerCase(opt.endpoint));
+				this.endpoint = u.href;
+				this.reconnect_key = {};
+				console.log(`Endpoint parsed from URL: ${this.endpoint}`);
+			} catch {
+				console.log("Bad endpoint argument in URL.");
+				// nope, don't set the endpoint.
+			}
+		}
 	}
 
 }

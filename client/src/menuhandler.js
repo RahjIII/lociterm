@@ -127,7 +127,8 @@ class MenuHandler {
 			} else {
 				let focusme = e.getElementsByClassName("overlay_content")[0];
 				if( focusme != null ) {
-					focusme.firstElementChild.focus();
+					let kid = this.firstFocusable(focusme);
+					if(kid) kid.focus();
 				} else {
 					e.firstElementChild.focus();
 				}
@@ -895,9 +896,8 @@ class MenuHandler {
 						icon.src = TerminalIcon;
 					}
 					let fig = document.getElementById(`${id}_gamehost`);
-					if(this.lociterm.reconnect_key.host) {
-						fig.innerText = `(${this.lociterm.reconnect_key.host} `;
-						fig.innerText += `:${this.lociterm.reconnect_key.port})`;
+					if(this.lociterm.reconnect_key.endpoint) {
+						fig.innerText = `(${this.lociterm.reconnect_key.endpoint})`;
 					} else {
 						fig.innerText = "";
 					}
@@ -914,10 +914,20 @@ class MenuHandler {
 		return(overlay);
 	}
 
+	// the key was built from host and port before there were endpoints.
+	credsetKeyOld() {
+		let cg = this.lociterm.reconnect_key || { host: "-", port: 23 };
+		try {
+			let ep = new URL(this.lociterm.reconnect_key.endpoint);
+			return(`${ep.hostname}${ep.port}`);
+		} catch {
+			return(`none`);
+		}
+	}
 
 	credsetKey() {
-		let cg = this.lociterm.reconnect_key || { host: "-", port: 23 };
-		return(`${cg.host}${cg.port}`);
+		let cg = this.lociterm.reconnect_key || { endpoint: "none" };
+		return(`${cg.endpoint}`);
 	}
 
 	loadLogin() {
@@ -934,7 +944,11 @@ class MenuHandler {
 		let autologin = document.getElementById("autologin");
 
 		if(fullset[key] == undefined) {
-			fullset[key] = {};
+			if(fullset[this.credsetKeyOld()] != undefined) {
+				key = this.credsetKeyOld();
+			} else {
+				fullset[key] = {};
+			}
 		}
 
 		username.value = fullset[key].u || "";
@@ -1686,6 +1700,10 @@ class MenuHandler {
 			"and is listed with a 🔐 icon in the Game Server menu. " +
 			"You use this Web-to-Telnet proxy AT YOUR OWN RISK. " +
 			"The operator of the LociTerm proxy server is not responsible for lost or stolen data.",
+			"This version of LociTerm supports Proxied WebSocket Telnet, which " +
+			"is handled in the same way as Telnet.  The connection to the game " +
+			"is made via the LociTerm Proxy, and not directly from your web " +
+			"browser.",
 
 			"Game Server " +
 			"login credentials for automatic login are stored in your browser's " +
@@ -2061,6 +2079,30 @@ class MenuHandler {
 			this.applyMenuNo(idx);
 		}
 	}
+
+	firstFocusable(e) {
+		const focusSelector = `
+			a[href],
+			button:not([disabled]),
+			input:not([disabled]),
+			select:not([disabled]),
+			textarea:not([disabled]),
+			[tabindex]:not([tabindex^="-"]),
+			[contentEditable="true"],
+			summary
+		`;
+		if(!e) return(e);
+		if (e.nodeType == Node.ELEMENT_NODE && e.matches(focusSelector)) {
+			return(e);
+		}
+		let kid = e.firstChild;
+		while (kid) {
+			kid = this.firstFocusable(kid);
+			if(kid) return(kid);
+		}
+		return(this.firstFocusable(e.nextSibling));
+	}
+
 
 }
 

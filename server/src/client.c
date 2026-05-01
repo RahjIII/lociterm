@@ -30,6 +30,7 @@
 #include "connect.h"
 #include "gamedb.h"
 #include "locid.h"
+#include "endpoint.h"
 
 #include "client.h"
 
@@ -252,11 +253,13 @@ void loci_client_send_key(proxy_conn_t *pc) {
 		json_object_new_string(loci_get_game_uuid(pc))
 	);
 
+	char *ep = loci_get_game_endpoint_url(pc);
+	if(ep) {
+		json_object_object_add(r,"endpoint",json_object_new_string(ep));
+	}
+
 	db = pc->game_db_entry;
 	if(db) {
-		json_object_object_add(r,"host",json_object_get(json_object_object_get(db,"host")));
-		json_object_object_add(r,"port",json_object_get(json_object_object_get(db,"port")));
-		json_object_object_add(r,"ssl",json_object_get(json_object_object_get(db,"ssl")));
 		json_object_object_add(r,"icon",json_object_get(json_object_object_get(db,"icon")));
 	}
 
@@ -277,6 +280,8 @@ void loci_client_send_connectmsg(proxy_conn_t *pc, char *state, char *msg) {
 
 	r = json_object_new_object();
 	if(state) {
+		/* valid states understood by the client are: approved banned checking
+		 * default reconnect select suggest */
 		json_object_object_add(r,"state",json_object_new_string(state));
 	}
 	if(msg) {
@@ -311,7 +316,7 @@ int callback_loci_client(struct lws *wsi, enum lws_callback_reasons reason,
 	 * NULL on the first time this is called, but that's ok.)*/
 	pc = (proxy_conn_t *)lws_get_opaque_user_data(wsi);
 
-	locid_debug(DEBUG_EVENTNO,pc,"event: %d.",reason);
+	locid_debug(DEBUG_EVENTNO,pc,"event %d %s",reason,locid_lws_decode(reason));
 
 	/* any event triggers a timeout check. */
 	if(pc && (get_game_state(pc) == PRXY_BLOCKING) ) {
@@ -488,7 +493,7 @@ int callback_loci_client(struct lws *wsi, enum lws_callback_reasons reason,
 
 	default:
 		if(pc) {
-			locid_debug(DEBUG_CLIENT,pc,"unhandled client callback %d.",reason);
+			locid_debug(DEBUG_EVENTNO,pc,"event %d %s not handled",reason,locid_lws_decode(reason));
 		}
 		break;
 	}
@@ -507,9 +512,20 @@ int loci_client_json_cmd_parse(proxy_conn_t *pc,char *str, size_t len) {
 void loci_client_game_list(proxy_conn_t *pc, char *msg) {
 
 	json_object *jobj;
+	json_object *request;
 	char *jstr;
 
-	jobj = game_db_get_server_list();
+	/* extract the request */
+	if(!(request = json_tokener_parse(msg))) {
+		locid_debug(DEBUG_CLIENT,pc,"%s Bad game_list request %s", pc->client->hostname,msg);
+		return;
+	}
+	char *searchstr = json_object_get_string(json_object_object_get(request,"search"));
+
+	/* fulfill the request */
+	jobj = game_db_get_server_list(searchstr);
+
+	/* ship out the answer */
 	jstr = json_object_to_json_string(jobj);
 
 	loci_client_send_cmd(pc,GAME_LIST,jstr,strlen(jstr));
@@ -528,13 +544,25 @@ void loci_client_more_info(proxy_conn_t *pc, char *msg) {
 		return;
 	}
 
+	char *endpoint = json_object_get_string(json_object_object_get(request,"endpoint"));
 	char *host = json_object_get_string(json_object_object_get(request,"host"));
 	int port = json_object_get_int(json_object_object_get(request,"port"));
 	int ssl = json_object_get_boolean(json_object_object_get(request,"ssl"));
 
-	json_object *jobj = game_db_mssplookup(host,port,ssl);
+	endpoint_req_t *req = loci_endpoint_from_url(pc,endpoint);
+	json_object *jobj = game_db_endpoint_lookup(req);
+	free_endpoint_req(req);
+	
+	if(!jobj) {
+		jobj=json_object_new_object();
+	} else {
+		/* don't leak the internal db indexes to the client. */
+		json_object_object_del(jobj,"id");
+		json_object_object_del(jobj,"epid");
+	}
 
 	char *jstr = json_object_to_json_string(jobj);
+	locid_debug(DEBUG_DB,pc,"more_info: %s",jstr);
 
 	loci_client_send_cmd(pc,MORE_INFO,jstr,strlen(jstr));
 	json_object_put(jobj);

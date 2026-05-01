@@ -2,7 +2,7 @@
 # Created: Sun May  1 10:42:59 PM EDT 2022 malakai
 # $Id: makefile,v 1.12 2024/12/06 04:59:51 malakai Exp $
 
-# Copyright © 2022 Jeff Jahr <malakai@jeffrika.com>
+# Copyright © 2022-2026 Jeff Jahr <malakai@jeffrika.com>
 #
 # This file is part of LociTerm - Last Outpost Client Implementation Terminal
 #
@@ -28,7 +28,7 @@ LOCI = locid
 # This is only here so that if you make only the server, there's at least some
 # version number.
 TS = $(shell date +%H%M%S)
-LOCITERM_VERSION ?= 2.9.0-dev$(TS)
+LOCITERM_VERSION ?= 2.17.0-dev$(TS)
 
 # If your version of libwebsocket has a broken permessage-deflate handler (i.e.
 # libwebsockets main branch, with git commit
@@ -39,7 +39,7 @@ LOCITERM_VERSION ?= 2.9.0-dev$(TS)
 # List the LOCI .c files here.  Order doesn't matter.  Dont worry
 # about header file dependencies, this makefile will figure them out
 # automatically.
-LOCI_CFILES = locid.c debug.c proxy.c client.c game.c connect.c telnet.c libtelnet.c gamedb.c iostats.c scan.c charset.c
+LOCI_CFILES = locid.c debug.c proxy.c client.c game.c connect.c telnet.c libtelnet.c gamedb.c iostats.c scan.c charset.c endpoint.c
 
 # The list of HFILES, (required for making the ctags database) is generated
 # automatically from the LOCI_CFILES list.  However, not everything in LOCI_CFILES
@@ -83,6 +83,15 @@ LINKLIBS += `pkg-config --libs json-c`
 LINKLIBS += `pkg-config --libs sqlite3`
 LINKLIBS += `pkg-config --libs libuv`
 LINKLIBS += `pkg-config --libs libzstd`
+
+# locolor is an optional package.  if it is available, use it to colorize debug
+# messages.
+HAVE_LOCOLOR := $(shell pkg-config --exists locolor && echo "YES")
+ifdef HAVE_LOCOLOR
+CDEFINES += -DHAVE_LOCOLOR
+CFLAGS += `pkg-config --cflags locolor`
+LINKLIBS += `pkg-config --libs locolor`
+endif
 
 # #### ############################################# ###
 # ####         Makefile magic begins here.           ###

@@ -24,11 +24,13 @@
 
 #include <glib.h>
 #include <json-c/json.h>
+
 #include "libtelnet.h"
 
 /* global #defines */
 
 #define IDLE_TIMER_USEC 10*1000000
+#define CONNECTING_TIMEOUT_USEC 5*1000000
 
 /* structs and typedefs */
 
@@ -62,7 +64,7 @@ typedef struct proxy_conn {
 	struct timeval watchdog;
 	struct scan_tbd_entry *scanner;
 
-	json_object *game_db_entry;     /* contains hostname, port, ssl, ... */
+	json_object *game_db_entry;     /* contains endpoint and other data, ... */
 	json_object *mssp;				/* TEMPORARY MSSP data recieved from game. */
 
 	GList *environment;				/* proxied environment variables */
@@ -91,6 +93,7 @@ typedef struct proxy_msg {
 	  * optimization... but I'm rolling with it 'cause its the LWS way. */
 } proxy_msg_t;
 
+#include "endpoint.h"
 
 /* exported global variable declarations */
 
@@ -103,6 +106,8 @@ void empty_proxy_queue(GQueue *q);
 void move_proxy_queue(GQueue *dst, GQueue *src);
 
 proxy_conn_t *find_proxy_conn_by_uuid(char *uuid);
+const char *loci_get_game_endpoint_url(proxy_conn_t *pc);
+const endpoint_req_t *loci_get_game_endpoint(proxy_conn_t *pc);
 
 proxy_state_t get_game_state(proxy_conn_t *pc);
 proxy_state_t get_client_state(proxy_conn_t *pc);
@@ -118,11 +123,14 @@ const char *loci_get_client_hostname(proxy_conn_t *pc);
 const char *loci_get_game_uuid(proxy_conn_t *pc);
 
 
+char *loci_client_get_hostforwarder(proxy_conn_t *pc);
+char *loci_client_get_useragent(proxy_conn_t *pc);
 void loci_client_shutdown(proxy_conn_t *pc);
 void loci_client_send_echosga(proxy_conn_t *pc);
 void loci_client_send_gmcp(proxy_conn_t *pc);
 void loci_client_send_gaeor(proxy_conn_t *pc, const char *msg);
 void loci_client_invalidate_key(proxy_conn_t *pc);
+void loci_client_send_key(proxy_conn_t *pc);
 void loci_client_send_netstat(proxy_conn_t *pc);
 void loci_client_send_charset(proxy_conn_t *pc);
 void loci_game_send(proxy_conn_t *pc, const char *buffer, size_t size);

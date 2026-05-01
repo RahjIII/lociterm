@@ -522,6 +522,7 @@ div.gameabout {
 .gamelist tr {
 	height: calc(var(--finger-size));
 	text-transform: capitalize;
+	user-select: none;
 }
 
 .gamelist tr:nth-child(even) {

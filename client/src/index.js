@@ -60,7 +60,7 @@ if( document.location.port == 5001 ) {
 
 // see if we were given a specific host in the url to connect to, and maybe use it.
 if((document.location.search || '') != '') {
-	terminal.connectgame.connect_from_search(document.location.search);
+	terminal.parse_url_args(document.location.search);
 } 
 
 // The virtualKeyboard interface is still experimental, and isn't working very

@@ -37,12 +37,13 @@
 
 #include "libtelnet.h"
 
-#include "debug.h"
 #include "proxy.h"
+#include "debug.h"
 #include "client.h"
 #include "game.h"
 #include "gamedb.h"
 #include "scan.h"
+#include "endpoint.h"
 
 #include "locid.h"
 
@@ -62,12 +63,14 @@ static const lws_retry_bo_t retry = {
 static struct lws_protocols protocols[] = {
 	{ "http", lws_callback_http_dummy, 0, 0, 0, NULL, 0 },
 	{ "loci-client", callback_loci_client, 0, 1024, 0, NULL, 0 },
-	{ "loci-game", callback_loci_game, 0, 1024, 0, NULL, 0 },
+	{ "telnet", callback_loci_game, 0, 1024, 0, NULL, 0 },
+	{ "telnet-ws", callback_loci_game, 0, 1024, 0, NULL, 0 },
 	LWS_PROTOCOL_LIST_TERM
 };
 
 struct lws_protocol_vhost_options *extra_mimetypes(void);
 void free_extra_mimetypes(struct lws_protocol_vhost_options *f);
+int parseidarg(char *arg, int *gameid, int *epid);
 
 void sigint_handler(int sig) {
 	uv_stop(uv_default_loop());
@@ -255,12 +258,13 @@ struct locid_conf *new_config(char *filename) {
 	c->client_security = get_conf_string(gkf,"client","security","none");
 	c->client_launcher = get_conf_string(gkf,"client","launcher","xdg-open");
 
+	c->game_default_endpoint = get_conf_string(gkf,"game","default_endpoint","");
 	c->game_usessl = 0;
 	c->game_security = get_conf_string(gkf,"game","security","none");
 	if(!strcasecmp("ssl",c->game_security)) {
 		c->game_usessl = 1;
 	}
-	c->game_host = get_conf_string(gkf,"game","host","localhost");
+	c->game_host = get_conf_string(gkf,"game","host","");
 	c->game_service = get_conf_string(gkf,"game","service","4000");
 	if ( !(c->game_port = atoi(c->game_service)) ) {
 		if( (srv = getservbyname(c->game_service,"tcp")) ) {
@@ -269,7 +273,22 @@ struct locid_conf *new_config(char *filename) {
 			c->game_port = 4000;
 		}
 	}
+	/* if there's no endpoint but there is a host, promote the host/port/ssl
+	 * stuff into a proper endpoint url.*/
+	if( (*(c->game_default_endpoint) == '\0') &&
+		(*(c->game_host) != '\0')
+	) {
+		endpoint_req_t *req = loci_endpoint_from_game_host(
+			0,c->game_host,c->game_port,c->game_usessl
+		);
+		free(c->game_default_endpoint);
+		c->game_default_endpoint = loci_endpoint_to_url(req);
+		free_endpoint_req(req);
+	}
+
 	c->game_name = get_conf_string(gkf,"game","name","Default Game");
+	c->game_sws_protocol = get_conf_string(gkf,"game","sws_protocol","telnet");
+	c->game_sws_validate = get_conf_boolean(gkf,"game","sws_validate",1);
 
 	c->cert_file = get_conf_string(gkf,"ssl","cert","cert.pem");
 	c->key_file = get_conf_string(gkf,"ssl","key","key.pem");
@@ -381,6 +400,8 @@ void free_config(struct locid_conf *c) {
 	if(c->game_host) g_free(c->game_host);
 	if(c->game_service) g_free(c->game_service);
 	if(c->game_name) g_free(c->game_name);
+	if(c->game_default_endpoint) g_free(c->game_default_endpoint);
+	if(c->game_sws_protocol) g_free(c->game_sws_protocol);
 	if(c->cert_file) g_free(c->cert_file);
 	if(c->key_file) g_free(c->key_file);
 	if(c->chain_file) g_free(c->chain_file);
@@ -412,6 +433,7 @@ int main(int argc, char **argv) {
 	int listinfo = -1;
 	int dbinfo_id = 0;
 	int dbupdate_id = -1;
+	int dbupdate_epid = -1;
 	game_db_status_t dbupdate_status = DBSTATUS_NOT_CHECKED;
 	struct lws_context_creation_info info;
 	struct lws_context *context = NULL;
@@ -420,11 +442,12 @@ int main(int argc, char **argv) {
 	char buf[1024];
 	sigset_t mask;
 	char filename[PATH_MAX];
+	char *mergearg = NULL;
 
 	/* ...and begin. */
 
 	while(1) {
-		char *short_options = "hbc:dvalsfF:A:B:R:D:i:";
+		char *short_options = "hbc:dvalsfF:A:B:R:D:i:M:";
 		static struct option long_options[] = {
 			{"help", no_argument,0,'h'},
 			{"browser", no_argument,0,'b'},
@@ -442,6 +465,7 @@ int main(int argc, char **argv) {
 			{"redact", required_argument,0,'R'},
 			{"delete", required_argument,0,'D'},
 			{"info", required_argument,0,'i'},
+			{"merge", required_argument,0,'M'},
 			{NULL,no_argument,NULL,0}
 		};
 		int option_index = 0;
@@ -473,30 +497,33 @@ int main(int argc, char **argv) {
 				break;
 			case 'F':
 				scan_forced = 1;
-				fix_id = atoi(optarg);
+				parseidarg(optarg,&fix_id,&dbupdate_epid);
 				break;
 			case 's':
 				listscan = 1;
 				break;
 			case 'A':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_APPROVED;
 				break;
 			case 'B':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_BANNED;
 				break;
 			case 'R':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_REDACTED;
 				break;
 			case 'D':
-				dbupdate_id = atoi(optarg);
+				parseidarg(optarg,&dbupdate_id,&dbupdate_epid);
 				dbupdate_status = DBSTATUS_NULL;
 				break;
 			case 'i':
 				listinfo = 1;
-				dbinfo_id = atoi(optarg);
+				parseidarg(optarg,&dbinfo_id,&dbupdate_epid);
+				break;
+			case 'M':
+				mergearg = optarg;
 				break;
 			case 'h':
 			default:
@@ -513,8 +540,9 @@ int main(int argc, char **argv) {
 				fprintf(stdout,"\t-i / --info          show game info for id\n");
 				fprintf(stdout,"\t-F / --fix-scan <id> Scan a single game\n");
 				fprintf(stdout,"\t-A / --approve <id>  Mark game approved\n");
-				fprintf(stdout,"\t-R / --redact <id>   Mark game approved/redacted\n");
+				fprintf(stdout,"\t-R / --redact <id>   Mark game redacted\n");
 				fprintf(stdout,"\t-B / --ban <id>      Mark game banned\n");
+				fprintf(stdout,"\t-M / --merge A,B     Move B's endpoints to A\n");
 				fprintf(stdout,"\t-D / --delete <id>   Remove game from DB\n");
 				exit(EXIT_SUCCESS);
 		}
@@ -578,6 +606,7 @@ int main(int argc, char **argv) {
 		config->db_inuse = 0;
 	}
 
+
 	if(listmode != -1) {
 		game_db_list(listmode);
 		exit(EXIT_SUCCESS);
@@ -593,17 +622,21 @@ int main(int argc, char **argv) {
 		exit(EXIT_SUCCESS);
 	}
 
+	if(mergearg != NULL) {
+		game_db_merge(mergearg);
+		exit(EXIT_SUCCESS);
+	}
+
 	if( dbupdate_id > 0) {
-		game_db_update(dbupdate_id,dbupdate_status);
+		game_db_update(dbupdate_id,dbupdate_epid,dbupdate_status);
 		exit(EXIT_SUCCESS);
 	}
 
 	locid_log("Starting %s", config->locid_proxy_name);
 	locid_log("Loaded config file %s", configfilename);
 	locid_log("Mountpoint is %s", config->mountpoint);
-	locid_log("Default game is %s %d security %s", 
-		config->game_host, config->game_port,
-		config->game_security
+	locid_log("Default endpoint is %s ", 
+		config->game_default_endpoint
 	);
 
 	if(config->db_inuse == 1) {
@@ -782,4 +815,25 @@ struct lws_context *locid_get_default_lws_context(void) {
 /* Stop the main event loop. */
 void locid_stop(void) {
 	uv_stop(uv_default_loop());
+}
+
+int parseidarg(char *arg, int *gameid, int *epid) {
+
+	int junk;
+
+	if(gameid == NULL) gameid = &junk;
+	if(epid == NULL) epid = &junk;
+
+	*gameid = -1;
+	*epid = -1;
+
+	if(sscanf(arg,"%d.%d",gameid,epid) == 2) {
+		return(2);
+	}
+	if(sscanf(arg,"%d",gameid) == 1) {
+		*epid = -1;
+		return(1);
+	}
+	return(0);
+
 }

@@ -32,11 +32,9 @@
 /* structs and typedefs */
 typedef struct scan_tbd_entry {
 	int id;
-	char *host;
-	int port;
-	int ssl;
 	int laststatus;
 	int status;
+	GList *endpoints;
 	GString *greeting;
 } scan_tbd_entry_t;
 

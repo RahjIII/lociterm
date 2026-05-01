@@ -99,6 +99,7 @@ the same system as the game, on your web server, or elsewhere 'in the cloud'.
 - Local function key editor and function key menu.
 - CP437 fallback for Telnet BBS systems
 - OSC8 Hyperlinks
+- Telnet over WebSocket support
 
 
 ## How LociTerm Works
@@ -192,10 +193,13 @@ CLI options to the server can be shown with `locid -h`  .
         -a / --list-approved list approved games by id
         -l / --list-denied   list denied games by id
         -s / --list-scan     list scaned down games by id
+        -f / --force-scan    scan down games and exit
         -i / --info          show game info for id
+        -F / --fix-scan <id> Scan a single game
         -A / --approve <id>  Mark game approved
-        -R / --redact <id>   Mark game approved/redacted
+        -R / --redact <id>   Mark game redacted
         -B / --ban <id>      Mark game banned
+        -M / --merge A,B     Move B's endpoints to A
         -D / --delete <id>   Remove game from DB
 
 
@@ -226,6 +230,9 @@ from the public list.  This is useful for connections to development servers,
 or when reviewing suggestions of sites that failed auto-approval.
 
 --ban prevents locid from connecting to this entry.
+
+--merge moves the endpoint (or endpoints) from ID B into game A.  Used when new
+endpoints are suggested for and existing game.
 
 --delete removes the game from the db entirely.  If suggested again, the
 connection will go through the full security and protocol checks, and the game

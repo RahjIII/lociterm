@@ -49,6 +49,9 @@ struct locid_conf {
 	char *game_host;
 	char *game_service;
 	char *game_name;
+	char *game_default_endpoint;
+	char *game_sws_protocol;
+	int  game_sws_validate;
 	char *cert_file;
 	char *key_file;
 	char *chain_file;
@@ -85,5 +88,6 @@ extern struct locid_conf *config;
 char *get_proxy_name(void);
 struct lws_context *locid_get_default_lws_context(void);
 void locid_stop(void);
+int parseidarg(char *arg, int *gameid, int *epid);
 
 #endif /* LO_LOCID_H */

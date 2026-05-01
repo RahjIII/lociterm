@@ -1,0 +1,238 @@
+Dev notes for 2.17
+
+websockify -v --traffic 3000 localhost:3001
+
+Look at https://www.iana.org/assignments/websocket/websocket.xhtml
+for guidance on what the protocol should be called.
+
+telnet	TELNET	[RFC854]	[RFC854]
+
+websockify wants no subprotocol at all, or "binary"
+
+ws://23.95.67.109:8768
+ws://localhost:3000
+wss://dev.cryosphere.org:4443/telnet/
+
+wss://williamsmithe.com:8765/  <--- not wstelnet! good for '' filter test
+
+
+look at https://sup.dyne.org/ for standalone sha256 code
+-------------------------
+* add sha256 endpoint hash to db
+
+* provide an endpoint startup option so locid can be used like telnet
+
+* maybe tweak the server search function to only search specific mssp fields after all.
+
+* Consider redoing how mssp is saved.  Only save current mssp in mssp table,
+	save deltas in an mssp_delta table.
+
+* check that creation from fresh db works!
+
+* check that update from existing db works!
+
+* consider adding ssh:// endpoint type.  ;) 
+
+------DONE -------------
++ remove the merged_from field from the database.
+
++ FIX the lociterm endpoint style link in the client, only show endpoint if it
+  is a ws/wss link.
+
++ look for all (host,port,ssl) keys in code, replace with endpoint
+
++ admin command for flagging endpoint status individually from game
+
++ admin delete, did it also remove the locator from the game?  (it did)
+
+- Ok, the suggest via url query thing doesn't open up the suggestions menu like
+  it should.  Client probably needs to send a 'this request came from the url'
+  or 'came from the menu' option so that the server can redirect it to the menu
+  when needed. (screw it, it works well enough.)
+
++ check scanner dispatch
+
++ check on aprorved status for new suggestions
+
++ client connect_from_search function is jacked, needs review.
+	+ Needs server side check for suggestions=open config item.
+	+ fixed, needs testing.  (yeah, i guess it works.)
+
+- suggest and connect, enter on the scheme line should activate the connect
+	No, maybe not.  Other fields like that behave the same way.  You'd have to
+	write handlers for all of them.
+
++ server game_db_endpoint_lookup() should indicate combined game/ep status.
+	gotta do something where like a successful endpoint connect propigates up
+	to the the game entry (a single succeessful endpoint means a successful
+	game).  A failed endpoint connect should *not* propigate up (and new game
+	should probably add as 'not checked').
+
++ working on adding search argument to lociterm.requestGameList
+	+ (done) make the field auto-submit on a timer, like in lociterm.onWindowResize
+	+ add some of the mssp fields to the search (so you can search diku or english)
+
++ make a client search bar (look at game_db_get_server_list make a version that
+  has a pattern match.
+
++ you were going to add a thead tfoot and tbody to the server seracher and show
+  the number of sites found in the foot.
+
+- make a game_db call for upgrade the endpoint (look at get server_list query
+  for help) (Naw, I kinda did it implicitly.)
+
++ fix game_db_get_server_list() error -
+	need to update client to use endpoint
+	server to still accept old host/port/ssl format for compat.
+
++ your game_db_sqlstart thing isnt' working right  ~~fiX IT~~ JUNK IT see
+	game_db_update_mssp(), and use prepare,step,finalize instead.
+
++ look at this.menuhandler.loadLogin(); not sure how that works.  Not sure it
+has been updated with endpoint data. look at credsetKey()
+
++ fix logout->restart->game  it isn't getting the right endpoint.
+
++ make config option for connecting to default game on error. handle as logic
+  for when no endpoint available. (have client open game server menu? in
+  process.  Probably need to rework connect.js and connect.c to be less ick.)
+
++ add a URL to the suggestions bar.
+
++ client needs a radio-box selector for which endpoint to use. (done as a pulldown).
+
+? insert default game into db at init using endpoint format
+	must add to locators too
+	ACTUALLY, maybe lets not do this after all.
+
++ write game_db_update_mssp_endpoints?
+
++ got to figure out how mssp parser returns multi-value items (so that port or
+	websocket vars can return more than one thing.
+
++ update endpoint last_used when used to connect
+
++ More refactor of game_db_learn_mssp_endpoints to support array value for
+	port/ssl/websocket
+
+- remove default game flag from db? (Eh, maybe not.)
+
++ update locid -i command with endpoint
+
++ sqlite3 - have to get the references to point away from gamedb_orig and to gamedb.
+
+- should loci_client_send_key really send the endpoint too? (yes)
+
++ add endpoint=enpoint to the initial url parser
+	connect.js: connect_from_search()
+
++ fix client "about->game" the name isn't right (might not be getting sent?)
+  look at update_game_about in connect.js
+
++ fix reconnect key to send endpoint
+
++ fix requestGameInfo MORE_INFO to use endpoint instead of h/p/s, and fix
+  MORE_INFO in server to unde  rstand it.
+
++ transport suggestion endpoints to client
+
++ client able to select and connect by endpoint
+
++ fix game_db_endpoint_lookup g.port error
+
+- fix game_db_mssplookup(h/p/s). (REMOVED IT)
+
++ add current endpoint req to game_conn.  Remove hostname, port, ssl
+
++ update client network status message to show current endpoint
+
++ make config option for default game in endpoint format
+	default_endpoint
+
++ make config option for wss subprotocol (telnet,binary,telnet.mudsock.com)
+	sws_protocol
+
+
+Ok, need a way change loci_connect_to_game_host to include the desired
+protocol.  Maybe make it a struct form for passing all the requried stuff in?
+The required stuff to add ws is the proto to use (tcp/ws) and the path.
+Possibly the subprotocol too?
+
+Possibly make the subprotocol list a config file option?
+
+loci_connect_requested_game needs to parse for a url and pass to new
+loci_connect_to_game_url() (which can call loci_connect_to_game_host())
+https://docs.gtk.org/glib/type_func.Uri.split_network.html
+
+have to use game_db_suggest(pc,host,port,ssl) to check with db
+Need a more generic connect form for it
+
+	struct {
+		scheme, host, port, path
+	}
+
+in loci_connect_to_endpoint
+going to have to work on 
+	game_db_gamelookup(hostname,port,ssl)
+	dbstatus = game_db_suggest(pc,hostname,port,ssl);
+	fix scanner_dispatch
+
+REMOVED loci_connect_to_game_host
+REPLACE WITH loci_connect_to_endpoint
+
+game_db_gamelookup(endpoint) 
+	look up the gameid from direct match of endpoint
+
+
+SELECT
+	l.game, l.url
+from locators as l
+WHERE
+	l.url LIKE "%www.last-outpost.com%" collate nocase
+
+Ok, game_db_gamelookup can be replaced with game_db_endpoint_lookup
+
+
+add mssp endpoint discovery
+Remove the uniqe constraint (host,port,ssl) from gamedb.
+Add suggestion into db via endpoint (game_db_suggest()) 
+	The with x as thing doesn't seem to work right? probly have to two step it
+
+-----------------------------------------------------
+this.doConnectGame() in lociterm.js:575
+	this is the "remoteRestart" option?
+	reconnect parameter of the reconnect_key is explicityly deleted so that it isn't reused.  
+	Connect message ends up using the rest of the reconnect key, which is probably from this.reconnect_key
+
+this.doConnectGame(0); in lociterm.js:867
+	This is inside of the Command.HELLO parser.  The (0) argument is probably
+	left over from when I thought the command would take a gameid as an
+	argument.
+
+this.lociterm.doConnectGame(); connect.js:523
+	from select_gamerow(rownumber)
+	I believe this function is unused. hit a gamerow in the server list opens about_gamerow now.
+
+this.lociterm.doConnectGame(); connect.js:290 
+	from connect_direct(server), which discards server arg!  Also discards this.lociterm.reconnect_key!
+
+this.connect_direct(server); connect.js:226
+	This is the button for 'suggest a a host,port,ssl'
+
+this.connect_direct(server); connect.js:267
+	This is the button for 'suggest a websocket'
+
+this.connect_direct(server); connect.js:845
+	This is the button for 'select endpoint from dropdown'
+
+STARTUP: 
+in index.js, if document.location.search has something, then call 
+	terminal.connectgame.connect_from_search(document.location.search);
+
+Yep, lociterm.doConnectGame(0);  is the main entry point.
+
+
+
+
+
+
