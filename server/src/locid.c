@@ -253,7 +253,6 @@ struct locid_conf *new_config(char *filename) {
 		g_strv_builder_add (builder, "log");
 		c->locid_debugflags = g_strv_builder_end (builder);
 	}
-	set_debug_from_strvec(c->locid_debugflags);
 
 	c->client_security = get_conf_string(gkf,"client","security","none");
 	c->client_launcher = get_conf_string(gkf,"client","launcher","xdg-open");
@@ -567,9 +566,11 @@ int main(int argc, char **argv) {
 		}
 	}
 
+	locid_log_init(NULL);
 	if (! (config = new_config(configfilename)) ) {
 		exit(EXIT_FAILURE);
 	}
+	set_debug_from_strvec(config->locid_debugflags);
 
 	int lwslogs = LLL_ERR | LLL_WARN;
 	if(debug) {
@@ -586,7 +587,7 @@ int main(int argc, char **argv) {
 
 	if(scan_forced) {
 		/* log to stderr instead of the configured log-file. */
-		locid_log_init(NULL);
+		locid_log_reinit(NULL);
 		/* and unless in debug mode, don't bother with any logs at all.
 		 * (output should be fprintf'd to stdout. */
 		if(!debug) {
@@ -596,7 +597,7 @@ int main(int argc, char **argv) {
 		config->scan_enabled = 1;
 		config->scan_batch_delay = 1;
 	} else {
-		locid_log_init(config->log_file);
+		locid_log_reinit(config->log_file);
 	}
 
 	/* init the database. */
