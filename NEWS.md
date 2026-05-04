@@ -1,5 +1,11 @@
 ## What's New
 
+### Version 2.18.0
+
+- Stopped saving every single MSSP data blob in the MSSP table.  Now saving
+  only the most up to date MSSP data there, and a diff from the previous data
+  in MSSP_HISTORY.  (Its a *lot* less data to save.)
+
 ### Version 2.17.0
 
 - Major change to backend database to support generic url endpoints instead of
