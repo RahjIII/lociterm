@@ -58,7 +58,7 @@ char *dbstatus_str[] = {
 };
 
 /* database_version doesn't have to go up by 1, but it must never go down. */
-int database_version = 260221;
+int database_version = 260504;
 
 char database_definition[] = \
 	"CREATE TABLE IF NOT EXISTS DBVERSION ( "
@@ -98,6 +98,12 @@ char database_definition[] = \
 		"ON MSSP "
 		"(CREATED) "
 	";"
+	"CREATE TABLE IF NOT EXISTS MSSP_HISTORY ( "
+		"GAME INTEGER NOT NULL, "
+		"CREATED DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+		"DELTA JSONB, "
+		"FOREIGN KEY(GAME) REFERENCES GAMEDB(ID) "
+	");"
 	"CREATE TABLE IF NOT EXISTS SCAN ( "
 		"GAME INTEGER NOT NULL PRIMARY KEY, "
 		"LASTSCAN DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "
@@ -139,11 +145,13 @@ char database_definition[] = \
 /* local function declarations */
 int game_db_port_is_banned(int port);
 int game_db_exec(proxy_conn_t *pc,char *sqlstr);
-int game_db_is_mssp_updated(proxy_conn_t *pc);
+int game_db_is_mssp_updated(json_object *new, json_object *old);
 GString *strip_ansi(char *in, int keepcolor);
 json_object *loci_json_iter(json_object *j, int *idx);
 json_object *game_db_get_server_search_fts(char *search);
 json_object *game_db_get_server_search_std(char *search);
+json_object *game_db_get_mssp(int gameid);
+json_object *game_db_mssp_delta(json_object *new, json_object *old);
 
 /* Creates a new DB if configured one can't be opened. */
 int game_db_init(char *filename) {
@@ -688,6 +696,72 @@ int game_db_exec(proxy_conn_t *pc,char *sqlstr) {
 	return(ret);
 }
 
+void recreate_mssp_history() {
+
+	sqlite3 *db=NULL;
+	sqlite3_stmt *stmt=NULL;
+	char *sqlstr=NULL;
+	char *errmsg=NULL;
+	int ret;
+	GList *work = NULL;
+
+	ret = sqlite3_open(config->db_location, &db);
+	if ( ret != SQLITE_OK ) {
+		locid_debug(DEBUG_DB,NULL,"Open. %s",sqlite3_errmsg(db));
+		goto cleanup;
+	}
+
+	/* run the query for the jobj. */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf(
+		"SELECT GAME,MSSP FROM MSSP ORDER BY GAME,CREATED;"
+	);
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
+		goto cleanup;
+	}
+
+
+	while (sqlite3_step(stmt) == SQLITE_ROW) {
+		proxy_conn_t *pc = new_proxy_conn();
+		pc->game_db_entry = json_object_new_object();
+		json_object_object_add(pc->game_db_entry,"id",
+			json_object_new_int(sqlite3_column_int(stmt,0))
+		);
+		pc->mssp = json_tokener_parse((const char*)sqlite3_column_text(stmt, 1));
+		work = g_list_prepend(work,pc);
+
+		locid_debug(DEBUG_MSSP,NULL,"added record for pc %d game %d",pc->id,sqlite3_column_int(stmt,0))
+	}
+	work = g_list_reverse(work);
+	
+	/* cleanup before leaving. */
+	cleanup: {
+
+		if(ret != SQLITE_OK) {
+			locid_debug(DEBUG_DB,NULL,"Ooops, %s. sql='%s'",
+				sqlite3_errmsg(db),
+				sqlstr
+			);
+		}
+
+		if(errmsg) sqlite3_free(errmsg);
+		if(sqlstr) sqlite3_free(sqlstr);
+		if(stmt) sqlite3_finalize(stmt);
+		if(db) sqlite3_close(db);
+	}
+
+	if(work) {
+		for(GList *i=work;i;i=i->next) {
+			proxy_conn_t *pc = (i->data);
+			locid_debug(DEBUG_MSSP,NULL,"working on pc %d",pc->id);
+			game_db_update_mssp(pc);
+		}
+		g_list_free_full(work,(GDestroyNotify)free_proxy_conn);
+	}
+
+	return;
+}
+
 
 /* zero on success, non zero on error. */
 int game_db_update_mssp(proxy_conn_t *pc) {
@@ -697,13 +771,15 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 	char *sqlstr=NULL;
 	char *errmsg=NULL;
 	int ret;
+	json_object *prevmssp = NULL;
+	json_object *delta = NULL;
 
 	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
-	
-	/* Check updated status before replacing the db's most recent mssp.  Its
-	 * just easier to get at the most recent one before replacing it. :)
-	 * updated will be used in an if statement further down. */
-	int updated = game_db_is_mssp_updated(pc);
+
+	prevmssp = game_db_get_mssp(id);
+
+	/* grab the most recently saved mssp data */
+	int updated = game_db_is_mssp_updated(pc->mssp,prevmssp);
 
 	/* Regardless of update status, store the current MSSP data.  The update
 	 * status only triggers on certain fields, and it ignores others, like
@@ -712,26 +788,9 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 	 * (Although probably not with PLAYER count, because it is a misleading
 	 * stat and is commonly manipulated. */
 
-	ret = sqlite3_open(config->db_location, &db);
-	if ( ret != SQLITE_OK ) {
-		locid_debug(DEBUG_DB,NULL,"Open. %s",sqlite3_errmsg(db));
-		return(ret);
-	}
+	/* grab a delta between new and old */
+	delta = game_db_mssp_delta(pc->mssp,prevmssp);
 	
-	/* being done as one big transaction to keep the tables consistent. */
-	sqlstr = sqlite3_mprintf("BEGIN TRANSACTION;");
-	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
-	if ( ret != SQLITE_OK ) goto cleanup;
-	sqlite3_free(sqlstr);
-
-	/* save the mssp data. */
-	sqlstr = sqlite3_mprintf(
-		"INSERT INTO MSSP (GAME,MSSP) VALUES (%d,%Q);",
-		id, json_object_to_json_string(pc->mssp)
-	);
-	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
-	if ( ret != SQLITE_OK ) goto cleanup;
-
 	/* extract some fields to save in the gamedb table. */
 	const char *icon = json_object_get_string(
 		json_object_object_get(pc->mssp,"ICON")
@@ -742,6 +801,52 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 	const char *name = json_object_get_string(
 		json_object_object_get(pc->mssp,"NAME")
 	);
+
+	ret = sqlite3_open(config->db_location, &db);
+	if ( ret != SQLITE_OK ) {
+		locid_debug(DEBUG_DB,NULL,"Open. %s",sqlite3_errmsg(db));
+		goto cleanup;
+	}
+	
+	/* being done as one big transaction to keep the tables consistent. */
+	sqlstr = sqlite3_mprintf("BEGIN TRANSACTION;");
+	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+	if ( ret != SQLITE_OK ) goto cleanup;
+
+	/* save the mssp_history data. */
+	if(json_object_object_length(delta) != 0) {
+		sqlite3_free(sqlstr);
+		sqlstr = sqlite3_mprintf(
+			"INSERT INTO MSSP_HISTORY (GAME,CREATED,DELTA) VALUES ( "
+				"%d, "
+				"(SELECT COALESCE(LAST_MSSP,CURRENT_TIMESTAMP) FROM GAMEDB WHERE id = %d), "
+				"%Q "
+			");",
+			id, id, json_object_to_json_string(delta)
+		);
+		ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+		if ( ret != SQLITE_OK ) goto cleanup;
+	}
+	
+	/* remove the previous mssp data. */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf(
+		"DELETE FROM MSSP WHERE ROWID IS "
+			"(SELECT LAST_MSSP_ID FROM GAMEDB WHERE id = %d); ",
+		id
+	);
+	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+	if ( ret != SQLITE_OK ) goto cleanup;
+
+	/* save the new mssp data. */
+	sqlite3_free(sqlstr);
+	sqlstr = sqlite3_mprintf(
+		"INSERT INTO MSSP (GAME,MSSP) VALUES (%d,%Q);",
+		id, json_object_to_json_string(pc->mssp)
+	);
+	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
+	if ( ret != SQLITE_OK ) goto cleanup;
+
 
 	/* update the gamedb table. */
 	sqlite3_free(sqlstr);
@@ -774,6 +879,7 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 	}
 
 	/* and make it so. */
+	sqlite3_free(sqlstr);
 	sqlstr = sqlite3_mprintf("COMMIT;");
 	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
 	if ( ret != SQLITE_OK ) goto cleanup;
@@ -790,12 +896,16 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 			);
 		}
 
+		if(prevmssp) json_object_put(prevmssp);
+		if(delta) json_object_put(delta);
 		if(errmsg) sqlite3_free(errmsg);
 		if(sqlstr) sqlite3_free(sqlstr);
 		if(stmt) sqlite3_finalize(stmt);
 		if(db) sqlite3_close(db);
 	}
 
+	/* now that we have updated the mssp, try and learn any new endpoints from
+	 * it. */
 	game_db_learn_mssp_endpoints(pc);
 
 	return(ret);
@@ -830,6 +940,10 @@ void game_db_learn_mssp_endpoints(proxy_conn_t *pc) {
 	} else {
 		/* otherwise, inherit from the current endpoint. */
 		const endpoint_req_t *ep = loci_get_game_endpoint(pc);
+		if(!ep) {
+			locid_debug(DEBUG_MSSP,pc,"Can't figure out the HOSTNAME from mssp for endpoint learning.", url);
+			return;
+		}
 		hostname = strdup(ep->host);
 	}
 
@@ -1184,14 +1298,67 @@ json_object *game_db_get_server_search_std(char *search) {
 	return(aobj);
 }
 
-/* return 1 if one of the important vars is updated, 0 otherwise */
-int game_db_is_mssp_updated(proxy_conn_t *pc) {
+
+/* returns a diff between new and old that, if applied to new, would recreate
+ * old */
+json_object *game_db_mssp_delta(json_object *new, json_object *old) {
+	
+	json_object *delta=NULL;
+	json_object *deleted = NULL;
+	int delcount = 0;
+
+	delta = json_object_new_object();
+	
+	if(!new || !old) {
+		return(delta);
+	}
+
+	deleted = json_object_new_array();
+
+	/* notice the double bracketing for keeping key and val scoped */
+	{ json_object_object_foreach(new,key,val) {
+		json_object *in_old = json_object_object_get(old,key);
+		if(in_old) {
+			char *n = json_object_get_string(in_old);
+			char *o = json_object_get_string(val);
+			if(strcmp(n,o)) {  /* if they are NOT equal */
+				json_object_object_add(delta,key,json_object_get(in_old));
+			}
+		} else {
+			json_object_array_add(deleted,json_object_new_string(key));
+			delcount++;
+		}
+	} }
+
+	/* notice the double bracketing for keeping key and val scoped */
+	{ json_object_object_foreach(old,key,val) {
+		json_object *in_new = json_object_object_get(new,key);
+		if(!in_new) {
+			json_object_object_add(delta,key,json_object_get(val));
+		}
+	} }
+
+	if(delcount > 0) {
+		json_object_object_add(delta,"delete",deleted);
+	} else {
+		json_object_put(deleted);
+	}
+
+	locid_debug(DEBUG_MSSP,NULL,"msspdelta is %s",
+		json_object_to_json_string(delta)
+	);
+
+	return(delta);
+
+}
+
+/* get the most recent mssp data for gameid, as a json_object */
+json_object *game_db_get_mssp(int gameid) {
 
 	sqlite3 *db;
 	sqlite3_stmt *stmt;
 	json_object *jobj=NULL;
 	char *sqlstr=NULL;
-	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
 	int ret=0;
 
 	if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
@@ -1206,7 +1373,7 @@ int game_db_is_mssp_updated(proxy_conn_t *pc) {
 			"FROM MSSP "
 			"WHERE GAME IS %d"
 		");",
-		id
+		gameid
 	);
 
 	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
@@ -1218,35 +1385,39 @@ int game_db_is_mssp_updated(proxy_conn_t *pc) {
 
 	int row=0;
 	while (sqlite3_step(stmt) != SQLITE_DONE) {
-		locid_debug(DEBUG_DB,NULL,"Row %d, has %d columns",
-			row,
-			sqlite3_column_count(stmt)
-		);
 		locid_debug(DEBUG_DB,NULL,"%s",sqlite3_column_text(stmt, 0));
 		if(sqlite3_column_text(stmt, 0)) {
 			jobj = json_tokener_parse((const char*)sqlite3_column_text(stmt, 0));
 		}
+		break;
 	}
 
 	sqlite3_free(sqlstr);
 	sqlite3_finalize(stmt);
 	sqlite3_close(db);
 
-	if(!jobj) {
+	return(jobj);
+
+}
+
+/* return 1 if one of the important vars is updated, 0 otherwise */
+int game_db_is_mssp_updated(json_object *new, json_object *old) {
+
+	json_object *jobj=NULL;
+	int ret=0;
+
+	if(!old) {
 		/* there was no mssp data saved. */
 		locid_debug(DEBUG_MSSP,NULL,"No previous data =1");
 		return(1);
 	}
 
-	/* jobj has the data now compare the important fields. If any one is
-	 * different, return 1 */
 	gchar **fields = config->mssp_notable_fields;
 
 	for(int i=0;fields[i];i++) {
-		char *a = json_object_get_string(json_object_object_get(jobj,fields[i]));
-		char *b = json_object_get_string(json_object_object_get(pc->mssp,fields[i]));
+		char *a = json_object_get_string(json_object_object_get(old,fields[i]));
+		char *b = json_object_get_string(json_object_object_get(new,fields[i]));
 
-		/* locid_debug(DEBUG_MSSP,NULL, "Checking MSSP '%s'", fields[i]); */
 		if( !a && !b ) continue;
 
 		if( (!a || !b ) ||
@@ -1261,8 +1432,6 @@ int game_db_is_mssp_updated(proxy_conn_t *pc) {
 		}
 	}
 
-	/* dont forget to clean up the jobj. */
-	json_object_put(jobj);
 	locid_debug(DEBUG_MSSP,NULL," =%d",ret);
 
 	return(ret);
@@ -2023,6 +2192,7 @@ int game_db_delete_game_id(int id) {
 	sqlstr = sqlite3_mprintf(
 		"BEGIN; "
 		"DELETE FROM MSSP WHERE GAME IS %d; "
+		"DELETE FROM MSSP_HISTORY WHERE GAME IS %d; "
 		"DELETE FROM GREETING WHERE GAME IS %d; "
 		"DELETE FROM TELOPTS WHERE GAME IS %d; "
 		"DELETE FROM SCAN WHERE GAME IS %d; "
@@ -2173,8 +2343,8 @@ json_object *loci_json_iter(json_object *j, int *idx) {
 	}
 }
 
-/* parse the game/epids out of arg, and perform the requested merge. */
-void game_db_merge(char *arg) {
+/* parse the game/epids out of arg, and perform the requested move. */
+void game_db_move(char *arg) {
 
 	char *arg2 = NULL;
 	char *errmsg=NULL;
@@ -2186,14 +2356,14 @@ void game_db_merge(char *arg) {
 	sqlite3 *db;
 	sqlite3_stmt *stmt=NULL;
 
-	if( parseidarg(arg,&dst_id,NULL) != 1 ) {	
-		fprintf(stderr,"The first argument has to be a single game id.\n");
+	if( parseidarg(arg,&src_id,&src_epid) == 0 ) {	
+		fprintf(stderr,"The source argument has to be a game id like '1', or an endpoint id like '1.2'\n");
 		return;
 	}
 
 	if( (arg2 = strchr(arg,',')) ) {
-		if( parseidarg(arg2+1,&src_id,&src_epid) == 0 ) {	
-			fprintf(stderr,"The second argument is a game id like '1', or an endpoint id like '1.2'\n");
+		if( parseidarg(arg2+1,&dst_id,NULL) != 1 ) {	
+			fprintf(stderr,"The destination argument has to be a single game id.\n");
 			return;
 		}
 	} else {

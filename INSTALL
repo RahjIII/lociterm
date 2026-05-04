@@ -7,6 +7,11 @@ on debian 12-
 
 `apt-get install gcc libglib2.0-dev exuberant-ctags openssl cmake npm libjson-c-dev libsqlite3-dev pkg-config libzstd-dev`
 
+Optional: liblocolor, available from https://www.last-outpost.com//LO/pubcode/
+.  If you have it installed, the makefile should detect, and colorize your
+debug logs.  Not used for anything else.
+
+
 1.a Libwebsockets
 -----------------
 
@@ -91,4 +96,37 @@ To add proxy rules to apache2:
     ProxyPass /lociterm https://localhost:4005/
     ProxyPassReverse /lociterm https:///localhost:4005/
     ProxyRequests off
+
+4. Proxy rules for websockify
+-----------------------------
+Apache2 can be configured to make a MUD server available under a normal looking
+apache url, in the same way.
+
+    RewriteRule ^/ws/telnet$ /ws/telnet/ [R]
+    RewriteCond %{HTTP:Upgrade} websocket [NC]
+    RewriteCond %{HTTP:Connection} upgrade [NC]
+    RewriteRule /ws/telnet/ "wss://localhost:4006%{REQUEST_URI}" [P]
+    ProxyPass /ws/telnet/ https://localhost:4006/
+    ProxyPassReverse /ws/telnet/ https:///localhost:4006/
+
+You'll want to make that websockify instance a standard service.  On a systemd
+type system, create a file named something like 'lowebsockify.service' and put
+this into it:
+
+-----lowebsockify.service--------
+[Unit]
+Description=LO WebSockify Service
+After=network.target
+
+[Service]
+# change this as appropriate
+ExecStart=/usr/bin/websockify --cert=/etc/letsencrypt/live/www.last-outpost.com/cert.pem --key=/etc/letsencrypt/live/www.last-outpost.com/privkey.pem 4006 localhost:4000
+KillMode=process
+Restart=always
+RestartSec=5s
+User=lo
+
+[Install]
+WantedBy=multi-user.target
+-----lowebsockify.service--------
 

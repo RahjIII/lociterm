@@ -441,7 +441,7 @@ int main(int argc, char **argv) {
 	char buf[1024];
 	sigset_t mask;
 	char filename[PATH_MAX];
-	char *mergearg = NULL;
+	char *movearg = NULL;
 
 	/* ...and begin. */
 
@@ -522,7 +522,7 @@ int main(int argc, char **argv) {
 				parseidarg(optarg,&dbinfo_id,&dbupdate_epid);
 				break;
 			case 'M':
-				mergearg = optarg;
+				movearg = optarg;
 				break;
 			case 'h':
 			default:
@@ -541,7 +541,7 @@ int main(int argc, char **argv) {
 				fprintf(stdout,"\t-A / --approve <id>  Mark game approved\n");
 				fprintf(stdout,"\t-R / --redact <id>   Mark game redacted\n");
 				fprintf(stdout,"\t-B / --ban <id>      Mark game banned\n");
-				fprintf(stdout,"\t-M / --merge A,B     Move B's endpoints to A\n");
+				fprintf(stdout,"\t-M / --move A,B      Move A's endpoints to B\n");
 				fprintf(stdout,"\t-D / --delete <id>   Remove game from DB\n");
 				exit(EXIT_SUCCESS);
 		}
@@ -623,8 +623,8 @@ int main(int argc, char **argv) {
 		exit(EXIT_SUCCESS);
 	}
 
-	if(mergearg != NULL) {
-		game_db_merge(mergearg);
+	if(movearg != NULL) {
+		game_db_move(movearg);
 		exit(EXIT_SUCCESS);
 	}
 

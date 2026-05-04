@@ -80,6 +80,6 @@ int game_db_sqlstart(char *zSql, sqlite3 **db, sqlite3_stmt **ppStmt);
 void game_db_sqlstop(char **zSql, sqlite3 **db, sqlite3_stmt **ppStmt);
 int game_db_add_endpoint(endpoint_req_t *req, int dbstatus, char *source, int *gameidLoc);
 void game_db_learn_mssp_endpoints(proxy_conn_t *pc);
-void game_db_merge(char *arg);
+void game_db_move(char *arg);
 
 #endif /* LOCI_GAMEDB_H */

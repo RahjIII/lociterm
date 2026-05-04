@@ -338,6 +338,8 @@ int loci_log_autocolor(char *buf, size_t size, char *src) {
 	return(0);
 	#else
 
+	if(!isatty(fileno(locid_logfile))) return(0);
+
 	uLong crc=0;
 
 	if(!src) {

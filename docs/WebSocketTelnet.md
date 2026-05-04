@@ -82,6 +82,11 @@ If it is not possible to specify 'telnet' as a valid Sec-WebSocket-Protocol,
 the game server should try to include 'telnet' somewhere in the URL path to
 indicate to the user that it is a telnet over websocket endpoint.
 
+Servers that implment the MSSP protocol should report a list of Telnet over
+WebSocket endpoint urls via the WEBSOCKET variable.  This is an MSSP array type
+variable, using the standard convention of reporting the 'most important' value
+last.
+
 ## Websockify Proxy
 
 Setting up a basic unencrypted websocket proxy is easy with websockify.
