@@ -1001,19 +1001,23 @@ json_object *game_db_get_server_list(char *search) {
 			aobj = game_db_get_server_search_std(NULL);
 		}
 
-		/* strip out any zero or null items from the aobj, so as to save a
-		 * little network bandwidth. */
-		int len = json_object_array_length(aobj);
-		for(int i=0;i<len;i++) {
-			dobj = json_object_array_get_idx(aobj,i);
-			json_object_object_foreach(dobj,key,val) {
-				if(json_object_get_type(val) == json_type_int) {
-					if(json_object_get_int(val) == 0) {
+		if(!aobj) {
+			aobj = json_object_new_array();
+		} else {
+			/* strip out any zero or null items from the aobj, so as to save a
+			 * little network bandwidth. */
+			int len = json_object_array_length(aobj);
+			for(int i=0;i<len;i++) {
+				dobj = json_object_array_get_idx(aobj,i);
+				json_object_object_foreach(dobj,key,val) {
+					if(json_object_get_type(val) == json_type_int) {
+						if(json_object_get_int(val) == 0) {
+							json_object_object_del(dobj,key);
+						}
+					}
+					if(json_object_get_type(val) == json_type_null) {
 						json_object_object_del(dobj,key);
 					}
-				}
-				if(json_object_get_type(val) == json_type_null) {
-					json_object_object_del(dobj,key);
 				}
 			}
 		}
