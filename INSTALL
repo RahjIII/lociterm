@@ -40,7 +40,7 @@ git clone --branch v4.4-stable https://libwebsockets.org/repo/libwebsockets
 cd libwebsockets
 mkdir build
 cd build
-cmake -DLWS_IPV6=ON -DLWS_WITH_ZLIB=ON -DLWS_WITHOUT_EXTENSIONS=OFF -DLWS_WITH_LIBUV=ON -DLWS_WITH_EVENT_LIBS=ON -DLWS_WITH_SYS_ASYNC_DNS=0 ..
+cmake -DLWS_IPV6=ON -DLWS_WITH_ZLIB=ON -DLWS_WITHOUT_EXTENSIONS=OFF -DLWS_WITH_LIBUV=ON -DLWS_WITH_EVENT_LIBS=ON -DLWS_WITH_SYS_ASYNC_DNS=1 ..
 make
 sudo make install
 
