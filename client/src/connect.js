@@ -109,7 +109,6 @@ class ConnectGame {
 			()=>this.create_connect_direct(elementid),
 			()=> {
 				this.wants_to_select = false;
-				this.menuhandler.done(elementid);
 			} 
 		);
 
@@ -285,7 +284,6 @@ class ConnectGame {
 			},
 			()=> {
 				this.wants_to_select = false;
-				this.menuhandler.done(elementid);
 			}
 		);
 
@@ -540,10 +538,12 @@ class ConnectGame {
 		let handle = this.menuhandler.create_generic_live_window(
 			elementid,
 			"About Server",
-			()=>this.create_game_about(elementid),
+			()=> {
+				this.create_game_about(elementid);
+				this.wants_to_select = true;
+			},
 			()=> {
 				this.wants_to_select = false;
-				this.menuhandler.done(elementid);
 			} 
 		);
 
@@ -829,6 +829,7 @@ class ConnectGame {
 			l.onclick = (
 				()=> {
 					let epidx = document.getElementById(`${id}_locators`).value;
+					this.wants_to_select = false;
 					this.menuhandler.done();
 					this.endpoint = game.locators[epidx];
 					//this.menuhandler.voidLoginAutologin();

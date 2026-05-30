@@ -47,6 +47,7 @@ class MenuHandler {
 		this.lociterm = lociterm;
 		this.openwindow = [];
 		this.openHandler = new Map();
+		this.closeHandler = new Map();
 		this.menuThemes = this.consolodateMenuThemes();
 		this.menuThemename = this.menuThemes[0];
 		this.netstat = new NetStat(this.lociterm,this);
@@ -144,6 +145,11 @@ class MenuHandler {
 	close(name) {
 		var e = document.getElementById(name);
 		if(e == null) return;
+		let call = undefined;
+		if( (call = this.closeHandler.get(name)) ) {
+			// console.log(`Close handler called for ${name}`);
+			call(name);
+		}
 		e.style.visibility = 'hidden';
 		e.setAttribute("tabindex",-1);
 		if(e.classList.contains("menuside")) {
@@ -1292,6 +1298,11 @@ class MenuHandler {
 			this.openHandler.set(id,
 				(id)=>{recreate(id);}
 			);
+			if(typeof onclose === "function") {
+				this.closeHandler.set(id,
+					(id)=>{onclose(id);}
+				);
+			}
 			// and don't open it this time, wait until next.
 			ret.wait = true;
 		} else {
@@ -1558,8 +1569,7 @@ class MenuHandler {
 
 		let divs = this.create_generic_window(
 			elementid,
-			"About LociTerm",
-			(()=> { this.done(); })
+			"About LociTerm"
 		);
 
 		let overlay = divs[0];
@@ -1631,7 +1641,6 @@ class MenuHandler {
 			"",
 			(()=> { 
 				localStorage.setItem("disclaimer","disclaimed");
-				this.done(); 
 			})
 		);
 
@@ -1952,6 +1961,12 @@ class MenuHandler {
 		let cdiv;
 		let divstack = [];
 
+		if(typeof onclose === "function") {
+			this.closeHandler.set(id,
+				(id)=>{onclose(id);}
+			);
+		}
+
 		let overlay = document.createElement('div');
 		overlay.id=id;
 		overlay.classList.add('overlay');
@@ -1985,11 +2000,7 @@ class MenuHandler {
 		l = document.createElement('span');
 		wt.appendChild(l);
 		l.id = `${id}_close`;
-		if(onclose == "") {
-			l.onclick = (()=>this.done());
-		} else {
-			l.onclick = onclose;
-		}
+		l.onclick = (()=>this.done());
 		l.classList.add('close');
 		l.title = `Close ${named}`;
 		l.setAttribute("aria-label","Close");

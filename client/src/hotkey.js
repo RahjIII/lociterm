@@ -87,7 +87,7 @@ class HotkeyHandler {
 		let ret = mh.create_generic_window( 
 			id,
 			"Hotkey Editor",
-			(()=>{this.lociterm.menuhandler.done();})
+			""
 		);
 		let overlay = ret[0];
 		let content = ret[1];

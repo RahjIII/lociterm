@@ -37,7 +37,6 @@ class NetStat {
 			menuname,
 			"Network Status",
 			()=>this.create_netstat(menuname), // required fn pointer back to this function.
-			"" // whatever is the default for onclose.
 		);
 
 		if(handle.wait) {
