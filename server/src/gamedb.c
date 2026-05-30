@@ -1131,6 +1131,7 @@ json_object *game_db_get_server_search_fts(char *search) {
 				"SELECT "
 					"GAME, MAX(PRIORITY), URL "
 				"FROM LOCATORS "
+				"WHERE STATUS NOT IN (%d,%d) "
 				"GROUP BY GAME "
 			") AS l on l.game == g.id "
 			"WHERE "
@@ -1147,6 +1148,8 @@ json_object *game_db_get_server_search_fts(char *search) {
 			"LIMIT 52"
 		");",
 		config->mssp_recently_updated,
+		DBSTATUS_BANNED,
+		DBSTATUS_REDACTED,
 		DBSTATUS_APPROVED,
 		search
 	);
