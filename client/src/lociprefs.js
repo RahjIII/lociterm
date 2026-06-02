@@ -83,6 +83,34 @@ class LociPreferences {
 		return(val);
 	}
 
+	// Re-apply the default prefs.  The default prefs file contains defaults
+	// for every possible option.  Its not always good, like say on a theme
+	// update, to reset certain terminal or accessibility operating parameters,
+	// so reset() has an option "soft" that defaults to not doing that.
+	// reset("init") will re-apply the entire file, user prefs be damned.
+	reset(how="soft") {
+
+		if(how == "init") {
+			// Reset to factory defaults.
+			this.apply(this.defaultPrefs);
+		} else {  // "soft"
+			// filter out certain user-facing prefs.
+			let blob = structuredClone(this.defaultPrefs);
+			if(blob.nerf != undefined) {
+				delete blob.nerf;
+			}
+			if(blob.lociterm != undefined) {
+				delete blob.lociterm;
+			}
+			if(blob.sfx != undefined) {
+				delete blob.sfx;
+			}
+			if(blob.menu != undefined) {
+				delete blob.menu;
+			}
+			this.apply(blob);
+		}
+	}
 
 	// Do what you've got to do to apply the pref delta.
 	apply(delta) {
@@ -125,10 +153,30 @@ class LociPreferences {
 				document.documentElement.style.setProperty('--font-size', delta.ui.fontSize);
 			}
 
-			// Set the main backgound.
-			if(delta.ui.background != undefined) {
-				document.documentElement.style.setProperty('--background-color', delta.ui.background);
-			}
+			// simple mapping from pref.json to internal css variables.
+			let uiparams = [
+				[delta.ui.primaryColor, '--ui-primary-color'],
+				[delta.ui.primaryAltcolor, '--ui-primary-altcolor'],
+				[delta.ui.secondaryColor, '--ui-secondary-color'],
+				[delta.ui.textColor, '--ui-text-color'],
+				[delta.ui.accentColor, '--ui-accent-color'],
+				[delta.ui.accentAltcolor, '--ui-accent-altcolor'],
+				[delta.ui.linkColor, '--ui-link-color'],
+				[delta.ui.visitedColor, '--ui-visited-color'],
+				[delta.ui.borderColor, '--ui-border-color'],
+				[delta.ui.borderRadius, '--ui-border-radius'],
+				[delta.ui.borderStyle, '--ui-border-style'],
+				[delta.ui.borderWidth, '--ui-border-width'],
+				[delta.ui.boxShadow, '--ui-box-shadow'],
+				[delta.ui.background, '--background-color'],
+				[delta.ui.fontFamily, '--ui-font-family']
+			];
+			uiparams.forEach( pair => {
+				if(pair[0] != undefined) {
+					document.documentElement.style.setProperty(pair[1],pair[0]);
+				}
+			});
+			
 
 			if(delta.ui.termScrollBar != undefined) {
 				if(delta.ui.termScrollBar == true) {

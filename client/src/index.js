@@ -27,6 +27,7 @@ import '@xterm/xterm/css/xterm.css';
 import './menuhandler.css';
 import './nerfbar.css';
 import './styles.css';
+// import './themevars.css';
 
 import lociThemes from './themes.json';
 

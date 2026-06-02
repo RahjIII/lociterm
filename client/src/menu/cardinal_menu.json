@@ -7,7 +7,8 @@
 			{ 
 				"name": "Up",
 				"text": "△",
-				"send": "up\n"
+				"send": "up\n",
+				"color": "lightblue"
 			},
 			{ 
 				"name": "North",
@@ -66,7 +67,8 @@
 			{ 
 				"name": "Down",
 				"text": "▽",
-				"send": "down\n"
+				"send": "down\n",
+				"color": "lightblue"
 			},
 			{
 				"name": "Loot",

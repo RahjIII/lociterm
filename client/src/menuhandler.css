@@ -1,10 +1,4 @@
 :root {
-	--book-cover-color: #7c1f3b;
-	--book-paper-color: #d8d6c6;
-	--book-altpaper-color: #ecebe4;
-	--book-text-color: #443311;
-	--book-link-color: #AA2600;
-	--book-visited-color: #CC2600;
 	--finger-size: 8mm;
 	--font-size: 16px;
 	--menufade-hidden: 0.20;
@@ -50,11 +44,12 @@
 	transition: opacity 4s ease-in-out;
 	visibility: visible;
 	z-index: 12;
-	/* background: var(--book-paper-color); */
-	border-color: var(--book-cover-color);
-	border-radius: calc(var(--finger-size)/3.0);
-	border-style: solid;
-	border-width: 1mm;
+	/* background: var(--ui-primary-color); */
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/3.0);
+	border-style: var(--ui-border-style);
+	border-width: var(--ui-border-width);
+	box-shadow: var(--ui-box-shadow);
 }
 
 #menubox:hover {
@@ -133,12 +128,12 @@
 */
 
 .menubutton {
-	color: var(--book-altpaper-color);
+	color: var(--ui-primary-altcolor);
 	font-size: var(--finger-size);
 	text-align: center;
 	align-content: center;
 	font-weight: bold;
-	font-family: LOFont, emoji, Noto Sans Symbols;
+	font-family: var(--ui-font-family);
 	direction: initial;
 	rotate: 0deg;
 	transition: rotate 0.5s ease-out;
@@ -223,18 +218,19 @@ button.menubutton {
 
 .menuside button, .menuside div {
 	align-content: center;
-	background: var(--book-paper-color);
-	border-color: var(--book-cover-color);
-	border-radius: calc(var(--finger-size)/3.0);
-	border-style: solid;
-	border-width: 1mm;
+	background: var(--ui-primary-color);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/3.0);
+	border-style: var(--ui-border-style);
+	border-width: var(--ui-border-width);
 	display: flex;
 	flex-wrap: wrap;
 	/* margin: 0.5mm -1mm; */
 	min-height:	var(--finger-size);
 	padding: 2.0mm;
-	font-family: LOFont, emoji, Noto Sans Symbols;
+	font-family: var(--ui-font-family);
 	font-size: var(--font-size);
+	box-shadow: var(--ui-box-shadow);
 }
 
 .menuside button {
@@ -253,12 +249,12 @@ button.menubutton {
 
 .menuside .open {
 	text-transform: capitalize;
-	color: var(--book-text-color);
+	color: var(--ui-text-color);
 }
 
 .menuside .send {
 	font-weight: bold;
-	color: var(--book-link-color);
+	color: var(--ui-link-color);
 	text-transform: capitalize;
 	font-style: italic;
 }
@@ -269,7 +265,7 @@ button.menubutton {
 
 
 .menuside .client {
-	color: var(--book-cover-color);
+	color: var(--ui-border-color);
 	text-transform: capitalize;
 }
 
@@ -302,12 +298,12 @@ button.menubutton {
 
 .menupop {
 	align-items: center;
-	background: var(--book-paper-color);
-	border-color: var(--book-cover-color);
-	border-radius: calc(var(--finger-size)/2.0);
-	border-style: solid;
-	border-width: 1mm;
-	color: var(--book-text-color);
+	background: var(--ui-primary-color);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/2.0);
+	border-style: var(--ui-border-style);
+	border-width: var(--ui-border-width);
+	color: var(--ui-text-color);
 	display: grid;
 	grid-template-columns: 1fr;
 	justify-content: center;
@@ -320,6 +316,7 @@ button.menubutton {
 	position: relative;
 	/* text-transform: capitalize;*/
 	min-width: 33%;
+	box-shadow: var(--ui-box-shadow);
 }
 
 .menupop .genericcheckbox {
@@ -357,7 +354,7 @@ button.menubutton {
 	font-size: calc(var(--font-size)*1.5);
 	font-weight: bold;
 	text-align: center;
-	color: var(--book-cover-color);
+	color: var(--ui-border-color);
 }
 
 .imgcontainer {
@@ -381,7 +378,7 @@ div.stdlink {
 }
 
 a.stdlink {
-	color: var(--book-link-color);
+	color: var(--ui-link-color);
 }
 
 label.stdlink {
@@ -395,7 +392,7 @@ label.stdlink {
 
 a.gameabout {
 	min-height: var(--finger-size);
-	color: var(--book-link-color);
+	color: var(--ui-link-color);
 }
 
 figure.gameabout {
@@ -414,7 +411,7 @@ div.gameabout {
 .gamename {
 	font-weight: bold;
 	font-size: calc(var(--font-size) * 1.1);
-	color: var(--book-cover-color);
+	color: var(--ui-border-color);
 	margin: 0.5em;
 	text-transform: capitalize;
 }
@@ -435,11 +432,12 @@ div.gameabout {
 	min-height: calc(var(--finger-size)/1.0);
 	min-width: calc(var(--finger-size)/1.0);
 	font-size: var(--font-size);
-	background: var(--book-altpaper-color);
-	border-color: var(--book-cover-color);
-	border-radius: calc(var(--finger-size)/4.0);
-	border-style: solid;
-	color: var(--book-text-color);
+	background: var(--ui-primary-altcolor);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/4.0);
+	border-style: var(--ui-border-style);
+	color: var(--ui-text-color);
+	font-family: var(--ui-font-family);
 }
 
 .menupop button {
@@ -457,7 +455,7 @@ div.gameabout {
 	top: 0;
 	font-size: var(--finger-size);
 	font-weight: bold;
-	color: var(--book-cover-color);
+	color: var(--ui-border-color);
 	min-height: var(--finger-size);
 	min-width: var(--finger-size);
 	display: flex;
@@ -472,7 +470,7 @@ div.gameabout {
 }
 
 .menupop .titlebar {
-    color: var(--book-cover-color);
+    color: var(--ui-border-color);
     font-weight: bold;
     display: flex;
     flex-direction: row;
@@ -481,7 +479,7 @@ div.gameabout {
     padding: 0px;
     min-height: var(--finger-size);
     width: 100%;
-    border-bottom: var(--book-cover-color);
+    border-bottom: var(--ui-border-color);
     border-bottom-width: 0.5mm;
     /*border-bottom-style: solid;*/
 	user-select: none;
@@ -508,10 +506,10 @@ div.gameabout {
 }
 
 .menupop .gamelist {
-	border-color: var(--book-cover-color);
-	border-radius: calc(var(--finger-size)/4.0);
-	border-style: solid;
-	background: var(--book-altpaper-color);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/4.0);
+	border-style: var(--ui-border-style);
+	background: var(--ui-primary-altcolor);
 	max-height: calc(var(--finger-size)*8);
 	min-height: calc(var(--finger-size)*2);
 	min-width: 16em;
@@ -526,7 +524,7 @@ div.gameabout {
 }
 
 .gamelist tr:nth-child(even) {
-	background: var(--book-paper-color);
+	background: var(--ui-primary-color);
 }
 
 .genericbutton button {
@@ -540,13 +538,13 @@ div.gameabout {
 /* try and match .menuside .send */
 .hotkeylabel input {
 	font-weight: bold;
-	color: var(--book-link-color);
+	color: var(--ui-link-color);
 	text-transform: capitalize;
 	font-style: italic;
 }
 
 .hotkeymacro textarea {
-	background: var(--book-altpaper-color);
+	background: var(--ui-primary-altcolor);
 }
 
 .generic_details {
@@ -555,17 +553,17 @@ div.gameabout {
 	min-height: calc(var(--finger-size)/1.0);
 	min-width: calc(var(--finger-size)/1.0);
 	font-size: var(--font-size);
-	background: var(--book-altpaper-color);
-	border-color: var(--book-cover-color);
-	border-radius: calc(var(--finger-size)/4.0);
-	border-style: solid;
-	color: var(--book-text-color);
+	background: var(--ui-primary-altcolor);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/4.0);
+	border-style: var(--ui-border-style);
+	color: var(--ui-text-color);
 	border-width: 1px;
 	margin: 0.5mm;
 }
 
 .generic_details:open {
-	background: var(--book-paper-color);
+	background: var(--ui-primary-color);
 	overflow-x: auto;
 }
 
@@ -573,13 +571,13 @@ div.gameabout {
 	align-content: center;
 	min-height: calc(var(--finger-size)/1.0);
 	min-width: calc(var(--finger-size)/1.0);
-	border-radius: calc(var(--finger-size)/4.0);
+	border-radius: calc(var(--ui-border-radius)/4.0);
 	border-width: 0 0 0.5mm 0;
-	background: var(--book-altpaper-color);
+	background: var(--ui-primary-altcolor);
 }
 
 .generic_details > summary::marker {
-	color: var(--book-cover-color);
+	color: var(--ui-border-color);
 }
 
 .generic_details > table {
@@ -587,10 +585,10 @@ div.gameabout {
 }
 
 .generic_details > table > tr {
-	background: var(--book-altpaper-color);
+	background: var(--ui-primary-altcolor);
 }
 .generic_details > table > tr:nth-child(1) {
-	background: var(--book-paper-color);
+	background: var(--ui-primary-color);
 }
 
 /* for aria live region debugging.

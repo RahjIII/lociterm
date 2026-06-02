@@ -1,11 +1,25 @@
 {
 	"ui": {
 		"themename": "LociTerm",
-		"fontSize": "16px",
 		"fingerSize": "8mm",
 		"background": "#000000",
 		"termScrollBar": false,
-		"termintalMargin": 0
+		"terminalMargin": 0,
+		"primaryColor": "#d8d6c6",
+		"primaryAltcolor": "color-mix(in srgb, var(--ui-primary-color), white 50%)",
+		"secondaryColor": "#443311",
+		"textColor": "var(--ui-secondary-color)",
+		"accentColor": "#7c1f3b",
+		"accentAltcolor": "hsl(from var(--ui-accent-color) calc(h + 60) s l)",
+		"linkColor": "hsl(from var(--ui-accent-color) calc(h + 30) calc(s * 3.00) l)",
+		"visitedColor": "hsl(from var(--ui-accent-color) calc(h - 30) calc(s * 2.00) l)",
+		"borderColor": "var(--ui-accent-color)",
+		"borderRadius": "var(--finger-size)",
+		"borderStyle": "solid",
+		"borderWidth": "1mm",
+		"boxShadow": "unset",
+		"fontFamily": "LOFont, emoji, Noto Sans Symbols, 'Noto Sans Symbols 2'",
+		"fontSize": "16px"
 	},
 	"menu": {
 		"themename": "cardinal",
@@ -23,6 +37,11 @@
 		"chaining": false,
 		"localecho": true,
 		"keepCommandSelected": true
+	},
+	"lociterm": {
+		"bsSendsDel": true,
+		"encoding": "utf-8",
+		"linksOpenImmediately": false
 	},
 	"crtoptions": {
 		"enabled": false,
@@ -53,11 +72,6 @@
 		"brightness": 1.0,
 		"contrast": 1.0,
 		"hue_rotate": 0
-	},
-	"lociterm": {
-		"bsSendsDel": true,
-		"encoding": "utf-8",
-		"linksOpenImmediately": false
 	},
 	"xtermoptions": {
 		"drawBoldTextInBrightColors": true,

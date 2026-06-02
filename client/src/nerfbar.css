@@ -24,33 +24,36 @@
 }
 
 .nerfbar {
-	background: var(--book-paper-color);
-	color: var(--book-text-color);
-	border-color: var(--book-cover-color);
-	border-style: solid;
-	border-radius: calc(var(--finger-size)/2.0);
-	padding: 0.25em;
 	align-items: center;
-	border-width: 1mm;
-	z-index: +1;
+	background: var(--ui-primary-color);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/2.0);
+	border-style: var(--ui-border-style);
+	border-width: var(--ui-border-width);
+	box-shadow: var(--ui-box-shadow);
+	color: var(--ui-text-color);
 	overflow: hidden;
+	padding: 0.25em;
+	z-index: +1;
 }
 
 .nerfbar div {
 }
 
 .nerfbar textarea {
-	font-size: var(--font-size);
-	font-family: inherit;
+	background: var(--ui-primary-altcolor);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/3.0);
 	border-style: solid;
+	border-style: var(--ui-border-style);
 	border-width: 1px;
 	flex-grow: 1;
-	outline-color: var(--book-cover-color);
+	font-family: inherit;
+	font-size: var(--font-size);
 	min-height: var(--finger-size);
-	background: var(--book-paper-color);
-	background: var(--book-altpaper-color);
+	outline-color: var(--ui-border-color);
 	resize: none;
-	border-radius: calc(var(--finger-size)/3.0);
+	color: var(--ui-text-color);
 }
 
 textarea.nerfbarblur {
@@ -59,8 +62,8 @@ textarea.nerfbarblur {
 }
 
 .nerfbar textarea::selection {
-	color: var(--book-cover-color);
-	background-color: var(--book-paper-color);
+	color: var(--ui-border-color);
+	background-color: var(--ui-primary-color);
 }
 
 textarea.nerfbarblur::selection {
@@ -70,25 +73,25 @@ textarea.nerfbarblur::selection {
 
 
 .nerfbutton {
-	min-height: var(--finger-size);
-	max-height: var(--finger-size);
-	min-width: var(--finger-size);
-	font-size: calc(var(--finger-size)*.75);
-	border-radius: calc(var(--finger-size)/3.0);
-	color: var(--book-cover-color);
+	background: none;
+	border-color: var(--ui-primary-color);
+	border-radius: calc(var(--ui-border-radius)/3.0);
 	border-style: solid;
 	border-width: 1px;
-	border-color: var(--book-paper-color);
-	background: none;
-	flex-grow: 0;
+	color: var(--ui-border-color);
 	display: flex;
+	flex-grow: 0;
+	font-size: calc(var(--finger-size)*.75);
 	justify-content: center;
+	max-height: var(--finger-size);
+	min-height: var(--finger-size);
+	min-width: var(--finger-size);
 	user-select: none;
 }
 
 .nerfbutton:hover {
-	background: var(--book-altpaper-color);
-	border-color: var(--book-cover-color);
+	background: var(--ui-primary-altcolor);
+	border-color: var(--ui-border-color);
 	border-style: solid;
 }
 

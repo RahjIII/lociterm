@@ -1032,6 +1032,7 @@ class MenuHandler {
 			this.lociterm.lociThemes,
 			menuitem,
 			((e)=>{
+				this.lociterm.pref.reset();
 				this.lociterm.pref.set("ui.themename",this.lociterm.lociThemes[e.srcElement.value].name)
 				// this close/open shuffle is because setting the themename can
 				// reset some of the other items in this window.  Closing and

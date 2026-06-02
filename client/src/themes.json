@@ -2,7 +2,8 @@
 	{
 		"name": "LociTerm",
 		"ui": {
-			"background": "#000000"
+			"background": "#000000",
+			"primaryColor": "#d8d6c6"
 		},
 		"crtoptions": {
 			"enabled": false
@@ -284,7 +285,13 @@
 		"name": "c64",
 		"ui": {
 			"background": "#7869C4",
-			"terminalMargin": "2%"
+			"terminalMargin": "2%",
+			"primaryColor": "#40318D",
+			"primaryAltcolor": "#9F9F9F",
+			"secondaryColor": "#7869C4",
+			"accentColor": "#7869C4",
+			"borderWidth": "1.5mm",
+			"fontFamily": "Commodore, LOFont, Noto Emoji,'Noto Sans Symbols 2'"
 		},
 		"xtermoptions": {
 			"minimumContrastRatio": 2,
@@ -333,6 +340,23 @@
 			},
 			"hue_rotate": "0",
 			"scanline": false
+		}
+	},
+	{
+		"name": "Futuristic",
+		"ui": {
+			"primaryColor": "#060c12",
+			"primaryAltcolor": "#0c1824",
+			"textColor": "#80ffc0",
+			"accentColor": "#00e87a",
+			"linkColor": "#00e0c0",
+			"visitedColor": "#00b8a0",
+			"borderRadius": "0px",
+			"borderWidth": "1px",
+			"boxShadow": "0 0 8px var(--ui-accent-color)"
+		},
+		"crtoptions": {
+			"enabled": false
 		}
 	}
 ]
