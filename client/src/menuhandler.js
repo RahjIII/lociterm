@@ -561,6 +561,9 @@ class MenuHandler {
 					}
 					s.onclick = () => this.lociterm.wordstack.openMenu();
 				}
+				if (item.disconnect != undefined) {
+					s.classList.add('send');
+				}
 
 				s.setAttribute("role","menuitem");
 				s.setAttribute("aria-label",s.innerText);

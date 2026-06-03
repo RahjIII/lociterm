@@ -1,4 +1,11 @@
 {
+	"fonts": [
+		{
+			"fontFamily": "LOFont",
+			"srcUrl": "./fonts/DejaVuSansMono.ttf",
+			"format": "truetype"
+		}
+	],
 	"ui": {
 		"themename": "LociTerm",
 		"fingerSize": "8mm",

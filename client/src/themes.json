@@ -344,6 +344,13 @@
 	},
 	{
 		"name": "Futuristic",
+		"fonts": [
+			{
+				"fontFamily": "Sankofa",
+				"srcUrl": "https://fonts.gstatic.com/s/sankofadisplay/v2/Ktk1ALSRd4LucUDghJ2rTqXOoh33Fw.ttf",
+				"format": "truetype"
+			}
+		],
 		"ui": {
 			"primaryColor": "#060c12",
 			"primaryAltcolor": "#0c1824",
@@ -353,10 +360,15 @@
 			"visitedColor": "#00b8a0",
 			"borderRadius": "0px",
 			"borderWidth": "1px",
-			"boxShadow": "0 0 8px var(--ui-accent-color)"
+			"boxShadow": "0 0 8px var(--ui-accent-color)",
+			"fontFamily": "Sankofa"
 		},
 		"crtoptions": {
 			"enabled": false
+		},
+		"xtermoptions": {
+			"fontFamily": "Sankofa",
+			"fontSize": 16
 		}
 	}
 ]

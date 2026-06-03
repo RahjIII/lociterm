@@ -124,6 +124,31 @@ class LociPreferences {
 			}
 		}
 
+		// Apply Font elements.
+		if(delta.fonts) {
+			delta.fonts.forEach((spec) => {
+				let registered = false;
+				document.fonts.forEach((f)=> {
+					if(f.family == spec.fontFamily) {
+						registered = true;
+					}
+				});
+				if(!registered) {
+					let font = new FontFace(
+						spec.fontFamily, 
+						`url("${spec.srcUrl}"`,
+						{}
+					);
+					font.load().then((loaded) => {
+						console.log(`Theme Font loaded for '${spec.fontFamily}'`);
+						document.fonts.add(loaded);
+					}).catch((err) => {
+						console.error(`Theme Font load for '${spec.fontFamily}' failed:`, err);
+					});
+				}
+			});
+		}
+
 		// Apply UI elements.
 		if(delta.ui) {
 
