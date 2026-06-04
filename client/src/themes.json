@@ -1,48 +1,6 @@
 [
 	{
-		"name": "LociTerm",
-		"ui": {
-			"background": "#000000",
-			"primaryColor": "#d8d6c6"
-		},
-		"crtoptions": {
-			"enabled": false
-		},
-		"xtermoptions": {
-			"drawBoldTextInBrightColors": 1,
-			"minimumContrastRatio": 1.4,
-			"fontFamily": "LOFont,courier,'Noto Sans Symbols 2'",
-			"fontWeightBold": "bold",
-			"fontWeight": "normal",
-			"cursorBlink": true,
-			"cursorStyle": "block",
-			"cursorInactiveStyle": "outline",
-			"scrollOnUserInput": true,
-			"theme": {
-				"foreground": "#e4e4e4",
-				"background": "#000000",
-				"cursor": "#e4e4e4",
-				"cursorAccent": "#ffffff",
-
-				"black": "#000000",
-				"red": "#fd233e",
-				"green": "#1cbd30",
-				"yellow": "#b4a543",
-				"blue": "#7575ff",
-				"magenta": "#ea5685",
-				"cyan": "#28cdcd",
-				"white": "#e4e4e4",
-
-				"brightBlack": "#709080",
-				"brightRed": "#ff566e",
-				"brightGreen": "#5cff71",
-				"brightYellow": "#ffffb4",
-				"brightBlue": "#4ea0e4",
-				"brightMagenta": "#ff95db",
-				"brightCyan": "#87e4e4",
-				"brightWhite": "#ffffff"
-			}
-		}
+		"name": "LociTerm"
 	},
 	{
 		"name": "LociTerm-Light",
@@ -50,7 +8,6 @@
 			"background": "#d8d6c6"
 		},
 		"xtermoptions": {
-			"fontFamily": "LOFont,courier,'Noto Sans Symbols 2'",
 			"cursorBlink": true,
 			"scrollback": 1000,
 			"scrollOnUserInput": true,
@@ -58,7 +15,7 @@
 				"foreground": "#443311",
 				"background": "#d8d6c6",
 				"cursor": "#181612",
-				"cursorAccent": "#5e5a54" ,
+				"cursorAccent": "#5e5a54",
 				"selection": "#5e5a54",
 
 				"black": "#282828",
@@ -86,11 +43,24 @@
 	},
 	{
 		"name": "Dyslexic",
+		"fonts": [
+			{
+				"fontFamily": "LOFont",
+				"srcUrl": "./fonts/DejaVuSansMono.ttf",
+				"format": "truetype"
+			},
+			{
+				"fontFamily": "Dyslexic",
+				"srcUrl": "./fonts/OpenDyslexicMono-Regular.otf",
+				"format": "opentype"
+			}
+		],
 		"ui": {
-			"background": "#101010"
+			"background": "#101010",
+			"fontFamily": "LOFont, courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'"
 		},
 		"xtermoptions": {
-			"fontFamily": "Dyslexic,LOFont,courier,'Noto Sans Symbols 2'",
+			"fontFamily": "Dyslexic, LOFont, courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
 			"cursorBlink": true,
 			"scrollback": 1000,
 			"scrollOnUserInput": true,
@@ -125,8 +95,19 @@
 	},
 	{
 		"name": "XTerm",
+		"ui": {
+			"fontFamily": "courier, LOFont, monospace, 'Noto Sans Symbols 2'",
+			"termScrollBar": true,
+			"primaryColor": "lightgrey",
+			"primaryAltcolor": "white",
+			"secondaryColor": "black",
+			"accentColor": "teal",
+			"borderRadius": "0px",
+			"borderStyle": "ridge",
+			"borderWidth": "2mm"
+		},
 		"xtermoptions": {
-			"fontFamily": "courier, LOFont, monospace,'Noto Sans Symbols 2'",
+			"fontFamily": "courier, LOFont, monospace, 'Noto Sans Symbols 2'",
 			"bellStyle": "sound",
 			"cursorBlink": true,
 			"scrollOnUserInput": true,
@@ -141,14 +122,6 @@
 		"name": "ANSI-VGA",
 		"ui": {
 			"background": "#000000"
-		},
-		"xtermoptions": {
-			"fontFamily": "Courier New, LOFont, monospace,'Noto Sans Symbols 2'",
-			"bellStyle": "sound",
-			"cursorBlink": true,
-			"scrollOnUserInput": true,
-			"theme": {
-			}
 		},
 		"crtoptions": {
 			"enabled":true,
@@ -166,6 +139,7 @@
 			"cursorStyle": "block",
 			"cursorInactiveStyle": "outline",
 			"scrollOnUserInput": true,
+			"fontFamily": "'Courier New', LOFont, monospace, 'Noto Sans Symbols 2'",
 			"theme": {
 				"normal": "AAAAAA",
 				"cursor": "#e4e4e4",
@@ -194,7 +168,8 @@
 	{
 		"name": "Green",
 		"ui": {
-			"background": "black"
+			"background": "black",
+			"fontFamily": "VT323, LOFont,'Noto Sans Symbols 2'"
 		},
 		"xtermoptions": {
 			"bellStyle": "sound",
@@ -239,7 +214,8 @@
 	{
 		"name": "Amber",
 		"ui": {
-			"background": "black"
+			"background": "black",
+			"fontFamily": "VT323, LOFont,'Noto Sans Symbols 2'"
 		},
 		"xtermoptions": {
 			"bellStyle": "sound",

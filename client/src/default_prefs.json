@@ -25,7 +25,7 @@
 		"borderStyle": "solid",
 		"borderWidth": "1mm",
 		"boxShadow": "unset",
-		"fontFamily": "LOFont, emoji, Noto Sans Symbols, 'Noto Sans Symbols 2'",
+		"fontFamily": "LOFont, courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
 		"fontSize": "16px"
 	},
 	"menu": {
@@ -85,7 +85,7 @@
 		"fontWeightBold": "bold",
 		"minimumContrastRatio": 1.4,
 		"bellStyle": "sound",
-		"fontFamily": "LOFont,courier",
+		"fontFamily": "LOFont, courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
 		"fontSize": 16,
 		"cursorBlink": true,
 		"cursorStyle": "block",

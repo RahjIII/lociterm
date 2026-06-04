@@ -45,9 +45,11 @@ class LociPreferences {
 		this.defaultPrefs = LociPrefs;
 		this.merged = {};
 		
-		this.apply(this.defaultPrefs);
+		//this.apply(this.defaultPrefs);
+		this.reset("init");
 		this.load(this.storageKey);
 		this.autosave = true;  // After init, changes always save.
+
 	}
 
 	get(path) {
@@ -124,28 +126,28 @@ class LociPreferences {
 			}
 		}
 
-		// Apply Font elements.
+		// Apply Font elements.  Gotta do this wrangling because the delta
+		// theme may have been loaded via GMCP well after the application has
+		// started, and the font face won't have been added to the dom yet.
 		if(delta.fonts) {
 			delta.fonts.forEach((spec) => {
-				let registered = false;
-				document.fonts.forEach((f)=> {
-					if(f.family == spec.fontFamily) {
-						registered = true;
+				// See if the font is already registered.
+				document.fonts.ready.then(()=> {
+					const fontArray = [...document.fonts];
+					const found = fontArray.find((x) => x.family == spec.fontFamily);
+
+					if(!found) {
+						// load and register it.  
+						let font = new FontFace( spec.fontFamily, `url("${spec.srcUrl}"`, {});
+						document.fonts.add(font);
+						font.load().then((loaded) => {
+							console.log(`Theme Font loaded for '${loaded.family}'`);
+							this.applyFonts(delta.xtermoptions?.fontFamily);
+						}).catch((err) => {
+							console.error(`Theme Font load for '${spec.fontFamily}' failed:`, err);
+						});
 					}
 				});
-				if(!registered) {
-					let font = new FontFace(
-						spec.fontFamily, 
-						`url("${spec.srcUrl}"`,
-						{}
-					);
-					font.load().then((loaded) => {
-						console.log(`Theme Font loaded for '${spec.fontFamily}'`);
-						document.fonts.add(loaded);
-					}).catch((err) => {
-						console.error(`Theme Font load for '${spec.fontFamily}' failed:`, err);
-					});
-				}
 			});
 		}
 
@@ -322,20 +324,12 @@ class LociPreferences {
 		}
 
 		// Apply the xtermjs specific theme items.
-		if(delta.xtermoptions != undefined) {
-	
-			// I can't figure out how to tell if a font has loaded.  Best I can
-			// come up with is to request a load every time, then load the
-			// xtermoptions from within the resulting promise.
+		if( delta.xtermoptions != undefined) {
+			this.applyXtermoptions(delta);
 			if(delta.xtermoptions.fontFamily != undefined) {
-				document.fonts.load(`16px ${delta.xtermoptions.fontFamily}`).then((x)=>{
-					this.applyXtermoptions(delta);
-				});
-			} else {
-				// if there's no font, there's no problem.  Just apply stuff.
-				this.applyXtermoptions(delta);
+				this.applyFonts(delta.xtermoptions.fontFamily);
 			}
-
+			reflow == false;
 		}
 
 		if(reflow === true) {
@@ -373,7 +367,7 @@ class LociPreferences {
 
 	// apply the xtermoption part of our show.  Can be called from a
 	// promise.then for ensuring that the fonts are loaded.
-	applyXtermoptions(delta) {
+	applyXtermoptions(delta={}) {
 		if(delta.xtermoptions) {
 			this.lociterm.terminal.options = { ...delta.xtermoptions };
 			if(delta.xtermoptions.theme != undefined) {
@@ -412,6 +406,23 @@ class LociPreferences {
 		}
 		return(ret);
 	}
+
+	applyFonts(fontList=undefined) {
+		// telling xtermjs to load back to an initial font seems to let the
+		// next request go through after xtermjs has failed to render the font
+		// correctly.
+		let flash = {"xtermoptions": {"fontFamily": ""}};
+		let delta = {"xtermoptions": {}};
+		delta.xtermoptions.fontFamily = fontList;
+		
+		document.fonts.ready.then((fontFaceSet)=> {
+			//console.log(`applyFonts: fonts in "${fontList}" are ready.`);
+			this.applyXtermoptions(flash);
+			this.applyXtermoptions(delta);
+		});
+	}
+
+	
 }
 
 export { LociPreferences }

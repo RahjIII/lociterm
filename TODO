@@ -1,6 +1,16 @@
 ------- TODO --------------
+* user preference for allowing themes to override prefs - maybe an 'no/ask/yes' kind of thing per game?
+
+* better filter for removing pref overrides  default_filter.json
+
+* consolidate the nerfbar prefs
+
+* add a gmcp per-protocol enable/disable
+
+* add fontFallback: true/false to ui pref to control merge of fontFamily with default_pref
+
 * [requested] Some way for a game operator to indicate preferred preferences in
-  their URL link.  
+  their URL link.  (also from f2, look at portal pull)
 
 * add sha256 endpoint hash to db
 

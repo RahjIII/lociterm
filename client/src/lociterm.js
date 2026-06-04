@@ -1,8 +1,7 @@
 // lociterm.js - LociTerm xterm.js driver
 // Created: Sun May  1 10:42:59 PM EDT 2022 malakai
-// $Id: lociterm.js,v 1.49 2024/12/10 03:29:15 malakai Exp $
 
-// Copyright © 2022 Jeff Jahr <malakai@jeffrika.com>
+// Copyright © 2026 Jeff Jahr <malakai@jeffrika.com>
 //
 // This file is part of LociTerm - Last Outpost Client Implementation Terminal
 //
@@ -171,7 +170,6 @@ class LociTerm {
 		// Implicit web link stuff.
 		this.webLinksAddon = new WebLinksAddon();
 		this.terminal.loadAddon(this.webLinksAddon);
-
 
 		this.terminal.onKey((e) => this.onKey(e) );
 		this.terminal.onData((e) => this.onTerminalData(e) );

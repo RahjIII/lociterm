@@ -108,3 +108,9 @@ npm install --save @xterm/addon-image
 npm install --save @xterm/addon-webgl
 npm install --save @xterm/addon-serialize
 
+# Now try adding web-fonts
+npm install --save @xterm/addon-web-fonts
+(nope, I had to add an override section to the package.json to get it to work.
+I wish xterm.js would drop a 6.1.0 that I could use.)
+
+
