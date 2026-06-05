@@ -56,11 +56,10 @@
 			}
 		],
 		"ui": {
-			"background": "#101010",
-			"fontFamily": "LOFont, courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'"
+			"background": "#101010"
 		},
 		"xtermoptions": {
-			"fontFamily": "Dyslexic, LOFont, courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
+			"fontPrefix": "Dyslexic",
 			"cursorBlink": true,
 			"scrollback": 1000,
 			"scrollOnUserInput": true,
@@ -96,7 +95,7 @@
 	{
 		"name": "XTerm",
 		"ui": {
-			"fontFamily": "courier, LOFont, monospace, 'Noto Sans Symbols 2'",
+			"fontPrefix": "courier, LOFont, monospace",
 			"termScrollBar": true,
 			"primaryColor": "lightgrey",
 			"primaryAltcolor": "white",
@@ -107,7 +106,7 @@
 			"borderWidth": "2mm"
 		},
 		"xtermoptions": {
-			"fontFamily": "courier, LOFont, monospace, 'Noto Sans Symbols 2'",
+			"fontPrefix": "courier, LOFont, monospace",
 			"bellStyle": "sound",
 			"cursorBlink": true,
 			"scrollOnUserInput": true,
@@ -134,7 +133,7 @@
 			"drawBoldTextInBrightColors": 1,
 			"minimumContrastRatio": 1,
 			"bellStyle": "sound",
-			"fontFamily": "LOFont,courier",
+			"fontPrefix": "LOFont,courier",
 			"cursorBlink": true,
 			"cursorStyle": "block",
 			"cursorInactiveStyle": "outline",
@@ -169,11 +168,12 @@
 		"name": "Green",
 		"ui": {
 			"background": "black",
-			"fontFamily": "VT323, LOFont,'Noto Sans Symbols 2'"
+			"fontPrefix": "VT323, LOFont"
 		},
 		"xtermoptions": {
 			"bellStyle": "sound",
-			"fontFamily": "VT323, LOFont,'Noto Sans Symbols 2'",
+			"fontPrefix": "VT323, LOFont",
+			"fontSize": 20,
 			"cursorBlink": true,
 			"scrollOnUserInput": true,
 			"theme": {
@@ -215,11 +215,12 @@
 		"name": "Amber",
 		"ui": {
 			"background": "black",
-			"fontFamily": "VT323, LOFont,'Noto Sans Symbols 2'"
+			"fontPrefix": "VT323, LOFont"
 		},
 		"xtermoptions": {
 			"bellStyle": "sound",
-			"fontFamily": "VT323, LOFont, 'Noto Sans Symbols 2'",
+			"fontPrefix": "VT323, LOFont",
+			"fontSize": 20,
 			"cursorBlink": true,
 			"scrollOnUserInput": true,
 			"theme": {
@@ -267,12 +268,12 @@
 			"secondaryColor": "#7869C4",
 			"accentColor": "#7869C4",
 			"borderWidth": "1.5mm",
-			"fontFamily": "Commodore, LOFont, Noto Emoji,'Noto Sans Symbols 2'"
+			"fontPrefix": "Commodore, LOFont, Noto Emoji"
 		},
 		"xtermoptions": {
 			"minimumContrastRatio": 2,
 			"bellStyle": "sound",
-			"fontFamily": "Commodore, LOFont, Noto Emoji,'Noto Sans Symbols 2'",
+			"fontPrefix": "Commodore, Noto Emoji",
 			"cursorBlink": true,
 			"scrollOnUserInput": true,
 			"theme": {
@@ -337,14 +338,14 @@
 			"borderRadius": "0px",
 			"borderWidth": "1px",
 			"boxShadow": "0 0 8px var(--ui-accent-color)",
-			"fontFamily": "Sankofa"
+			"fontPrefix": "Sankofa"
 		},
 		"crtoptions": {
 			"enabled": false
 		},
 		"xtermoptions": {
-			"fontFamily": "Sankofa",
-			"fontSize": 16
+			"fontPrefix": "Sankofa",
+			"fontSize": 18
 		}
 	}
 ]

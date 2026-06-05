@@ -25,7 +25,8 @@
 		"borderStyle": "solid",
 		"borderWidth": "1mm",
 		"boxShadow": "unset",
-		"fontFamily": "LOFont, courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
+		"fontFamily": "LOFont, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
+		"fontFallback": "courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
 		"fontSize": "16px"
 	},
 	"menu": {

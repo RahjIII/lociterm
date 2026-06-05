@@ -9,6 +9,11 @@
 
 * add fontFallback: true/false to ui pref to control merge of fontFamily with default_pref
 
+* change "fonts" to "loadfonts"?  
+
+* write an import type to be able to easily use google font api.
+
+
 * [requested] Some way for a game operator to indicate preferred preferences in
   their URL link.  (also from f2, look at portal pull)
 

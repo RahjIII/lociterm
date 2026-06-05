@@ -126,6 +126,25 @@ class LociPreferences {
 			}
 		}
 
+		// if fontPrefix exists, it creates or replaces fontFamily.  This makes
+		// it a lot easier for themes to use the same fallback fonts that
+		// lociterm default_preferences.json calls for.  Themes that want full
+		// control of the font set should use fontFamily.  Themes that only
+		// want to add onto the font list should use fontPrefix.
+		const addFontFamily = (x) => {
+			if(x==undefined) return;
+			if(x.fontPrefix != undefined) {
+				x.fontFamily = x.fontPrefix;
+				x.fontFamily += ", ";
+				x.fontFamily += 
+					(x.fontFallback || this.defaultPrefs.ui.fontFallback);
+				delete x.fontPrefix;
+				console.log(`Built fontFamily: '${x.fontFamily}'`);
+			}
+		}
+		addFontFamily(delta.ui);
+		addFontFamily(delta.xtermoptions);
+
 		// Apply Font elements.  Gotta do this wrangling because the delta
 		// theme may have been loaded via GMCP well after the application has
 		// started, and the font face won't have been added to the dom yet.
@@ -140,6 +159,7 @@ class LociPreferences {
 						// load and register it.  
 						let font = new FontFace( spec.fontFamily, `url("${spec.srcUrl}"`, {});
 						document.fonts.add(font);
+						// Carefull, this is a promise and doesn't execute immediately!
 						font.load().then((loaded) => {
 							console.log(`Theme Font loaded for '${loaded.family}'`);
 							this.applyFonts(delta.xtermoptions?.fontFamily);
