@@ -94,8 +94,13 @@
 	},
 	{
 		"name": "XTerm",
+		"fonts": [
+			{
+				"googleImport": "https://fonts.googleapis.com/css2?family=Bitcount+Grid+Single:wght@100..900&display=swap"
+			}
+		],
 		"ui": {
-			"fontPrefix": "courier, LOFont, monospace",
+			"fontPrefix": "Bitcount Grid Single, LOFont",
 			"termScrollBar": true,
 			"primaryColor": "lightgrey",
 			"primaryAltcolor": "white",
@@ -106,7 +111,7 @@
 			"borderWidth": "2mm"
 		},
 		"xtermoptions": {
-			"fontPrefix": "courier, LOFont, monospace",
+			"fontPrefix": "Bitcount Grid Single, LOFont",
 			"bellStyle": "sound",
 			"cursorBlink": true,
 			"scrollOnUserInput": true,
@@ -133,12 +138,10 @@
 			"drawBoldTextInBrightColors": 1,
 			"minimumContrastRatio": 1,
 			"bellStyle": "sound",
-			"fontPrefix": "LOFont,courier",
 			"cursorBlink": true,
 			"cursorStyle": "block",
 			"cursorInactiveStyle": "outline",
 			"scrollOnUserInput": true,
-			"fontFamily": "'Courier New', LOFont, monospace, 'Noto Sans Symbols 2'",
 			"theme": {
 				"normal": "AAAAAA",
 				"cursor": "#e4e4e4",
@@ -166,6 +169,7 @@
 	},
 	{
 		"name": "Green",
+		"fonts": [ {"fontFamily": "VT323"} ],
 		"ui": {
 			"background": "black",
 			"fontPrefix": "VT323, LOFont"
@@ -213,6 +217,7 @@
 	},
 	{
 		"name": "Amber",
+		"fonts": [ {"fontFamily": "VT323"} ],
 		"ui": {
 			"background": "black",
 			"fontPrefix": "VT323, LOFont"
@@ -260,6 +265,11 @@
 	},
 	{
 		"name": "c64",
+		"fonts": [
+			{
+				"fontFamily": "Commodore"
+			}
+		],
 		"ui": {
 			"background": "#7869C4",
 			"terminalMargin": "2%",
@@ -320,12 +330,10 @@
 		}
 	},
 	{
-		"name": "Futuristic",
+		"name": "Futuretest",
 		"fonts": [
 			{
-				"fontFamily": "Sankofa",
-				"srcUrl": "https://fonts.gstatic.com/s/sankofadisplay/v2/Ktk1ALSRd4LucUDghJ2rTqXOoh33Fw.ttf",
-				"format": "truetype"
+				"googleImport": "https://fonts.googleapis.com/css2?family=Bitcount+Grid+Single:wght@100..900&family=Orbitron&display=swap"
 			}
 		],
 		"ui": {
@@ -337,15 +345,15 @@
 			"visitedColor": "#00b8a0",
 			"borderRadius": "0px",
 			"borderWidth": "1px",
-			"boxShadow": "0 0 8px var(--ui-accent-color)",
-			"fontPrefix": "Sankofa"
+			"boxShadow": "0 0 9px #00e87a",
+			"fontPrefix": "Orbitron"
 		},
 		"crtoptions": {
 			"enabled": false
 		},
 		"xtermoptions": {
-			"fontPrefix": "Sankofa",
-			"fontSize": 18
+			"fontPrefix": "Bitcount Grid Single",
+			"fontSize": 16
 		}
 	}
 ]

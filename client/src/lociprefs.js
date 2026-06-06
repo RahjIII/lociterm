@@ -44,6 +44,7 @@ class LociPreferences {
 		this.storageKey = storageKey;
 		this.defaultPrefs = LociPrefs;
 		this.merged = {};
+		this.googleImports = new Array;
 		
 		//this.apply(this.defaultPrefs);
 		this.reset("init");
@@ -150,24 +151,60 @@ class LociPreferences {
 		// started, and the font face won't have been added to the dom yet.
 		if(delta.fonts) {
 			delta.fonts.forEach((spec) => {
-				// See if the font is already registered.
-				document.fonts.ready.then(()=> {
-					const fontArray = [...document.fonts];
-					const found = fontArray.find((x) => x.family == spec.fontFamily);
-
-					if(!found) {
-						// load and register it.  
-						let font = new FontFace( spec.fontFamily, `url("${spec.srcUrl}"`, {});
-						document.fonts.add(font);
-						// Carefull, this is a promise and doesn't execute immediately!
-						font.load().then((loaded) => {
-							console.log(`Theme Font loaded for '${loaded.family}'`);
-							this.applyFonts(delta.xtermoptions?.fontFamily);
-						}).catch((err) => {
-							console.error(`Theme Font load for '${spec.fontFamily}' failed:`, err);
-						});
+				// look for the "googleImport" key, and add perhaps add that
+				// import into the stylesheet.
+				if(spec.googleImport) {
+					let importurl = undefined;
+					try {
+						// verify that the hostname matches google's.
+						importurl = new URL(spec.googleImport);
+						if( importurl.hostname != "fonts.googleapis.com" ) {
+							console.log(`The googleImport type is not supported for ${importurl.hostname}.  For security reasons, only fonts.google.apis is allowed.`);
+							importurl = undefined;
+						}
+					} catch (error) {
+						console.log(`The googleImport url isn't valid. ${error}`);
 					}
-				});
+					if(importurl) {
+						if(this.googleImports[importurl.href] == undefined) {
+							console.log(`adding rule to import ${importurl.href}`);
+							const style = document.createElement('style');
+							document.head.appendChild(style);
+							style.sheet.insertRule(`@import url("${importurl.href}");`,0);
+							// Set the spec.fontFamily to the familes in the
+							// query so that they will all get loaded below.
+							spec.fontFamily = importurl.searchParams.getAll("family").join(", ");
+							this.googleImports[importurl.href] = 1;
+						} else {
+							console.log(`already imported ${importurl.href}`);
+						}
+					}
+				}
+
+				// See if the fontFamily is already registered.
+				if(spec.fontFamily) {
+					document.fonts.ready.then(()=> {
+						const fontArray = [...document.fonts];
+						for (const face of spec.fontFamily.split(", ")) {
+							const font = fontArray.find((x) => x.family == face);
+
+							if(!font) {
+								if(spec.srcUrl) {
+									// load and register it from the one provided url.
+									let font = new FontFace( spec.fontFamily, `url("${spec.srcUrl}"`, {});
+									document.fonts.add(font);
+									// Carefull, this is a promise and doesn't execute immediately!
+									font.load().then((loaded) => {
+										console.log(`Theme Font loaded for '${loaded.family}'`);
+										this.applyFonts(delta.xtermoptions?.fontFamily);
+									}).catch((err) => {
+										console.error(`Theme Font load for '${font.family}' failed:`, err);
+									});
+								}
+							} 
+						}
+					});
+				}
 			});
 		}
 

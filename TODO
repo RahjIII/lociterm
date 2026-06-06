@@ -7,24 +7,13 @@
 
 * add a gmcp per-protocol enable/disable
 
-* add fontFallback: true/false to ui pref to control merge of fontFamily with default_pref
-
-* change "fonts" to "loadfonts"?  
-
-* write an import type to be able to easily use google font api.
-
-
 * [requested] Some way for a game operator to indicate preferred preferences in
   their URL link.  (also from f2, look at portal pull)
+
 
 * add sha256 endpoint hash to db
 
 * provide an endpoint startup option so locid can be used like telnet
-
-* tweak the server search function to search for boolean fields
-
-* Consider redoing how mssp is saved.  Only save current mssp in mssp table,
-  save deltas in an mssp_delta table.
 
 * Feature request for dragable menubox location.
 
@@ -43,8 +32,6 @@
 * Do loose matching on the url components.  if they give ?/host=  but no port
  or ssl, try and find an approved partial match.  Same with ?host=&port= but
  no ssl.  (which is the situation that brought this up.)
-
-* game_db_update needs to remove mssp table entries too (on a delete.)
 
 * have color of the gear icon reflect the connection status?
 
@@ -81,8 +68,6 @@
 
 * Add a "you have login creds here" icon to the games list.
 
-* Think about a GMCP Loci.Font protocol for d/l'in and using a private EUA font set?
-
 * check security_enforcement(), should it be using shutdown_game() instead?
 
 * Should have the systemctl file built at make time, to use the right install
@@ -110,6 +95,20 @@
 * Server drop perms after launch?
 
 ------------- DONE! -----------------
+- write an import type to be able to easily use google font api.
+
+- Think about a GMCP Loci.Font protocol for d/l'in and using a private EUA font set? 
+	Nope!  Gonna just be able to do it with fonts downloadable in themes.
+
++ game_db_update needs to remove mssp table entries too (on a delete.)
+
++ Consider redoing how mssp is saved.  Only save current mssp in mssp table,
+  save deltas in an mssp_delta table.  (and its a LOT smaller now!)
+
++ tweak the server search function to search for boolean fields
+
++ add fontFallback: true/false to ui pref to control merge of fontFamily with default_pref
+
 + Add a 'keyboard shortcuts' to the about menu. (Fixed the keyboard focus issue
 that prevented some windows from being navigable.)
 
