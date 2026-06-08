@@ -124,8 +124,14 @@
 	},
 	{
 		"name": "ANSI-VGA",
+		"fonts": [
+			{
+				"googleImport": "https://fonts.bunny.net/css?family=workbench:400"
+			}
+		],
 		"ui": {
-			"background": "#000000"
+			"background": "#000000",
+			"fontPrefix": "Workbench"
 		},
 		"crtoptions": {
 			"enabled":true,
@@ -135,6 +141,7 @@
 			"barrel":{"scale":"9.5"}
 		},
 		"xtermoptions": {
+			"fontPrefix": "Workbench",
 			"drawBoldTextInBrightColors": 1,
 			"minimumContrastRatio": 1,
 			"bellStyle": "sound",

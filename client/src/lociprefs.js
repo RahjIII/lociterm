@@ -158,8 +158,10 @@ class LociPreferences {
 					try {
 						// verify that the hostname matches google's.
 						importurl = new URL(spec.googleImport);
-						if( importurl.hostname != "fonts.googleapis.com" ) {
-							console.log(`The googleImport type is not supported for ${importurl.hostname}.  For security reasons, only fonts.google.apis is allowed.`);
+						if( (importurl.hostname != "fonts.googleapis.com") && 
+							(importurl.hostname != "fonts.bunny.net")
+						) {
+							console.log(`The googleImport type is not supported for ${importurl.hostname}.`);
 							importurl = undefined;
 						}
 					} catch (error) {
