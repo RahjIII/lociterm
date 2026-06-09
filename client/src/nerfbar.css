@@ -2,6 +2,8 @@
 	--nerfbar-open-display: flex;
 	--nerfbar-close-display: none;
 	--nerfbar-offsetHeight: none;
+	--nerfbar-extras-display: flex;
+	--nerfbar-extras-padding: revert-rule;
 }
 
 #nerfbar {
@@ -33,7 +35,7 @@
 	box-shadow: var(--ui-box-shadow);
 	color: var(--ui-text-color);
 	overflow: hidden;
-	padding: 0.25em;
+	padding: var(--nerfbar-extras-padding);
 	z-index: +1;
 }
 
@@ -93,5 +95,11 @@ textarea.nerfbarblur::selection {
 	background: var(--ui-primary-altcolor);
 	border-color: var(--ui-border-color);
 	border-style: solid;
+}
+
+.nerfbutton.history-nav,
+.nerfbutton.wordstack-btn,
+.nerfbutton.send-btn {
+	display: var(--nerfbar-extras-display);
 }
 

@@ -97,9 +97,6 @@ body  {
 	transition: opacity 0.25s ease-in-out;
 }
 
-.locilayout { /* Includes the lociterm UI items */
-}
-
 .locilayout .terminal-container { /* just the xterm.js stuff. */
 	filter: var(--crtfilter-filter);
 }

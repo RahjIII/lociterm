@@ -1362,11 +1362,13 @@ class MenuHandler {
 
 		let win = handle.content;
 
+		let deets = this.create_generic_details("Line Mode Editor",menuname);
+		win.appendChild(deets);
 
 		// Line Mode CheckBox
 		l = this.create_generic_checkbox(
 			`${menuname}_linemode`,
-			"Local Line Editing",
+			"Enabled",
 			this.lociterm.pref.get("nerf.enabled"),
 			((e)=>{
 				this.lociterm.pref.set("nerf.enabled",e.srcElement.checked);
@@ -1377,42 +1379,53 @@ class MenuHandler {
 				}
 			})
 		);
-		win.appendChild(l);
+		deets.appendChild(l);
 
 		// localecho
 		l = this.create_generic_checkbox(
 			`${menuname}_localecho`,
-			"Line Mode Local Echo",
+			"Local Echo",
 			this.lociterm.pref.get("nerf.localecho"),
 			((e)=>{
 				this.lociterm.pref.set("nerf.localecho",e.srcElement.checked);
 			})
 		);
 		// the input is is children[0] of the generic checkbox.
-		win.appendChild(l);
+		deets.appendChild(l);
 
 		// Command Chaining CheckBox
 		l = this.create_generic_checkbox(
 			`${menuname}_commandchains`,
-			"Local Cmd Chains with ';'",
+			"Lines Chain with ';'",
 			this.lociterm.pref.get("nerf.chaining"),
 			((e)=>{
 				this.lociterm.pref.set("nerf.chaining",e.srcElement.checked);
 			})
 		);
 		// the input is is children[0] of the generic checkbox.
-		win.appendChild(l);
+		deets.appendChild(l);
 
 		// Keep Command Selected CheckBox
 		l = this.create_generic_checkbox(
 			`${menuname}_keepCommandSelected`,
-			"Keep Command Selected",
+			"Keep Editor Selected",
 			this.lociterm.pref.get("nerf.keepCommandSelected"),
 			((e) => {
 				this.lociterm.pref.set("nerf.keepCommandSelected", e.srcElement.checked);
 			})
 		);
-		win.appendChild(l);
+		deets.appendChild(l);
+
+		// Hide extra button controls
+		l = this.create_generic_checkbox(
+			`${menuname}_hideExtraControls`,
+			"Hide Extra Controls",
+			this.lociterm.pref.get("nerf.hideExtraControls"),
+			((e) => {
+				this.lociterm.pref.set("nerf.hideExtraControls", e.srcElement.checked);
+			})
+		);
+		deets.appendChild(l);
 
 		let optionList = [];
 		this.lociterm.encodings.forEach(

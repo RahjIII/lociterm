@@ -187,15 +187,38 @@ class LociPreferences {
 				if(spec.fontFamily) {
 					document.fonts.ready.then(()=> {
 						const fontArray = [...document.fonts];
-						for (const face of spec.fontFamily.split(", ")) {
-							const font = fontArray.find((x) => x.family == face);
+						for (let face of spec.fontFamily.split(", ")) {
+							face = face.split(':')[0].toLowerCase();
+							const font = fontArray.find((x) => x.family.toLowerCase() == face);
 
-							if(!font) {
+							if(font == undefined) {
+								// the font isn't registered yet.
 								if(spec.srcUrl) {
 									// load and register it from the one provided url.
 									let font = new FontFace( spec.fontFamily, `url("${spec.srcUrl}"`, {});
 									document.fonts.add(font);
-									// Carefull, this is a promise and doesn't execute immediately!
+									// Careful, this is a promise and doesn't execute immediately!
+									font.load().then((loaded) => {
+										console.log(`Theme Font loaded for '${loaded.family}'`);
+										this.applyFonts(delta.xtermoptions?.fontFamily);
+									}).catch((err) => {
+										console.error(`Theme Font load for '${font.family}' failed:`, err);
+									});
+								} else {
+									console.log(`Theme Font '${face}' is NOT in document yet and no spec.url to load.`);
+									// the new css rule needs a chance to run,
+									// and I can't find a loading callback for
+									// it, so this next line delays an
+									// applyFonts until after another pass
+									// through the main event loop.  It could
+									// probably use a 'retry countdown' to keep
+									// it from constantly retrying on a truely
+									// bad $face.  But for now, oh well.
+									setTimeout( ()=>{console.log('retry'); this.apply(delta)}, 1000);
+								}
+							} else {
+								if(font.status == "unloaded") {
+									console.log(`Theme Font ${font.family} status was ${font.status}, will load.`);
 									font.load().then((loaded) => {
 										console.log(`Theme Font loaded for '${loaded.family}'`);
 										this.applyFonts(delta.xtermoptions?.fontFamily);
@@ -203,7 +226,7 @@ class LociPreferences {
 										console.error(`Theme Font load for '${font.family}' failed:`, err);
 									});
 								}
-							} 
+							}
 						}
 					});
 				}
@@ -298,6 +321,16 @@ class LociPreferences {
 					/* open the nerfbar. */
 					this.lociterm.nerfbar.open();
 					this.lociterm.nerfbar.nofade();
+				}
+			}
+
+			if(delta.nerf.hideExtraControls != undefined) {
+				if(delta.nerf.hideExtraControls == true) {
+					document.documentElement.style.setProperty('--nerfbar-extras-display', 'none' );
+					document.documentElement.style.setProperty('--nerfbar-extras-padding', '0px' );
+				} else {
+					document.documentElement.style.setProperty('--nerfbar-extras-display', 'flex' );
+					document.documentElement.style.setProperty('--nerfbar-extras-padding', '0.25em' );
 				}
 			}
 

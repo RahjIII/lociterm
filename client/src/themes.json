@@ -108,7 +108,7 @@
 			"accentColor": "teal",
 			"borderRadius": "0px",
 			"borderStyle": "ridge",
-			"borderWidth": "2mm"
+			"borderWidth": "1mm 1mm 1mm 1mm"
 		},
 		"xtermoptions": {
 			"fontPrefix": "Bitcount Grid Single, LOFont",
@@ -179,7 +179,13 @@
 		"fonts": [ {"fontFamily": "VT323"} ],
 		"ui": {
 			"background": "black",
-			"fontPrefix": "VT323, LOFont"
+			"primaryColor": "black",
+			"primaryAltcolor": "black",
+			"secondaryColor": "#1d953b",
+			"accentColor": "#1d953b",
+			"fontPrefix": "VT323, LOFont",
+			"borderRadius": "0px",
+			"borderStyle": "double"
 		},
 		"xtermoptions": {
 			"bellStyle": "sound",
