@@ -66,3 +66,22 @@ export function intersect(target, source) {
 	}
 	return output;
 }
+
+// This code was modified from above code.  -jsj
+// remove source keys from target.
+export function strip(target, source) {
+	const isObject = (item) => { 
+		return (item && typeof item === 'object' && !Array.isArray(item));
+	};
+	let output = Object.assign({}, target);
+	if (isObject(target) && isObject(source)) {
+		Object.keys(source).forEach(key => {
+			if (isObject(source[key])) {
+				output[key] = strip(target[key], source[key]);
+			} else {
+				delete output[key];
+			}
+		});
+	}
+	return output;
+}

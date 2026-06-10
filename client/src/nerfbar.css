@@ -4,6 +4,10 @@
 	--nerfbar-offsetHeight: none;
 	--nerfbar-extras-display: flex;
 	--nerfbar-extras-padding: revert-rule;
+	--nerfbar-text-foreground: var(--ui-text-color);
+	--nerfbar-text-background: var(--ui-primary-color);
+	--nerfbar-text-fontfamily: var(--ui-font-family);
+	--nerfbar-text-fontsize: var(--font-size);
 }
 
 #nerfbar {
@@ -43,19 +47,20 @@
 }
 
 .nerfbar textarea {
-	background: var(--ui-primary-altcolor);
+	color: var(--nerfbar-text-foreground);
+	background: var(--nerfbar-text-background);
+	font-family: var(--nerfbar-text-fontfamily);
+	font-size: var(--nerfbar-text-fontsize);
+
 	border-color: var(--ui-border-color);
 	border-radius: calc(var(--ui-border-radius)/3.0);
 	border-style: solid;
 	border-style: var(--ui-border-style);
 	border-width: 1px;
 	flex-grow: 1;
-	font-family: inherit;
-	font-size: var(--font-size);
 	min-height: var(--finger-size);
 	outline-color: var(--ui-border-color);
 	resize: none;
-	color: var(--ui-text-color);
 }
 
 textarea.nerfbarblur {

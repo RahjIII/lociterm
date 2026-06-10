@@ -1,0 +1,27 @@
+{
+	"*** NOTE ***": "These are the preferences that a theme load won't automatically change.",
+	"ui": {
+		"fingerSize": "ask",
+		"fontSize": "ask"
+	},
+	"sfx": {
+		"mcmpPlayAudio": "ask",
+		"mcmpShowCaptions": "ask"
+	},
+	"nerf": {
+		"enabled": "ask",
+		"chaining": "ask",
+		"localecho": "ask",
+		"keepCommandSelected": "ask",
+		"hideExtraControls": "ask"
+	},
+	"lociterm": {
+		"linksOpenImmediately": "never"
+	},
+	"xtermoptions": {
+		"screenReaderMode": "ask",
+		"scrollback": "ask",
+		"scrollOnUserInput": "ask",
+		"lineHeight": "ask"
+	}
+}

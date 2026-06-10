@@ -25,6 +25,7 @@
 // preferences that can be set, and is always loaded first.  User's saved prefs
 // are loaded on top of the default set.
 import LociPrefs from './default_prefs.json';
+import ProtectedPrefs from './protected_prefs.json';
 
 // Themes contain pref deltas from the default set.  Themes do not have to
 // define every value, and should NOT define values for things that a user
@@ -43,10 +44,10 @@ class LociPreferences {
 		// The localStorage key under which this instance saves its data.
 		this.storageKey = storageKey;
 		this.defaultPrefs = LociPrefs;
+		this.protectedPrefs = ProtectedPrefs;
 		this.merged = {};
 		this.googleImports = new Array;
 		
-		//this.apply(this.defaultPrefs);
 		this.reset("init");
 		this.load(this.storageKey);
 		this.autosave = true;  // After init, changes always save.
@@ -98,19 +99,7 @@ class LociPreferences {
 			this.apply(this.defaultPrefs);
 		} else {  // "soft"
 			// filter out certain user-facing prefs.
-			let blob = structuredClone(this.defaultPrefs);
-			if(blob.nerf != undefined) {
-				delete blob.nerf;
-			}
-			if(blob.lociterm != undefined) {
-				delete blob.lociterm;
-			}
-			if(blob.sfx != undefined) {
-				delete blob.sfx;
-			}
-			if(blob.menu != undefined) {
-				delete blob.menu;
-			}
+			let blob = ObjDeep.strip(this.defaultPrefs,this.protectedPrefs);
 			this.apply(blob);
 		}
 	}
@@ -119,6 +108,7 @@ class LociPreferences {
 	apply(delta) {
 
 		let reflow = false;  // set to true if applyXtermoptions needs to be forced.
+		let updateTextMatchesTerminal = false;
 
 		// Apply LociTerm elements.
 		if(delta.lociterm) {
@@ -236,6 +226,8 @@ class LociPreferences {
 		// Apply UI elements.
 		if(delta.ui) {
 
+			updateTextMatchesTerminal = true;	
+
 			if(delta.ui.themename) {
 				let themeno = this.lociterm.lociThemes.findIndex(
 					(x)=>x.name == delta.ui.themename
@@ -307,34 +299,6 @@ class LociPreferences {
 
 		}
 
-		// Apply the nerfbar preferences.
-		if(delta.nerf) {
-
-			if(delta.nerf.enabled != undefined) {
-				if(this.lociterm.echo_mode == 3) {
-					if(delta.nerf.enabled == true) {
-						this.lociterm.nerfbar.open();
-					} else {
-						this.lociterm.nerfbar.close();
-					}
-				} else {
-					/* open the nerfbar. */
-					this.lociterm.nerfbar.open();
-					this.lociterm.nerfbar.nofade();
-				}
-			}
-
-			if(delta.nerf.hideExtraControls != undefined) {
-				if(delta.nerf.hideExtraControls == true) {
-					document.documentElement.style.setProperty('--nerfbar-extras-display', 'none' );
-					document.documentElement.style.setProperty('--nerfbar-extras-padding', '0px' );
-				} else {
-					document.documentElement.style.setProperty('--nerfbar-extras-display', 'flex' );
-					document.documentElement.style.setProperty('--nerfbar-extras-padding', '0.25em' );
-				}
-			}
-
-		}
 
 		// Apply the sfx preferences.
 		if(delta.sfx) {
@@ -408,6 +372,7 @@ class LociPreferences {
 
 		if(delta.name != undefined) {
 			this.lociterm.themeName = delta.name;
+			updateTextMatchesTerminal = true;	
 		}
 	
 		// CRT options
@@ -417,6 +382,7 @@ class LociPreferences {
 
 		// Apply the xtermjs specific theme items.
 		if( delta.xtermoptions != undefined) {
+			updateTextMatchesTerminal = true;	
 			this.applyXtermoptions(delta);
 			if(delta.xtermoptions.fontFamily != undefined) {
 				this.applyFonts(delta.xtermoptions.fontFamily);
@@ -426,6 +392,85 @@ class LociPreferences {
 
 		if(reflow === true) {
 			this.applyXtermoptions(delta);
+		}
+
+		if((updateTextMatchesTerminal == true) || 
+			(delta.nerf?.textMatchesTerminal != undefined)
+		) {
+			const setProperty = ((x,y) => document.documentElement.style.setProperty(x,y));
+			if( (delta.nerf?.textMatchesTerminal || 
+				this.merged.nerf?.textMatchesTerminal || false) == false
+			) {
+				// These properties are found inside the ui theme
+				setProperty('--nerfbar-text-foreground', 
+					delta.ui?.textColor || 
+					this.merged.ui?.textColor
+				);
+				setProperty('--nerfbar-text-background',
+					delta.ui?.primaryColor || 
+					this.merged.ui?.primaryColor
+				);
+				setProperty('--nerfbar-text-fontfamily',
+					delta.ui?.fontFamily || 
+					this.merged.ui?.fontFamily
+				);
+				setProperty('--nerfbar-text-fontsize',
+					delta.ui?.fontSize || 
+					this.merged.ui?.fontSize
+				);
+			} else {
+				// These properties are found inside the terminal and
+				// terminal theme.
+				setProperty('--nerfbar-text-foreground', 
+					delta.xtermoptions?.theme?.foreground || 
+					this.merged.xtermoptions?.theme?.foreground
+				);
+				setProperty('--nerfbar-text-background',
+					delta.xtermoptions?.theme?.background || 
+					this.merged.xtermoptions?.theme?.background
+				);
+				setProperty('--nerfbar-text-fontfamily',
+					delta.xtermoptions?.fontFamily || 
+					this.merged.xtermoptions?.fontFamily
+				);
+				let fontSize = ((delta.xtermoptions?.fontSize) || 
+					(this.merged.xtermoptions?.fontSize)
+				);
+				// the xterm fontSize doesn't have units, and is assumed to
+				// be px.  The nerf textarea is an html element, and needs
+				// the units.
+				fontSize += 'px';
+
+				setProperty('--nerfbar-text-fontsize', fontSize);
+			}
+		}
+
+		if(delta.nerf) {
+
+			if(delta.nerf.enabled != undefined) {
+				if(this.lociterm.echo_mode == 3) {
+					if(delta.nerf.enabled == true) {
+						this.lociterm.nerfbar.open();
+					} else {
+						this.lociterm.nerfbar.close();
+					}
+				} else {
+					/* open the nerfbar. */
+					this.lociterm.nerfbar.open();
+					this.lociterm.nerfbar.nofade();
+				}
+			}
+
+			if(delta.nerf.hideExtraControls != undefined) {
+				if(delta.nerf.hideExtraControls == true) {
+					document.documentElement.style.setProperty('--nerfbar-extras-display', 'none' );
+					document.documentElement.style.setProperty('--nerfbar-extras-padding', '0px' );
+				} else {
+					document.documentElement.style.setProperty('--nerfbar-extras-display', 'flex' );
+					document.documentElement.style.setProperty('--nerfbar-extras-padding', '0.25em' );
+				}
+			}
+
 		}
 
 		// merge this apply delta to the general prefs 

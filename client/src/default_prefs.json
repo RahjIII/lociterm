@@ -45,7 +45,8 @@
 		"chaining": false,
 		"localecho": true,
 		"keepCommandSelected": true,
-		"hideExtraControls": false
+		"hideExtraControls": false,
+		"textMatchesTerminal": false
 	},
 	"lociterm": {
 		"bsSendsDel": true,

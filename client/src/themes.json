@@ -133,6 +133,9 @@
 			"background": "#000000",
 			"fontPrefix": "Workbench"
 		},
+		"nerf": {
+			"textMatchesTerminal": true
+		},
 		"crtoptions": {
 			"enabled":true,
 			"monotone":{"enabled":false},
@@ -361,6 +364,9 @@
 			"boxShadow": "0 0 9px #00e87a",
 			"fontPrefix": "Orbitron"
 		},
+		"nerf": {
+			"textMatchesTerminal": true
+		},
 		"crtoptions": {
 			"enabled": false
 		},
@@ -370,6 +376,3 @@
 		}
 	}
 ]
-
-
-
