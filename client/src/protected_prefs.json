@@ -4,6 +4,12 @@
 		"fingerSize": "ask",
 		"fontSize": "ask"
 	},
+	"menu": {
+		"themename": "ask",
+		"fade": "ask",
+		"bgridAnchor": "ask",
+		"menusideAnchor": "ask"
+	},
 	"sfx": {
 		"mcmpPlayAudio": "ask",
 		"mcmpShowCaptions": "ask"
@@ -16,7 +22,7 @@
 		"hideExtraControls": "ask"
 	},
 	"lociterm": {
-		"linksOpenImmediately": "never"
+		"linksOpenImmediately": "ask"
 	},
 	"xtermoptions": {
 		"screenReaderMode": "ask",

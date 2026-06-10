@@ -16,6 +16,9 @@
 	--menuside-close-left: unset;
 	--menuside-close-right: -100%;
 
+	--menubox-background: var(--ui-primary-color);
+	--menubox-foreground: var(--ui-text-color));
+
 	--terminal-margin: 0%;
 	--terminal-sb-display: flex;
 	--terminal-sb-width: none;
@@ -44,12 +47,13 @@
 	transition: opacity 4s ease-in-out;
 	visibility: visible;
 	z-index: 12;
-	/* background: var(--ui-primary-color); */
 	border-color: var(--ui-border-color);
 	border-radius: calc(var(--ui-border-radius)/3.0);
 	border-style: var(--ui-border-style);
 	border-width: var(--ui-border-width);
 	box-shadow: var(--ui-box-shadow);
+	background: var(--menubox-background);
+	color: var(--menubox-foreground);
 }
 
 #menubox:hover {
@@ -60,7 +64,6 @@
 .menugrid {
     display: grid;
     grid-gap: 0mm;
-	background: #00000080;
 }
 
 .menugrid *:hover{
@@ -128,7 +131,7 @@
 */
 
 .menubutton {
-	color: var(--ui-primary-altcolor);
+	color: var(--menubox-foreground);
 	font-size: var(--finger-size);
 	text-align: center;
 	align-content: center;

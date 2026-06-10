@@ -228,6 +228,8 @@ class LociPreferences {
 
 			updateTextMatchesTerminal = true;	
 
+			// ui.themename is the trigger for loading up one of the saved
+			// themes.
 			if(delta.ui.themename) {
 				let themeno = this.lociterm.lociThemes.findIndex(
 					(x)=>x.name == delta.ui.themename
@@ -244,6 +246,12 @@ class LociPreferences {
 				if(blob.ui && blob.ui.themename) {
 					delete blob.ui.themename;
 				}
+				let betterask = this.getProtectedDelta(blob);
+				if(Object.keys(betterask).length !=0) {
+					// setTimeout( ()=>{console.log('betterask'); this.apply(betterask)}, 5000);
+				}
+				// remove the protected prefs.
+				blob = ObjDeep.strip(blob,this.protectedPrefs);
 				this.apply(blob);
 			}
 
@@ -336,6 +344,14 @@ class LociPreferences {
 					document.documentElement.style.setProperty('--bgridAnchor-left', 'unset');
 					document.documentElement.style.setProperty('--bgridAnchor-right', "0");
 				}
+			}
+
+			if(delta.menu?.menuboxBackground != undefined) {
+				document.documentElement.style.setProperty('--menubox-background', delta.menu.menuboxBackground);
+			}
+
+			if(delta.menu?.menuboxForeground != undefined) {
+				document.documentElement.style.setProperty('--menubox-foreground', delta.menu.menuboxForeground);
 			}
 
 			if(delta.menu.menusideAnchor != undefined) {
@@ -557,6 +573,12 @@ class LociPreferences {
 			this.applyXtermoptions(flash);
 			this.applyXtermoptions(delta);
 		});
+	}
+
+	getProtectedDelta(source={}) {
+		let blob = ObjDeep.intersect(this.protectedPrefs,source);
+		blob = this.delta(blob,this.protectedPrefs);
+		return(blob);
 	}
 
 	

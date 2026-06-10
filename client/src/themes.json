@@ -1,16 +1,22 @@
 [
 	{
-		"name": "LociTerm"
+		"name": "LociTerm",
+		"menu": {
+			"menuboxBackground": "#000000",
+			"menuboxForeground": "#d8d6c6"
+		}
 	},
 	{
 		"name": "LociTerm-Light",
 		"ui": {
 			"background": "#d8d6c6"
 		},
+		"menu": {
+			"menuboxForeground": "#000000",
+			"menuboxBackground": "#d8d6c6"
+		},
 		"xtermoptions": {
 			"cursorBlink": true,
-			"scrollback": 1000,
-			"scrollOnUserInput": true,
 			"theme": {
 				"foreground": "#443311",
 				"background": "#d8d6c6",
@@ -43,6 +49,10 @@
 	},
 	{
 		"name": "Dyslexic",
+		"menu": {
+			"menuboxBackground": "#000000",
+			"menuboxForeground": "#d8d6c6"
+		},
 		"fonts": [
 			{
 				"fontFamily": "LOFont",
@@ -61,8 +71,6 @@
 		"xtermoptions": {
 			"fontPrefix": "Dyslexic",
 			"cursorBlink": true,
-			"scrollback": 1000,
-			"scrollOnUserInput": true,
 			"minimumContrastRatio": 4.5,
 			"theme": {
 				"cursor": "#dcdccc",
@@ -114,7 +122,6 @@
 			"fontPrefix": "Bitcount Grid Single, LOFont",
 			"bellStyle": "sound",
 			"cursorBlink": true,
-			"scrollOnUserInput": true,
 			"theme": {
 			}
 		},
@@ -151,7 +158,6 @@
 			"cursorBlink": true,
 			"cursorStyle": "block",
 			"cursorInactiveStyle": "outline",
-			"scrollOnUserInput": true,
 			"theme": {
 				"normal": "AAAAAA",
 				"cursor": "#e4e4e4",
@@ -195,7 +201,6 @@
 			"fontPrefix": "VT323, LOFont",
 			"fontSize": 20,
 			"cursorBlink": true,
-			"scrollOnUserInput": true,
 			"theme": {
 				"foreground": "#2de55b",
 				"background": "black",
@@ -243,7 +248,6 @@
 			"fontPrefix": "VT323, LOFont",
 			"fontSize": 20,
 			"cursorBlink": true,
-			"scrollOnUserInput": true,
 			"theme": {
 				"foreground": "#e5a72d",
 				"background": "black",
@@ -301,7 +305,6 @@
 			"bellStyle": "sound",
 			"fontPrefix": "Commodore, Noto Emoji",
 			"cursorBlink": true,
-			"scrollOnUserInput": true,
 			"theme": {
 				"cursor": "#7869C4",
 				"cursorAccent": "#40318D",
@@ -352,6 +355,9 @@
 				"googleImport": "https://fonts.googleapis.com/css2?family=Bitcount+Grid+Single:wght@100..900&family=Orbitron&display=swap"
 			}
 		],
+		"menu": {
+			"themename": "diagonal"
+		},
 		"ui": {
 			"primaryColor": "#060c12",
 			"primaryAltcolor": "#0c1824",
@@ -365,7 +371,11 @@
 			"fontPrefix": "Orbitron"
 		},
 		"nerf": {
-			"textMatchesTerminal": true
+			"textMatchesTerminal": true,
+			"hideExtraControls": true
+		},
+		"lociterm": {
+			"linksOpenImmediately": true
 		},
 		"crtoptions": {
 			"enabled": false

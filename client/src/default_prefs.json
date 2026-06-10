@@ -33,7 +33,9 @@
 		"themename": "cardinal",
 		"fade": 0.5,
 		"bgridAnchor": "tr",
-		"menusideAnchor": "br"
+		"menusideAnchor": "br",
+		"menuboxBackground": "var(--ui-primary-color)",
+		"menuboxForeground": "var(--ui-text-color)"
 	},
 	"sfx": {
 		"terminalBell": true,

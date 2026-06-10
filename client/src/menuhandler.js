@@ -131,7 +131,9 @@ class MenuHandler {
 					let kid = this.firstFocusable(focusme);
 					if(kid) kid.focus();
 				} else {
-					e.firstElementChild.focus();
+					if(e.firstElementChild != null) {
+						e.firstElementChild.focus();
+					}
 				}
 			}
 		},100);
