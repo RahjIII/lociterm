@@ -85,3 +85,28 @@ export function strip(target, source) {
 	}
 	return output;
 }
+
+export function forEachDeep (obj, fn, path=[]) {
+	
+	if(obj === undefined) return;
+	if(obj === null) return;
+	if(typeof obj !== 'object') return;
+
+	Object.keys(obj).forEach( (key)=> {
+		const thislevel = [...path, key];
+		const val = obj[key];
+
+		// The callback function prototype is:
+		// fn(key,val,pathofkey);
+		// Note that it will be called at each level, not just for leaves.  The
+		// function should filter out typeof object if you only want to act on
+		// the leaf values.
+		fn(key,val,thislevel.join('.'));
+
+		if(val !== null && typeof val === 'object') {
+			// iterate into the next object
+			forEachDeep(val,fn,thislevel)
+		}
+	});
+}
+

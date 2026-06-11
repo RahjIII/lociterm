@@ -611,3 +611,7 @@ div.gameabout {
 #sys_connect_direct_content {
 	max-width: 40em;
 }
+
+.askprefs ul {
+	list-style: square;
+}

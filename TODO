@@ -1,10 +1,11 @@
 ------- TODO --------------
-* user preference for allowing themes to override prefs - maybe an 'no/ask/yes' kind of thing per game?
 
 * add a gmcp per-protocol enable/disable
 
 * [requested] Some way for a game operator to indicate preferred preferences in
   their URL link.  (also from f2, look at portal pull)
+
+* expose menuboxForeground/Background in the menubox definition?
 
 
 * add sha256 endpoint hash to db
@@ -91,6 +92,9 @@
 * Server drop perms after launch?
 
 ------------- DONE! -----------------
++ user preference for allowing themes to override prefs - maybe an 'no/ask/yes' kind of thing per game?
+	its not per game, but it is per session for similar asks. See also protected_prefs.json
+
 + consolidate the nerfbar prefs
 
 + better filter for removing pref overrides  default_filter.json

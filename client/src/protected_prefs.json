@@ -1,33 +1,33 @@
 {
 	"*** NOTE ***": "These are the preferences that a theme load won't automatically change.",
 	"ui": {
-		"fingerSize": "ask",
-		"fontSize": "ask"
+		"fingerSize": "The size of touch elements",
+		"fontSize": "The size of the UI font"
 	},
 	"menu": {
-		"themename": "ask",
-		"fade": "ask",
-		"bgridAnchor": "ask",
-		"menusideAnchor": "ask"
+		"themename": "The menu style",
+		"fade": "The menubox fadeout",
+		"bgridAnchor": "The location of the button grid",
+		"menusideAnchor": "The location of popup menus"
 	},
 	"sfx": {
-		"mcmpPlayAudio": "ask",
-		"mcmpShowCaptions": "ask"
+		"mcmpPlayAudio": "Whether audio should play",
+		"mcmpShowCaptions": "Whether audio captions should display"
 	},
 	"nerf": {
-		"enabled": "ask",
-		"chaining": "ask",
-		"localecho": "ask",
-		"keepCommandSelected": "ask",
-		"hideExtraControls": "ask"
+		"enabled": "Whether the local line editor is used",
+		"chaining": "If commands should chain in the editor",
+		"localecho": "How input lines should be echoed",
+		"keepCommandSelected": "If input lines are kept selected",
+		"hideExtraControls": "If line editor controls are shown"
 	},
 	"lociterm": {
-		"linksOpenImmediately": "ask"
+		"linksOpenImmediately": "How hyperlinks are followed"
 	},
 	"xtermoptions": {
-		"screenReaderMode": "ask",
-		"scrollback": "ask",
-		"scrollOnUserInput": "ask",
-		"lineHeight": "ask"
+		"screenReaderMode": "If ARIA hinting is enabled",
+		"scrollback": "The scrollback buffer size",
+		"scrollOnUserInput": "Whether the terminal should scroll on input",
+		"lineHeight": "The spacing between terminal lines"
 	}
 }

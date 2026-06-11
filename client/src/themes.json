@@ -356,7 +356,8 @@
 			}
 		],
 		"menu": {
-			"themename": "diagonal"
+			"themename": "diagonal",
+			"bgridAnchor": "tl"
 		},
 		"ui": {
 			"primaryColor": "#060c12",
@@ -368,11 +369,17 @@
 			"borderRadius": "0px",
 			"borderWidth": "1px",
 			"boxShadow": "0 0 9px #00e87a",
-			"fontPrefix": "Orbitron"
+			"fontPrefix": "Orbitron",
+			"fingerSize": "5mm"
 		},
 		"nerf": {
+			"enabled": true,
+			"chaining": true,
 			"textMatchesTerminal": true,
 			"hideExtraControls": true
+		},
+		"sfx": {
+			"mcmpPlayAudio": true
 		},
 		"lociterm": {
 			"linksOpenImmediately": true

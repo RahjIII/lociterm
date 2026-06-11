@@ -46,11 +46,18 @@ class LociPreferences {
 		this.defaultPrefs = LociPrefs;
 		this.protectedPrefs = ProtectedPrefs;
 		this.merged = {};
+		this.askabout = {};
+		this.askdenied = false;
 		this.googleImports = new Array;
+		this.menuhandler = this.lociterm.menuhandler;
+		this.protect = false;
 		
+		this.menuhandler.mydiv.appendChild(this.create_askprefs());
+
 		this.reset("init");
 		this.load(this.storageKey);
-		this.autosave = true;  // After init, changes always save.
+		this.autosave = true; // After init and load, changes always save.
+		this.protect = true;  // After init and load, protect the prefs.
 
 	}
 
@@ -97,6 +104,8 @@ class LociPreferences {
 		if(how == "init") {
 			// Reset to factory defaults.
 			this.apply(this.defaultPrefs);
+			// Load the first theme
+			this.apply(lociThemes[0]);
 		} else {  // "soft"
 			// filter out certain user-facing prefs.
 			let blob = ObjDeep.strip(this.defaultPrefs,this.protectedPrefs);
@@ -248,9 +257,10 @@ class LociPreferences {
 				}
 				let betterask = this.getProtectedDelta(blob);
 				if(Object.keys(betterask).length !=0) {
-					// setTimeout( ()=>{console.log('betterask'); this.apply(betterask)}, 5000);
+					// defer applying the protected ones until user allows it.
+					this.askProtectedPrefs(betterask);
 				}
-				// remove the protected prefs.
+				// remove the protected prefs, and apply the remainder.
 				blob = ObjDeep.strip(blob,this.protectedPrefs);
 				this.apply(blob);
 			}
@@ -485,6 +495,11 @@ class LociPreferences {
 					document.documentElement.style.setProperty('--nerfbar-extras-display', 'flex' );
 					document.documentElement.style.setProperty('--nerfbar-extras-padding', '0.25em' );
 				}
+				if( this.lociterm.nerfbar?.nerfstate === "active" ) {
+					// flash the nerfbar so that it resizes the ui.
+					this.lociterm.nerfbar.close();
+					this.lociterm.nerfbar.open();
+				}
 			}
 
 		}
@@ -576,11 +591,98 @@ class LociPreferences {
 	}
 
 	getProtectedDelta(source={}) {
-		let blob = ObjDeep.intersect(this.protectedPrefs,source);
+		let delta = this.delta(source,this.merged);
+		let blob = ObjDeep.intersect(this.protectedPrefs,delta);
 		blob = this.delta(blob,this.protectedPrefs);
 		return(blob);
 	}
 
+	askProtectedPrefs(delta={}) {
+		if(this.protect == false) {
+			this.askabout = {};
+			return;
+		}
+		if(this.askdenied == true) {
+			if(JSON.stringify(delta) == JSON.stringify(this.askabout)) {
+				// the last ask was denied, and the request is exactly the
+				// same, so don't bother asking again.
+				return;
+			}
+		}
+		this.askabout = delta;
+		this.askdenied = false;
+		setTimeout(()=>{this.menuhandler.open(`${this.menuname}`)},100);
+	}
+
+	create_askprefs(menuname="sys_askprefs") {
+		
+		this.menuname = menuname;
+
+		let handle = this.lociterm.menuhandler.create_generic_live_window(
+			menuname,
+			"Preference Update",
+			()=>this.create_askprefs(menuname), // required fn pointer back to this function.
+		);
+
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+
+		let win = handle.content;
+		win.classList.add("askprefs");
+
+		// clear out whatever was there.
+		while(win.children[0] != undefined) {
+			win.children[0].remove();
+		}
+		let l = document.createElement('p');
+		l.innerText = "A theme has asked to change your preferences:";
+		win.appendChild(l);
+		let ul = document.createElement('ul');
+		win.appendChild(ul);
+
+
+		let verbose = ObjDeep.intersect(this.askabout,this.protectedPrefs);
+
+		const addItem = (k,v,p)=> {
+			if(typeof v === 'object') return;
+			l = document.createElement('li');
+			l.innerText = v;
+			ul.appendChild(l);
+		};
+
+		ObjDeep.forEachDeep(verbose,addItem);
+
+		l = this.menuhandler.create_generic_button(
+			`${this.menuname}_allow`,
+			'Allow', 
+			'submit',
+			((e)=>{ 
+				this.apply(this.askabout);
+				this.askabout = {};
+				this.askdenied = false;
+				this.menuhandler.done();
+			})
+		);
+		win.appendChild(l);
+
+		l = this.menuhandler.create_generic_button(
+			`${this.menuname}_Deny`,
+			'Deny', 
+			'submit',
+			((e)=>{ 
+				// really, a "deny" should save the answer and never bother the
+				// user about this again in this session. (It might get
+				// annoying on game reconnects if a GMCP protocol keeps trying
+				// to apply the theme).  Maybe call that out in the TODO file.
+				this.askdenied = true;
+				this.menuhandler.done();
+			})
+		);
+		win.appendChild(l);
+
+	}
+	
 	
 }
 
