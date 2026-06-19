@@ -58,7 +58,7 @@ class LociPreferences {
 		this.load(this.storageKey);
 		this.autosave = true; // After init and load, changes always save.
 		this.protect = true;  // After init and load, protect the prefs.
-
+		
 	}
 
 	get(path) {
@@ -102,6 +102,7 @@ class LociPreferences {
 	reset(how="soft") {
 
 		if(how == "init") {
+			let strip = ObjDeep.strip;
 			// Reset to factory defaults.
 			this.apply(this.defaultPrefs);
 			// Load the first theme
@@ -255,14 +256,19 @@ class LociPreferences {
 				if(blob.ui && blob.ui.themename) {
 					delete blob.ui.themename;
 				}
-				let betterask = this.getProtectedDelta(blob);
-				if(Object.keys(betterask).length !=0) {
-					// defer applying the protected ones until user allows it.
-					this.askProtectedPrefs(betterask);
+
+				// Sort the blob into allowed and gated preferences.
+				const prefset = this.getProtectedPrefs(
+					ObjDeep.delta(blob,this.merged),
+					this.protectedPrefs
+				);
+				// apply the permitted prefs immediately.
+				this.apply(prefset.allow);
+
+				// ask the user about the others.
+				if(Object.keys(prefset.ask).length !=0) {
+					this.askProtectedPrefs(prefset.ask);
 				}
-				// remove the protected prefs, and apply the remainder.
-				blob = ObjDeep.strip(blob,this.protectedPrefs);
-				this.apply(blob);
 			}
 
 			if(delta.ui.fingerSize != undefined) {
@@ -387,6 +393,19 @@ class LociPreferences {
 					document.documentElement.style.setProperty('--menuside-open-right', 0);
 					document.documentElement.style.setProperty('--menuside-close-left', 'unset');
 					document.documentElement.style.setProperty('--menuside-close-right', "-100%");
+				}
+			}
+
+			if(delta.menu.inline != undefined) {
+				if( (typeof delta.menu.inline == "object") &&
+					(Object.keys(delta.menu.inline).length > 0 )
+				) {
+					this.lociterm.mydiv.insertBefore(
+						this.lociterm.menuhandler.create_custom_menus(delta.menu.inline),
+						this.lociterm.mydiv.firstChild
+					);
+				} else {
+					this.lociterm.menuhandler.applyMenuNo(0);
 				}
 			}
 
@@ -519,7 +538,7 @@ class LociPreferences {
 		if(key===undefined) {
 			key = this.storageKey;
 		}
-		let value = JSON.stringify(this.delta(this.merged,this.defaultPrefs));
+		let value = JSON.stringify(ObjDeep.delta(this.merged,this.defaultPrefs));
 		localStorage.setItem(key,value);
 	}
 
@@ -551,7 +570,7 @@ class LociPreferences {
 
 	// returns a copy of a, with key values matching those in b removed.
 	// Double damn you, javascript.
-	delta(a,b) {
+	delta_old(a,b) {
 		const isObject = (i) => {
 			return(i && typeof i==='object' && !Array.isArray(i));
 		}
@@ -560,7 +579,7 @@ class LociPreferences {
 			Object.keys(a).forEach( k=>{
 				if((k in b)) {
 					if(isObject(b[k])) {
-						let o = this.delta(a[k],b[k]);
+						let o = this.delta_old(a[k],b[k]);
 						if (Object.keys(o).length !== 0 ) {
 							ret[k] = o;
 						}
@@ -588,13 +607,6 @@ class LociPreferences {
 			this.applyXtermoptions(flash);
 			this.applyXtermoptions(delta);
 		});
-	}
-
-	getProtectedDelta(source={}) {
-		let delta = this.delta(source,this.merged);
-		let blob = ObjDeep.intersect(this.protectedPrefs,delta);
-		blob = this.delta(blob,this.protectedPrefs);
-		return(blob);
 	}
 
 	askProtectedPrefs(delta={}) {
@@ -641,8 +653,7 @@ class LociPreferences {
 		let ul = document.createElement('ul');
 		win.appendChild(ul);
 
-
-		let verbose = ObjDeep.intersect(this.askabout,this.protectedPrefs);
+		let verbose = ObjDeep.intersect(this.protectedPrefs,this.askabout);
 
 		const addItem = (k,v,p)=> {
 			if(typeof v === 'object') return;
@@ -682,8 +693,28 @@ class LociPreferences {
 		win.appendChild(l);
 
 	}
-	
-	
+
+	// takes prefs and a set of protected elements, sorts prefs into ones that
+	// are allowed, and ones that require asking first by the protection gates.
+	getProtectedPrefs(prefs,gates) {
+		
+		const ret = { allow: {}, ask: {} };
+		const gatemap = ObjDeep.newMapFromLeaves(gates);
+
+		ret.allow = structuredClone(prefs);
+
+		gatemap.forEach((value,key,map)=> {
+			const orig = ObjDeep.findobj(key,prefs);
+			if(orig !== undefined && orig !== null) {
+				ObjDeep.setobj(key,ret.ask,orig);
+			}
+			ObjDeep.delobj(key,ret.allow);
+		});
+
+		return(ret);
+
+	}
+
 }
 
 export { LociPreferences }

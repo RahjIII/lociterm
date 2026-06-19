@@ -11,6 +11,11 @@
   src: url(./fonts/DejaVuSansMono.ttf) format("truetype");
 }
 
+@font-face {
+  font-family: Topaz;
+  src: url(./fonts/topaz_unicode_ks13_regular.ttf) format("truetype");
+}
+
 /*
 @font-face {
   font-family: Glass;

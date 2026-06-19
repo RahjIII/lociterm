@@ -1058,6 +1058,7 @@ class MenuHandler {
 			menuitem,
 			((e)=>{ 
 				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
+				this.lociterm.pref.set("menu.inline","");
 			})
 		);
 		box.appendChild(l);
@@ -1629,7 +1630,7 @@ class MenuHandler {
 
 		l = document.createElement('p');
 		cdiv.appendChild(l);
-		l.innerText = "Some icons courtesy of Open Iconic (https://useiconic.com/open/); GlassTTY VT220 TrueType font by Viacheslav Slavinsky (http://sensi.org/~svo/glasstty); Noto Emoji font by Google; OpenDyslexic Font from (https://opendyslexic.org/)."
+		l.innerText = "Some icons courtesy of Open Iconic (https://useiconic.com/open/); GlassTTY VT220 TrueType font by Viacheslav Slavinsky (http://sensi.org/~svo/glasstty); Noto Emoji font by Google; OpenDyslexic Font from (https://opendyslexic.org/); Topaz-Unicode font from (https://gitlab.com/Screwtapello/topaz-unicode)."
 		
 		l = document.createElement('p');
 		cdiv.appendChild(l);
@@ -1637,7 +1638,7 @@ class MenuHandler {
 
 		l = document.createElement('p');
 		cdiv.appendChild(l);
-		l.innerText = "Thank you to the Multi User Dungeon #coding discord group for your help and encouragement, Nicky N. for help with the CRT Filters, Tamarindo of StickMUD for help with MCMP, Sammer from Petria Mud, and to every member of the Last Outpost Honor Guard! "
+		l.innerText = "Thank you to the Multi User Dungeon #coding discord group for your help and encouragement, Nicky N. for help with the CRT Filters, Tamarindo of StickMUD for help with MCMP, Sammer from Petria Mud, tmtocloud from Fed2, and to every member of the Last Outpost Honor Guard! "
 
 		divstack.pop(); //imgcontainer
 		cdiv = divstack[divstack.length-1];

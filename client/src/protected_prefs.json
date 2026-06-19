@@ -8,7 +8,8 @@
 		"themename": "The menu style",
 		"fade": "The menubox fadeout",
 		"bgridAnchor": "The location of the button grid",
-		"menusideAnchor": "The location of popup menus"
+		"menusideAnchor": "The location of popup menus",
+		"inline": "To a menu set it provides"
 	},
 	"sfx": {
 		"mcmpPlayAudio": "Whether audio should play",

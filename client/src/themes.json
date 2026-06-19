@@ -133,12 +133,22 @@
 		"name": "ANSI-VGA",
 		"fonts": [
 			{
-				"googleImport": "https://fonts.bunny.net/css?family=workbench:400"
+				"fontFamily": "Topaz",
+				"srcUrl": "./fonts/topaz_unicode_ks13_regular.ttf",
+				"format": "truetype"
 			}
 		],
 		"ui": {
 			"background": "#000000",
-			"fontPrefix": "Workbench"
+			"fontPrefix": "Topaz",
+			"primaryColor": "#0000ab",
+			"primaryAltcolor": "#000000",
+			"secondaryColor": "#e5e5e5",
+			"accentColor": "#49a3b0",
+			"accentAltcolor": "#AAAA00",
+			"borderRadius": "0px",
+			"borderStyle": "solid",
+			"borderWidth": "1mm"
 		},
 		"nerf": {
 			"textMatchesTerminal": true
@@ -151,7 +161,7 @@
 			"barrel":{"scale":"9.5"}
 		},
 		"xtermoptions": {
-			"fontPrefix": "Workbench",
+			"fontPrefix": "Topaz",
 			"drawBoldTextInBrightColors": 1,
 			"minimumContrastRatio": 1,
 			"bellStyle": "sound",
@@ -356,8 +366,22 @@
 			}
 		],
 		"menu": {
-			"themename": "diagonal",
-			"bgridAnchor": "tl"
+			"inline": {
+				"label": "Futuretest",
+				"name": "Futuretest",
+				"menubox": {
+					"width": 2,
+					"height": 1,
+					"buttons": [
+						{
+							"name": "Hotkey",
+							"menubar": "sys_hotkey",
+							"text": "✨",
+							"color": "Yellow"
+						}
+					]
+				}
+			}
 		},
 		"ui": {
 			"primaryColor": "#060c12",
@@ -369,8 +393,7 @@
 			"borderRadius": "0px",
 			"borderWidth": "1px",
 			"boxShadow": "0 0 9px #00e87a",
-			"fontPrefix": "Orbitron",
-			"fingerSize": "5mm"
+			"fontPrefix": "Orbitron"
 		},
 		"nerf": {
 			"enabled": true,
@@ -390,6 +413,48 @@
 		"xtermoptions": {
 			"fontPrefix": "Bitcount Grid Single",
 			"fontSize": 16
+		}
+	},
+	{
+		"name": "Workbench",
+		"fonts": [
+			{
+				"fontFamily": "Topaz",
+				"srcUrl": "./fonts/topaz_unicode_ks13_regular.ttf",
+				"format": "truetype"
+			}
+		],
+		"ui": {
+			"background": "#000000",
+			"primaryColor": "#0056af",
+			"primaryAltcolor": "#000000",
+			"secondaryColor": "#FFFFFF",
+			"textColor": "var(--ui-secondary-color)",
+			"accentColor": "#ff8800",
+			"linkColor": "#ff8800",
+			"borderColor": "#FFFFFF",
+			"borderRadius": "0px",
+			"borderStyle": "double solid solid solid",
+			"borderWidth": "8px 2px 2px 2px",
+			"fontPrefix": "Topaz"
+		},
+		"nerf": {
+			"textMatchesTerminal": true
+		},
+		"menu": {
+			"menuboxBackground": "var(--ui-primary-color)",
+			"menuboxForeground": "var(--ui-text-color)"
+		},
+		"xtermoptions": {
+			"fontPrefix": "Topaz",
+			"minimumContrastRatio": 1.4,
+			"cursorStyle": "block",
+			"cursorInactiveStyle": "outline",
+			"allowTransparency": true,
+			"theme": {
+				"foreground": "#ffffff",
+				"background": "#0056af"
+			}
 		}
 	}
 ]
