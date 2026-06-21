@@ -1058,7 +1058,6 @@ class MenuHandler {
 			menuitem,
 			((e)=>{ 
 				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
-				this.lociterm.pref.set("menu.inline","");
 			})
 		);
 		box.appendChild(l);
@@ -1475,6 +1474,18 @@ class MenuHandler {
 		// the input is is children[0] of the generic checkbox.
 		win.appendChild(l);
 
+		// copyMessagesInline
+		l = this.create_generic_checkbox(
+			`${menuname}_copyMessagesInline`,
+			"Inline status messages",
+			this.lociterm.pref.get("lociterm.copyMessagesInline"),
+			((e)=>{
+				this.lociterm.pref.set("lociterm.copyMessagesInline",e.srcElement.checked);
+			})
+		);
+		// the input is is children[0] of the generic checkbox.
+		win.appendChild(l);
+
 		// fontWeightBold - It doesn't really make much visual difference, so I turned it off.
 		//l = this.create_generic_checkbox(
 		//	`${menuname}_fontWeightBold`,
@@ -1840,6 +1851,8 @@ class MenuHandler {
 		elem = document.getElementById("connect_status");
 		elem.innerText = msg;
 		this.open("sys_connect","sys_connect_reconnect");
+	
+		this.writeTerminalMsg(msg);
 	}
 
 	create_oob_message() {
@@ -1890,6 +1903,7 @@ class MenuHandler {
 		elem = document.getElementById("oob_status");
 		elem.innerText = msg;
 		this.open("sys_oob_message");
+		this.writeTerminalMsg(msg);
 	}
 
 	event_print(e) {
@@ -2134,6 +2148,19 @@ class MenuHandler {
 		return(this.firstFocusable(e.nextSibling));
 	}
 
+	// Copy a message to the terminal, if user wants.
+	writeTerminalMsg(msg) {
+		// show message inline, along with time of day.
+		const now = new Date();
+		console.log(`〖${now.toLocaleTimeString()} - ${msg}〗`);
+
+		if (this.lociterm.pref.get("lociterm.copyMessagesInline") != true) return;
+
+		if(this.lociterm.terminal.buffer.active.cursorX != 0) {
+			this.lociterm.terminal.write(`\r\n`);
+		}
+		this.lociterm.terminal.write(`〖${now.toLocaleTimeString()} - ${msg}〗\r\n`);
+	}
 
 }
 

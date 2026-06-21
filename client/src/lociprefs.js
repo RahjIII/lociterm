@@ -114,7 +114,9 @@ class LociPreferences {
 		}
 	}
 
-	// Do what you've got to do to apply the pref delta.
+	// Do what you've got to do to apply the pref delta.  If its in the delta,
+	// its going into the system.  To ask the user about protected elements,
+	// use applyWithPermission(). 
 	apply(delta) {
 
 		let reflow = false;  // set to true if applyXtermoptions needs to be forced.
@@ -236,6 +238,8 @@ class LociPreferences {
 		// Apply UI elements.
 		if(delta.ui) {
 
+			// if anything in the ui has changed, best update the
+			// TextMatchesTerminal settings.
 			updateTextMatchesTerminal = true;	
 
 			// ui.themename is the trigger for loading up one of the saved
@@ -257,18 +261,9 @@ class LociPreferences {
 					delete blob.ui.themename;
 				}
 
-				// Sort the blob into allowed and gated preferences.
-				const prefset = this.getProtectedPrefs(
-					ObjDeep.delta(blob,this.merged),
-					this.protectedPrefs
-				);
-				// apply the permitted prefs immediately.
-				this.apply(prefset.allow);
+				// Apply it, with permission.
+				this.applyWithPermission(blob);
 
-				// ask the user about the others.
-				if(Object.keys(prefset.ask).length !=0) {
-					this.askProtectedPrefs(prefset.ask);
-				}
 			}
 
 			if(delta.ui.fingerSize != undefined) {
@@ -322,7 +317,6 @@ class LociPreferences {
 			}
 
 		}
-
 
 		// Apply the sfx preferences.
 		if(delta.sfx) {
@@ -534,6 +528,24 @@ class LociPreferences {
 		}
 	}
 
+	// Apply the pref delta, asking for permission if required.
+	applyWithPermission(delta) {
+
+		// Sort the blob into allowed and gated preferences.
+		const prefset = this.getProtectedPrefs(
+			ObjDeep.delta(delta,this.merged),
+			this.protectedPrefs
+		);
+		// apply the permitted prefs immediately.
+		this.apply(prefset.allow);
+
+		// ask the user about the others.
+		if(Object.keys(prefset.ask).length !=0) {
+			this.askProtectedPrefs(prefset.ask);
+		}
+
+	}
+
 	save(key=undefined) {
 		if(key===undefined) {
 			key = this.storageKey;
@@ -715,6 +727,77 @@ class LociPreferences {
 
 	}
 
+	// Parses an external package urltext, then fetches and applies it.
+	async fetchExternalPkg(urltext) {
+
+		if(urltext == undefined) {
+			return(Promise.resolve());
+		}
+
+		let u = undefined;
+
+		// force a little sanity onto the the thing.
+		try { u = new URL(urltext); } catch (err) {
+			let msg = `📦 '${opt.pkg}': ${err.message}`;
+			this.menuhandler.update_oob_message(msg);
+			return(Promise.resolve(msg));
+		}
+
+		this.menuhandler.update_oob_message(`📦 Fetching package '${u.href}'`);
+		await fetch(u.href, {mode: 'cors'})
+		.then( response=>{ 
+				if(response.ok) {
+					return(response.text());
+				} else {
+					this.menuhandler.update_oob_message(`📦 HTTP error: ${response.status} ${response.statusText}`);
+					return(undefined);
+				}
+			},
+			failure=>{
+				this.menuhandler.update_oob_message(`📦 Package ${failure.message}.  This may be due to an unsupported URL, or a CORS configuration issue on the remote server.`);
+			}
+		)
+		.then( pkgdata=>{
+				if(pkgdata == undefined) {
+					return(Promise.reject(""));
+				}
+				let blob;
+				try {
+					blob = JSON.parse(pkgdata);
+				} catch {
+					let msg = `📦 Couldn't parse the package.`;
+					this.menuhandler.update_oob_message(msg);
+					return(Promise.resolve(msg));
+				}
+
+				// Try an integrate it into the theme systems.
+				let themeno = this.lociterm.lociThemes.findIndex(
+					(x)=>{x.name == blob.name | blob.ui?.themename }
+				);
+				if(themeno == -1) {
+					this.lociterm.lociThemes.push(blob);
+				}
+
+				// Try an integrate it into the menu systems.
+				if(blob.menu?.inline != undefined) {
+					let menuno = this.lociterm.menuhandler.menuThemes.findIndex(
+						(x)=>{x.name == blob.menu?.inline?.name | blob.name | blob.ui?.themename }
+					);
+					if(menuno == -1) {
+						this.lociterm.menuhandler.menuThemes.push(blob.menu.inline)
+					}
+				}
+
+				// make it so.  Do a soft reset to the default_prefs and apply
+				// the blob against the running prefs.
+				this.reset();
+				this.applyWithPermission(blob);
+
+				this.menuhandler.update_oob_message(`📦 Package Loaded.`);
+				return(Promise.resolve(undefined));
+			}
+		);
+	}
 }
 
 export { LociPreferences }

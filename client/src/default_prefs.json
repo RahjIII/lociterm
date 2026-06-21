@@ -53,7 +53,8 @@
 	"lociterm": {
 		"bsSendsDel": true,
 		"encoding": "utf-8",
-		"linksOpenImmediately": false
+		"linksOpenImmediately": false,
+		"copyMessagesInline": false
 	},
 	"crtoptions": {
 		"enabled": false,

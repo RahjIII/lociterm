@@ -154,7 +154,7 @@ class GMCP {
 		}
 		this.charLoginRequested = false;
 		this.lociterm.menuhandler.update_oob_message(
-			`${message}`
+			`💻 ${message}`
 		);
 	}
 

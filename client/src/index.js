@@ -72,6 +72,9 @@ if((document.location.search || '') != '') {
 //	navigator.virtualKeyboard.overlaysContent = true;
 //}
 
-// Let the games begin.
-// open it up and go.
-terminal.connect(websocket_url);
+// Let the games begin.  If there's an external package supplied by the URL,
+// load it, then go on connecting.  If there's a catch loading it, delay the
+// connect a bit so that user has time to see the error.
+terminal.pref.fetchExternalPkg(terminal.externalPkg)
+.then(x=>terminal.connect(websocket_url))
+.catch(setTimeout((x)=>terminal.connect(websocket_url),5000));

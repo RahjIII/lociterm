@@ -1,0 +1,72 @@
+How to add a preference to lociterm.
+
+Defaults for prefs generally are defined in the file
+`client/src/default_prefs.json`.  Except in very special circumstances, a new
+preference should be defined there, somewhere.  Some preferences are thematic (ex.
+colors, fonts) and are not individually controlled by the user.  Other
+preferences are behavioral or operational (ex. how the local line editor
+behaves, character set encoding, link click behavior) and may be set
+individually by the user.
+
+Generally, if a preference is behavioral, meaning that it changes how the
+terminal acts in a way that may not be immediately obvious to the user, or if
+it can be directly controlled by the player through the preferences menus, it
+should be included in the file `client/src/protected_prefs.json` too, along
+with a description of what the pref controls.  These prefs are 'protected',
+meaning that lociterm will ask the user before allowing them to be changed.
+This is important, because external themes have access to changing some of
+these parameters, and if they callously try to change things like 'fingerSize'
+or 'screenReaderMode', 'mcmpShowCaptions, or maliciously change the
+'linksOpenImmediately', it could make the application uncontrollable for the
+user.
+
+
+Pref groups are broken up into general categories:
+
+"fonts": An array of font definitions for a theme.
+
+"ui": Theme colors for the Lociterm application, some sizes.  Note that the
+default prefs can use CSS `var()` definitions, but for compatibility, a pref
+used in any other context MUST NOT USE CSS variables.  The css variable
+definitions are subject to change between versions.  The preferences, however,
+are stored in the browser app or provided by a game server via GMCP, and must
+have long term compatibility!
+
+"menu": The menubox and side menu behaviors.
+
+"sfx": Sound effect controls.
+
+"nerf": The "Local Line Mode Editor" controls.  Internally, this control is
+known as "The Nerfbar" because it provides some soft cushy padding for MUD
+games that can't be bothered to support a decent CLI in the standard Telnet
+character at a time mode.
+
+"lociterm": Terminal settings that are handled by the lociterm app, and not
+directly by the xterm.js terminal itself.
+
+"crtoptions": Controls for the CRT emulator filters.
+
+"xtermoptions": Controls that apply to the xterm.js terminal.  Only options
+that are defined by xterm.js may go in this section!  Do not add prefs other
+than xterm.js ones to the xtermoptions section.
+
+How to add:
+
+1. Add pref to default_prefs.json
+
+2. Add pref to protected_prefs.json if needed.
+
+3. If the pref is intended to be set by user in the UI, update the
+`menuhandler.js` code to provide an editor for the pref.  Look at
+'linksOpenImmediately' for a simple example.
+
+4. If the pref needs to be mapped to internal settings, or modifiy other
+program behaviors when it changes, update the `apply()` method in
+`lociprefs.js` to handle the action.  See `primaryColor` or `mcmpPlayAudio` for
+some different examples.
+
+5. Access the pref in code with the methods `lociterm.pref.get()` and
+`lociterm.pref.set()`, using an appropriate `this` path to get to the lociterm
+object.
+
+

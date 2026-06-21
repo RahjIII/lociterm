@@ -23,7 +23,8 @@
 		"hideExtraControls": "If line editor controls are shown"
 	},
 	"lociterm": {
-		"linksOpenImmediately": "How hyperlinks are followed"
+		"linksOpenImmediately": "How hyperlinks are followed",
+		"copyMessagesInline": "If status messages show inline"
 	},
 	"xtermoptions": {
 		"screenReaderMode": "If ARIA hinting is enabled",

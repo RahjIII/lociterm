@@ -148,6 +148,7 @@ class LociTerm {
 		this.encodings = ["utf-8", "cp437", "big5", "gbk", "ascii"];
 		this.encoding = "utf-8";
 		this.cpdecoder = new CpDecoder();
+		this.externalPkg = undefined;
 
 		console.log(`Unicode version is ${this.terminal.unicode.activeVersion}`);
 		this.terminal.loadAddon(this.fitAddon);
@@ -246,9 +247,7 @@ class LociTerm {
 		this.doWindowResize();
 		this.resetTerm();
 		this.focus();
-
-
-
+		
 		// if this is the first time ever that they've come in, show the welcome/disclaimer 
 		if(localStorage.getItem("disclaimer") == null) {
 			setTimeout(()=>this.menuhandler.open("sys_disclaimer"),2000);
@@ -289,7 +288,7 @@ class LociTerm {
 
 	// Connect to a game using an endpoint URL.  This may ask the lociterm
 	// server to proxy connect to the game, or this client may choose to
-	// connect to the websocket enpoint directly (but that isn't supported
+	// connect to the websocket endpoint directly (but that isn't supported
 	// yet).  The endpoint may be undefined, in which case the client may
 	// provide a stored reconnect key to the server, or it may make an empty
 	// connect request.
@@ -332,7 +331,7 @@ class LociTerm {
 			console.log(`              endpoint is ${endpoint}`);
 
 			if(endpoint == undefined || this.reconnect_key.endpoint == endpoint) {
-				console.log(`they match`);
+				// console.log(`they match`);
 				request = { ...this.reconnect_key };
 				delete request.icon;
 			} else {
@@ -345,9 +344,9 @@ class LociTerm {
 		// ...and make it so.
 		console.log(`Requesting proxied connection to ${JSON.stringify(request)}`);
 		if(request.endpoint) {
-			this.menuhandler.update_oob_message(`🔀Requesting ${request.endpoint} ...`);
+			this.menuhandler.update_oob_message(`🔀 Requesting ${request.endpoint} ...`);
 		} else {
-			this.menuhandler.update_oob_message(`🔀Requesting a game ...`);
+			this.menuhandler.update_oob_message(`🔀 Requesting a game ...`);
 		}
 		this.sendMsg(Command.CONNECT,JSON.stringify(request));
 	}
@@ -419,17 +418,17 @@ class LociTerm {
 			case 3:  // CLOSED
 				// this.connect();
 				/* no break! */
-				this.menuhandler.update_connect_message(`🌀 Reconnecting to Web...`);
+				this.menuhandler.update_connect_message(`🌀 Reconnecting to LociTerm...`);
 				this.reconnect_delay = 0;
 				this.reconnect();
 				break;
 			case 0: // CONNECTING
-				this.menuhandler.update_connect_message(`🌀 Connecting to Web...`);
+				this.menuhandler.update_connect_message(`🌀 Connecting to LociTerm...`);
 				setTimeout( ()=>{this.sendMsg();} , 100 );
 				break;
 			case 2: // CLOSING
 				// if for some reason
-				this.menuhandler.update_connect_message(`🌀 Closing Web...`);
+				this.menuhandler.update_connect_message(`🌀 Closing LociTerm...`);
 				/* no break! */
 			default:
 				console.error(`ReadState=${this.socket.readyState}.  Lost ${this.sendq.length} messages`);
@@ -544,7 +543,7 @@ class LociTerm {
 		this.url = url;
 		// this.terminal.write(`\r\nTrying ${url}... `);
 		console.log(`Connecting to locid server ${url} . `);
-		this.menuhandler.update_connect_message(`🌀 Connecting...`);
+		this.menuhandler.update_connect_message(`🌀 Connecting to LociTerm...`);
 		this.socket = undefined;
 		try {
 			this.socket = new WebSocket(this.url, ['loci-client'],
@@ -623,7 +622,7 @@ class LociTerm {
 
 	onSocketOpen(e) {
 		console.log("-- LociTerm WebSocket Open --");
-		this.menuhandler.update_connect_message(`🚀Connected!`);
+		this.menuhandler.update_connect_message(`🚀Connected to LociTerm!`);
 		this.autoreconnect = true;
 		this.reconnect_delay = 0;
 		this.sendMsg(Command.HELLO,this.serverhello);
@@ -732,9 +731,14 @@ class LociTerm {
 						delete this.reconnect_key.reconnect;
 						this.endpoint = undefined;
 						this.connectgame.wants_to_select = false;
+						this.menuhandler.update_oob_message(`🔀 Endpoint closed.`);
 					} else {
 						this.reconnect_key = robj;
 						this.endpoint = robj.endpoint;
+						this.menuhandler.update_oob_message(`🚀 Connected to ${this.endpoint}`);
+						// "reconnected" popup is just annoying, but its nice
+						// to have it in the message stream, if that's in use.
+						this.menuhandler.close("sys_oob_message");
 					}
 				}
 				if (robj.state) {
@@ -745,9 +749,10 @@ class LociTerm {
 						// let 'em know if we've changed size.
 						this.doWindowResize();
 
-						// at least in LO, ctrl-r requests a redraw. 
+						// at least in LO, ctrl-r requests a redraw, but its
+						// not generally true, so lets not do it.
 						// this.paste("\x12");
-						// this.terminal.write(`\r\n┅┅┅┅┅ Reconnected. ┅┅┅┅┅\r\n\r\n`);
+					
 
 					} else if(robj.state == "suggest") {
 						// The server requests that we open the suggestion
@@ -909,7 +914,7 @@ class LociTerm {
 		) {
 			this.reconnect();
 		} else {
-			this.menuhandler.update_connect_message(`🌀 Disconnected.`);
+			this.menuhandler.update_connect_message(`🌀 Disconnected from LociTerm.`);
 			// this.terminal.write(`\r\n┅┅┅┅┅ Disconnected ┅┅┅┅┅\r\n`);
 			this.autoreconnect = true;
 			this.reconnect_delay = 0;
@@ -918,7 +923,7 @@ class LociTerm {
 
 	onSocketError(e) {
 		//this.terminal.write(`\r\n┅┅┅┅┅ Can't reach the Loci server! ┅┅┅┅┅\r\n`);
-		this.menuhandler.update_connect_message("🌀 Connection Lost.");
+		this.menuhandler.update_connect_message("🌀 Lost Connection to LociTerm.");
 		if(this.reconnect_delay == 0 ) {
 			this.reconnect_delay = 1000;
 		}
@@ -1098,6 +1103,11 @@ class LociTerm {
 				console.log("Bad endpoint argument in URL.");
 				// nope, don't set the endpoint.
 			}
+		}
+
+		// load an external theme package.
+		if(opt.pkg) {
+			this.externalPkg = opt.pkg;
 		}
 	}
 
