@@ -35,7 +35,7 @@
 		"fade": 0.5,
 		"bgridAnchor": "tr",
 		"menusideAnchor": "br",
-		"menuboxBackground": "var(--ui-primary-color)",
+		"menuboxBackground": "#000000",
 		"menuboxForeground": "var(--ui-text-color)",
 		"inline": ""
 	},

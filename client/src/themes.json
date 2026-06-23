@@ -1,9 +1,18 @@
 [
 	{
-		"name": "LociTerm",
-		"menu": {
-			"menuboxBackground": "#000000",
-			"menuboxForeground": "#d8d6c6"
+		"name": "LociTerm"
+	},
+	{
+		"name": "LociTerm-Dark",
+			"ui": {
+				"themename": "Package Test",
+				"background": "#000000",
+				"primaryColor": "#1a2535",
+				"primaryAltcolor": "#243045",
+				"secondaryColor": "#c0d4e0",
+				"textColor": "#c0d4e0",
+				"accentColor": "#4e8fa8",
+				"linkColor": "#5ab0d8"
 		}
 	},
 	{
@@ -49,10 +58,6 @@
 	},
 	{
 		"name": "Dyslexic",
-		"menu": {
-			"menuboxBackground": "#000000",
-			"menuboxForeground": "#d8d6c6"
-		},
 		"fonts": [
 			{
 				"fontFamily": "LOFont",
@@ -107,6 +112,9 @@
 				"googleImport": "https://fonts.googleapis.com/css2?family=Bitcount+Grid+Single:wght@100..900&display=swap"
 			}
 		],
+		"menu": {
+			"menuboxBackground": "lightgrey"
+		},
 		"ui": {
 			"fontPrefix": "Bitcount Grid Single, LOFont",
 			"termScrollBar": true,
@@ -138,6 +146,10 @@
 				"format": "truetype"
 			}
 		],
+		"menu": {
+			"menuboxBackground": "#0000ab",
+			"menuboxForeground": "#49a3b0"
+		},
 		"ui": {
 			"background": "#000000",
 			"fontPrefix": "Topaz",
