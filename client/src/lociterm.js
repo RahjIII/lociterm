@@ -221,9 +221,10 @@ class LociTerm {
 
 		// create hotkey menu after menuhandler is installed
 		this.hotkey.createEditorDiv();
-		this.pref = new LociPreferences(this);
 		this.terminal.attachCustomKeyEventHandler( ev => this.customKeyEvent(ev));
 
+		this.pref = new LociPreferences(this);
+		this.pref.Init();
 		this.connectgame = new ConnectGame(this,this.menuhandler);
 
 		this.serializeRestore(mydiv.id);

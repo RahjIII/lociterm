@@ -1,0 +1,8 @@
+{
+	"menubox": {
+		"launcher": {
+			"name": "The name of the launcher announced by screen reader",
+			"menubar": "The menu that the launcher opens"
+		}
+	}
+}

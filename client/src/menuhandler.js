@@ -34,6 +34,8 @@ import DiagonalMenu from './menu/diagonal_menu.json';
 import CardinalMenu from './menu/cardinal_menu.json';
 import TelnetMenu from './menu/telnet_menu.json';
 
+import ProtectedMenu from './menu/protected_menu.json';
+
 import PackageData from '../package.json';
 
 export function hiya() {
@@ -285,9 +287,30 @@ class MenuHandler {
 		if(custom.menubox) {
 			menubox.width = Math.max(custom.menubox.width , menubox.width);
 			menubox.height = Math.max(custom.menubox.height , menubox.height);
+			// SystemMenu.launcher contains the launcher button definition. The
+			// launcher can be modified by a custom menu, subject to
+			// protection, so that a customization package can change the look
+			// and feel of the launcher.  The function of the launcher (calling
+			// sys_client) and the announced name of it generally shouldn't be
+			// changed to prevent the user from getting maliciously locked out
+			// of the config menu.
+
+			if(custom.menubox?.launcher !== undefined) {
+				let immutable = this.lociterm.pref.getProtectedPrefs(
+					menu,
+					ProtectedMenu
+				).ask;
+				let final = ObjDeep.merge(custom,immutable);
+				menu.menubox.buttons[0] = final.menubox.launcher;
+			} else {
+				menu.menubox.buttons[0] = structuredClone(menu.menubox.launcher);
+			}
+			// ...and merge in the rest of the button definitions.
 			menubox.buttons = menubox.buttons.concat(custom.menubox.buttons);
+
 		} else {
-			console.warn(`Custom menu contained no menubox definition. ${custom}`);
+			// console.warn(`Custom menu contained no menubox definition. ${custom}`);
+			menu.menubox.buttons[0] = structuredClone(menu.menubox.launcher);
 		}
 
 		let menubar = menu.menubar;
@@ -329,7 +352,7 @@ class MenuHandler {
 
 		let buttons = menubox.buttons;
 		// menubox public attributes are: 
-		// menubar, send, direct, color, background, text, img, name, svgid
+		// label, menubar, send, direct, color, background, text, img, svgid
 
 		for(let i=0; i<buttons.length; i++) {
 			let item = buttons[i];
@@ -337,6 +360,11 @@ class MenuHandler {
 			//let container = document.createElement('div');
 			let container = document.createElement('button');
 			container.classList.add('menubutton');
+			if(i==0) {
+				container.classList.add('menublauncher');
+			} else {
+				container.classList.add('menubcustom');
+			}
 			
 			// assign the correct onclick function to the container.  You only
 			// get to set one action, and the if/else sets the priority in case
@@ -388,9 +416,14 @@ class MenuHandler {
 				container.appendChild(fig);
 			}
 
+			// item.name is depreciated, use label.
 			if(item.name != undefined) {
 				container.setAttribute("aria-label",item.name);
 			}
+			if(item.label != undefined) {
+				container.setAttribute("aria-label",item.name);
+			}
+
 			container.setAttribute("role","menuitem");
 			container.setAttribute("tabindex",-1);
 

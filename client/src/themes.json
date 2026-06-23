@@ -169,7 +169,6 @@
 			"cursorStyle": "block",
 			"cursorInactiveStyle": "outline",
 			"theme": {
-				"normal": "AAAAAA",
 				"cursor": "#e4e4e4",
 				"cursorAccent": "#ffffff",
 
@@ -372,6 +371,9 @@
 				"menubox": {
 					"width": 2,
 					"height": 1,
+					"launcher": {
+						"text": "👽"
+					},
 					"buttons": [
 						{
 							"name": "Hotkey",

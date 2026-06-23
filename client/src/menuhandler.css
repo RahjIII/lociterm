@@ -63,7 +63,7 @@
 
 .menugrid {
     display: grid;
-    grid-gap: 0mm;
+    grid-gap: 0.0mm;
 }
 
 .menugrid *:hover{
@@ -144,6 +144,7 @@
 	display: flex;
 	justify-content: center;
 	align-items: center;
+	margin: 1.0mm;
 }
 
 button.menubutton {
@@ -274,12 +275,12 @@ button.menubutton {
 
 .menuicon {
 	display: inline-block;
-	margin: 2.0mm;
 	max-width: var(--finger-size);
 	max-height: var(--finger-size);
 	width: auto;
 	height: auto;
 	fill: white;
+	margin: 1.0mm;
 }
 
 .menuicon:hover {

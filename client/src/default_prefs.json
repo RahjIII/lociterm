@@ -1,4 +1,5 @@
 {
+	"name": "Default",
 	"fonts": [
 		{
 			"fontFamily": "LOFont",
@@ -35,7 +36,8 @@
 		"bgridAnchor": "tr",
 		"menusideAnchor": "br",
 		"menuboxBackground": "var(--ui-primary-color)",
-		"menuboxForeground": "var(--ui-text-color)"
+		"menuboxForeground": "var(--ui-text-color)",
+		"inline": ""
 	},
 	"sfx": {
 		"terminalBell": true,

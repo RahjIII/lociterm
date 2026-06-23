@@ -3,14 +3,14 @@
 	"menubox": {
 		"width": 1,
 		"height": 1,
-		"buttons": [
-			{ 
-				"name": "Client Settings",
-				"svgid": "cog",
-				"svgclass": "ghost",
-				"menubar": "sys_client"
-			}
-		]
+		"launcher": {
+			"name": "Launcher",
+			"label": "Launcher",
+			"text": "≡",
+			"color": "#888888",
+			"menubar": "sys_client"
+		},
+		"buttons": []
 	},
 	"menubar": [
 		{ "id": "sys_client",

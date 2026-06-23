@@ -1,9 +1,25 @@
 ------- TODO --------------
+* osc8 method for mudpkg:// ?
+
+* A place to enter a package url in the ui. 
+
+* gotta make oob style menus stack up.  Can't just have one and done, its
+  annoying.  (Welcome to lociterm, preference asks, server lists, they gotta
+  stack up somehow.)  And they probably need a 'important' flag or something,
+  cause some don't need to stay open.
+
+* document the package format and loader method, including the CORS thing.
+
+* move terminal settings into user settings.
+
+* group the theme/menu settings together
+
+* make the "integrate it into the menus" code in lociprefs fetchExternalPkg its
+  own call.  (gmcp will want to use it too.)
+
+* add gmcp theme/package loader/updater.
 
 * add a gmcp per-protocol enable/disable
-
-* [requested] Some way for a game operator to indicate preferred preferences in
-  their URL link.  (also from f2, look at portal pull)
 
 * expose menuboxForeground/Background in the menubox definition?
 
@@ -92,6 +108,12 @@
 * Server drop perms after launch?
 
 ------------- DONE! -----------------
+* make the gear icon image overrideable (but not the menus it opens.)
+	see the "launcher" section of the menus
+
++ [requested] Some way for a game operator to indicate preferred preferences in
+  their URL link.  (also from f2, look at portal pull) - done with 'pkg' on url line.
+
 + user preference for allowing themes to override prefs - maybe an 'no/ask/yes' kind of thing per game?
 	its not per game, but it is per session for similar asks. See also protected_prefs.json
 

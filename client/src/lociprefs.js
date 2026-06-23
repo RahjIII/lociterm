@@ -52,13 +52,14 @@ class LociPreferences {
 		this.menuhandler = this.lociterm.menuhandler;
 		this.protect = false;
 		
-		this.menuhandler.mydiv.appendChild(this.create_askprefs());
+	}
 
+	Init() {
+		this.menuhandler.mydiv.appendChild(this.create_askprefs());
 		this.reset("init");
 		this.load(this.storageKey);
 		this.autosave = true; // After init and load, changes always save.
 		this.protect = true;  // After init and load, protect the prefs.
-		
 	}
 
 	get(path) {
