@@ -207,6 +207,9 @@ class LociTerm {
 		this.wordstack.menuid = "sys_wordstack";
 		this.hotkey = new HotkeyHandler(this);
 		this.menuhandler = new MenuHandler(this);
+		this.pref = new LociPreferences(this);
+		this.menuhandler.Init();
+		this.pref.Init();
 
 		// OSC8 link handler stuff.
 		this.osc8handler = new OSC8Handler(this);
@@ -223,8 +226,6 @@ class LociTerm {
 		this.hotkey.createEditorDiv();
 		this.terminal.attachCustomKeyEventHandler( ev => this.customKeyEvent(ev));
 
-		this.pref = new LociPreferences(this);
-		this.pref.Init();
 		this.connectgame = new ConnectGame(this,this.menuhandler);
 
 		this.serializeRestore(mydiv.id);

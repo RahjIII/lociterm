@@ -37,6 +37,14 @@
 		"menusideAnchor": "br",
 		"menuboxBackground": "#000000",
 		"menuboxForeground": "var(--ui-text-color)",
+		"launcher": {
+			"name": "Launcher",
+			"label": "Launcher",
+			"text": "≡",
+			"img": "null",
+			"color": "contrast-color(var(--menubox-background))",
+			"menubar": "sys_client"
+		},
 		"inline": ""
 	},
 	"sfx": {

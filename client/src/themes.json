@@ -377,15 +377,15 @@
 			}
 		],
 		"menu": {
+			"launcher": {
+				"text": "👽"
+			},
 			"inline": {
 				"label": "Futuretest",
 				"name": "Futuretest",
 				"menubox": {
 					"width": 2,
 					"height": 1,
-					"launcher": {
-						"text": "👽"
-					},
 					"buttons": [
 						{
 							"name": "Hotkey",
@@ -457,7 +457,11 @@
 		},
 		"menu": {
 			"menuboxBackground": "var(--ui-primary-color)",
-			"menuboxForeground": "var(--ui-text-color)"
+			"menuboxForeground": "var(--ui-text-color)",
+			"launcher": {
+				"img": "./img/workbench13disk.png",
+				"text": "WorkBench"
+			}
 		},
 		"xtermoptions": {
 			"fontPrefix": "Topaz",

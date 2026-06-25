@@ -10,27 +10,15 @@
 
 * document the package format and loader method, including the CORS thing.
 
-* move terminal settings into user settings.
-
-* group the theme/menu settings together
-
-* make the "integrate it into the menus" code in lociprefs fetchExternalPkg its
-  own call.  (gmcp will want to use it too.)
-
 * add gmcp theme/package loader/updater.
 
 * add a gmcp per-protocol enable/disable
-
-* expose menuboxForeground/Background in the menubox definition?
-
 
 * add sha256 endpoint hash to db
 
 * provide an endpoint startup option so locid can be used like telnet
 
 * Feature request for dragable menubox location.
-
-* Group the nerfbar preferences in the UI.
 
 * Add an override to make F6 = Ctrl-M shortcut?  (should be a pref not default,
   because aria accesibility practices say not to steal the browser's f6
@@ -108,8 +96,20 @@
 * Server drop perms after launch?
 
 ------------- DONE! -----------------
-* make the gear icon image overrideable (but not the menus it opens.)
-	see the "launcher" section of the menus
++ Group the nerfbar preferences in the UI.
+
++ expose menuboxForeground/Background in the menubox definition?
+
++ move terminal settings into user settings.
+
++ group the theme/menu settings together
+
++ make the "integrate it into the menus" code in lociprefs fetchExternalPkg its
+  own call.  (gmcp will want to use it too.)
+
++ make the gear icon image overrideable (but not the menus it opens.)
+	see the "launcher" section of the menus and ui.
+	also, now its the "launcher" menu, not the gear menu.
 
 + [requested] Some way for a game operator to indicate preferred preferences in
   their URL link.  (also from f2, look at portal pull) - done with 'pkg' on url line.

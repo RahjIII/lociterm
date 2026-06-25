@@ -64,6 +64,7 @@
 .menugrid {
     display: grid;
     grid-gap: 0.0mm;
+	overflow: hidden;
 }
 
 .menugrid *:hover{

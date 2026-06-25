@@ -26,6 +26,7 @@
 // are loaded on top of the default set.
 import LociPrefs from './default_prefs.json';
 import ProtectedPrefs from './protected_prefs.json';
+import ProhibitedPrefs from './prohibited_prefs.json';
 
 // Themes contain pref deltas from the default set.  Themes do not have to
 // define every value, and should NOT define values for things that a user
@@ -45,7 +46,9 @@ class LociPreferences {
 		this.storageKey = storageKey;
 		this.defaultPrefs = LociPrefs;
 		this.protectedPrefs = ProtectedPrefs;
+		this.prohibitedPrefs = ProhibitedPrefs;
 		this.merged = {};
+		this.mergedLauncher = {};
 		this.askabout = {};
 		this.askdenied = false;
 		this.googleImports = new Array;
@@ -103,11 +106,11 @@ class LociPreferences {
 	reset(how="soft") {
 
 		if(how == "init") {
-			let strip = ObjDeep.strip;
 			// Reset to factory defaults.
 			this.apply(this.defaultPrefs);
 			// Load the first theme
 			this.apply(lociThemes[0]);
+			this.lociterm.menuhandler.applyMenuNo(0);
 		} else {  // "soft"
 			// filter out certain user-facing prefs.
 			let blob = ObjDeep.strip(this.defaultPrefs,this.protectedPrefs);
@@ -391,6 +394,10 @@ class LociPreferences {
 				}
 			}
 
+			if(delta.menu.launcher != undefined) {
+				this.applyLauncher(delta);
+			}
+
 			if(delta.menu.inline != undefined) {
 				if( (typeof delta.menu.inline == "object") &&
 					(Object.keys(delta.menu.inline).length > 0 )
@@ -532,6 +539,12 @@ class LociPreferences {
 	// Apply the pref delta, asking for permission if required.
 	applyWithPermission(delta) {
 
+		// first, strip out the prohibited ones.
+		delta = this.getProtectedPrefs(
+			delta,
+			this.prohibitedPrefs
+		).allow;
+
 		// Sort the blob into allowed and gated preferences.
 		const prefset = this.getProtectedPrefs(
 			ObjDeep.delta(delta,this.merged),
@@ -581,32 +594,6 @@ class LociPreferences {
 		return;
 	}
 
-	// returns a copy of a, with key values matching those in b removed.
-	// Double damn you, javascript.
-	delta_old(a,b) {
-		const isObject = (i) => {
-			return(i && typeof i==='object' && !Array.isArray(i));
-		}
-		let ret = {};
-		if(isObject(a) && isObject(b)) {
-			Object.keys(a).forEach( k=>{
-				if((k in b)) {
-					if(isObject(b[k])) {
-						let o = this.delta_old(a[k],b[k]);
-						if (Object.keys(o).length !== 0 ) {
-							ret[k] = o;
-						}
-					} else {
-						if( a[k] !== b[k] ) {
-							Object.assign(ret, { [k]: a[k] });
-						}
-					}
-				}
-			});
-		}
-		return(ret);
-	}
-
 	applyFonts(fontList=undefined) {
 		// telling xtermjs to load back to an initial font seems to let the
 		// next request go through after xtermjs has failed to render the font
@@ -620,6 +607,19 @@ class LociPreferences {
 			this.applyXtermoptions(flash);
 			this.applyXtermoptions(delta);
 		});
+	}
+
+	// apply changes to the currently installed menu button[0]
+	applyLauncher(delta={}) {
+		if(delta.menu?.launcher === undefined) return;
+		const merged = ObjDeep.merge(this.mergedLauncher,delta.menu.launcher);
+		const newbutton = this.lociterm.menuhandler.create_menubox_launcher(merged);
+		const menubox = document.getElementById("menubox");
+		menubox.firstElementChild.remove();
+		menubox.prepend(newbutton);
+		this.mergedLauncher = merged;
+		console.log("applyLauncher");
+		console.dir(this.mergedLauncher);
 	}
 
 	askProtectedPrefs(delta={}) {

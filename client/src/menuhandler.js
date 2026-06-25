@@ -24,6 +24,7 @@
 import Icons from './icons.svg';
 import LOIcon from './img/lociterm512x512.png';
 import TerminalIcon from './img/bezeltermicon192.png';
+import AmigaIcon from './img/workbench13disk.png';
 import * as ObjDeep from './objdeep.js';
 import { NetStat } from './netstat.js';
 
@@ -58,6 +59,9 @@ class MenuHandler {
 		// used externally by this.lociterm.focus.
 		this.lastFocusedBoxButton = undefined;
 
+	}
+
+	Init() {
 		// make the menuhandler in the menuhandler div that is already on the
 		// page, or if that doesn't exist, create it under this lociterm.  Note
 		// that if you create it under lociterm, the screenreader mode hints
@@ -276,7 +280,7 @@ class MenuHandler {
 		menu.firstElementChild.focus();
 	}
 
-	// A unified call for adding in a custom menubox/menubar definition.
+	// A unified call for adding in a custom menubox/menubar json definition.
 	create_custom_menus(custom) {
 
 		// javascript is such bullshit
@@ -296,6 +300,9 @@ class MenuHandler {
 			// of the config menu.
 
 			if(custom.menubox?.launcher !== undefined) {
+				// there was a custom "launcher" section under menubox.  It
+				// takes priority.  (so a custom loaded GMCP Loci.menu
+				// can override the theme.)
 				let immutable = this.lociterm.pref.getProtectedPrefs(
 					menu,
 					ProtectedMenu
@@ -303,7 +310,14 @@ class MenuHandler {
 				let final = ObjDeep.merge(custom,immutable);
 				menu.menubox.buttons[0] = final.menubox.launcher;
 			} else {
-				menu.menubox.buttons[0] = structuredClone(menu.menubox.launcher);
+				// if launcher is set in the current theme, use it.
+				let current = this.lociterm.pref.get("menu.launcher");
+				if(current != undefined) {
+					menu.menubox.buttons[0] = structuredClone(current);
+				} else {
+					// use the system_menu launcher
+					menu.menubox.buttons[0] = structuredClone(menu.menubox.launcher);
+				}
 			}
 			// ...and merge in the rest of the button definitions.
 			menubox.buttons = menubox.buttons.concat(custom.menubox.buttons);
@@ -335,6 +349,201 @@ class MenuHandler {
 		return(div);
 	}
 
+	// the launcher button has some special actions and properties that have to
+	// be set.
+	create_menubox_launcher(item,inside=undefined) {
+		const button = this.create_menubox_button(item,inside);
+		button.classList.remove('menubcustom');
+		button.classList.add('menublauncher');
+		button.setAttribute("tabindex",0);
+		button.setAttribute("aria-keyshortcuts","control+m ArrowUp ArrowDown");
+		return(button);
+	}
+
+	// create a single menubox button from a button item definition.  append it
+	// inside an element if provided, and return the button object.
+	// menubox button json attributes are: 
+	// [label (not 'name'), menubar, send, direct, color, background, text, img, svgid]
+	// Setting text or img to string "null" will ignore them.
+	create_menubox_button(item,inside=undefined) {
+
+		if(item === undefined) return undefined;
+
+		let item_text = (item.text=='null')?undefined:item.text;
+		let item_img = (item.img=='null')?undefined:item.img;
+		let container = document.createElement('button');
+
+		container.classList.add('menubutton');
+		container.classList.add('menubcustom');
+		
+		// assign the correct onclick function to the container.  You only
+		// get to set one action, and the if/else sets the priority in case
+		// duplicates are listed. 
+		if ( item.menubar != undefined ) {
+			container.onclick = (e) => { 
+				this.lastFocusedBoxButton = container;
+				this.start(item.menubar);
+			}
+		} else if ( item.send != undefined ) {
+			container.onclick = (e) => { 
+				this.lastFocusedBoxButton = container;
+				this.send(item.send); 
+			}
+		} else if (item.direct != undefined) {
+			// same as send action but routes directly to the terminal,
+			// bypassing any nerfbar and nerfbar history. Typically used to
+			// send control-character sequences that the nerfbar would
+			// otherwise filter out.
+			s.onclick = () => {
+				this.lastFocusedBoxButton = container;
+				this.lociterm.paste(item.direct);
+			}
+		}
+
+		if( item.color !== undefined) {
+			container.style.color = item.color;
+		}
+		if( item.background !== undefined) {
+			container.style.background = item.background;
+		}
+
+		if( item_text !== undefined && item_img === undefined) {
+			container.innerText = item.text;
+		}
+
+		// if img and text are both specified, text becomes the img caption.
+		if( item_img != undefined) {
+			let fig = document.createElement('figure');
+			let img = document.createElement('img');
+			fig.appendChild(img);
+			img.src = item.img;
+			img.onerror = ((e)=>{ e.currentTarget.onerror=null; e.currentTarget.src = TerminalIcon; });
+			if (item_text !== undefined) {
+				let cap = document.createElement('caption');
+				cap.innerText = item.text;
+				fig.appendChild(cap);
+			}
+			container.appendChild(fig);
+		}
+
+		// item.name is depreciated, use label.
+		if(item.name != undefined) {
+			container.setAttribute("aria-label",item.name);
+		}
+		if(item.label != undefined) {
+			container.setAttribute("aria-label",item.name);
+		}
+
+		container.setAttribute("role","menuitem");
+		container.setAttribute("tabindex",-1);
+
+		// The arrow keys navigate the grid, but 'falling off the edge'
+		// takes focus to to the next element such that all elements can be
+		// traversed by holding down a direction.  This is for aria
+		// accessibility.
+		container.onkeydown = ((e)=> {
+			let sib = null;
+			let navKey = true;
+			if(e.key === "ArrowLeft") {
+				sib = e.currentTarget.nextSibling;
+			} else if (e.key === "ArrowRight") {
+				sib = e.currentTarget.previousSibling;
+			} else if (e.key === "ArrowUp") {
+				sib = e.currentTarget.previousSibling;
+				for( let i=1; (sib) && (i<menubox.width); i++) {
+					sib = sib.previousSibling;
+				}
+				if( sib === null ) {
+					// Fell off the edge- go the long way around.
+					sib = e.currentTarget.previousSibling;
+					let skip = (menubox.width * (menubox.height -1))
+					for( let i=0; (sib) && (i<skip); i++) {
+						sib = sib.nextSibling;
+					}
+				}
+			} else if (e.key === "ArrowDown") {
+				sib = e.currentTarget.nextSibling;
+				for( let i=1; (sib) && (i< menubox.width); i++) {
+					sib = sib.nextSibling;
+				}
+				if(sib === null) {
+					// Fell off the edge- go the long way around.
+					sib = e.currentTarget.nextSibling;
+					let skip = (menubox.width * (menubox.height -1))
+					for( let i=0; (sib) && (i<skip); i++) {
+						sib = sib.previousSibling;
+					}
+				}
+			} else if (e.key === "Home") {
+				sib = e.currentTarget.parentElement.firstElementChild;
+			} else if (e.key === "End") {
+				sib = e.currentTarget;
+				while(sib.nextSibling) {
+					sib = sib.nextSibling;
+				}
+			} else {
+				navKey = false;
+			}
+
+			// intercepted a grid navigation key
+			if(navKey == true) {
+				if(sib) {
+					// and one of those keypresses set a new focus target.
+					sib.focus();
+				}
+				return;
+			}
+
+			// Any other keys to intercept?
+
+			// Send focus back to terminal data entry
+			if( e.key === "Escape" ||
+				((e.key == "m") && (e.ctrlKey === true))
+			) {
+				this.lociterm.focus();
+			}
+
+			// Ignore these keys. Enter and space should activate the
+			// container, not jump to the terminal.
+			switch(e.key) {
+				case 'Alt':
+				case 'Control':
+				case 'Enter':
+				case 'Meta':
+				case 'Shift':
+				case ' ': // space
+					// let the default action (activate) happen.
+					return;
+				default: // keep going
+			}
+
+			// For anything else, change the focus to the terminal so
+			// that the keypress lands there.
+			this.lociterm.focus(); 
+
+		});
+
+		// add the svg.  SVG images are supported, but deprecated.  Use the
+		// img directive instead.  (SVG's are in the code because that's
+		// how old LoInABox code did its menus, and it was replicated to
+		// preserve the exact look and feel of LociTerm's predecessor.)
+		if( item.svgid != undefined) {
+			let svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+			svg.classList.add('menuicon');
+			svg.classList.add(item.svgclass);
+			let use = document.createElementNS("http://www.w3.org/2000/svg","use");
+			use.setAttribute("href",Icons+"#"+item.svgid);
+			svg.appendChild(use);
+			container.appendChild(svg);
+		}
+
+		if(inside !== undefined) {
+			inside.appendChild(container);
+		}
+	
+		return(container);
+	}
+
 	// Add the Menubox definition to the DOM.
 	create_menubox(menubox) {
 
@@ -351,186 +560,14 @@ class MenuHandler {
 		box.style.direction = 'rtl';
 
 		let buttons = menubox.buttons;
-		// menubox public attributes are: 
-		// label, menubar, send, direct, color, background, text, img, svgid
+		const launcher = this.create_menubox_launcher(buttons[0],box);
+		launcher.id = "menubox_launcher";
 
-		for(let i=0; i<buttons.length; i++) {
+		this.lociterm.pref.mergedLauncher = buttons[0];
+		for(let i=1; i<buttons.length; i++) {
 			let item = buttons[i];
-			if(item == undefined) continue;
-			//let container = document.createElement('div');
-			let container = document.createElement('button');
-			container.classList.add('menubutton');
-			if(i==0) {
-				container.classList.add('menublauncher');
-			} else {
-				container.classList.add('menubcustom');
-			}
-			
-			// assign the correct onclick function to the container.  You only
-			// get to set one action, and the if/else sets the priority in case
-			// duplicates are listed. 
-			if ( item.menubar != undefined ) {
-				container.onclick = (e) => { 
-					this.lastFocusedBoxButton = container;
-					this.start(item.menubar);
-				}
-			} else if ( item.send != undefined ) {
-				container.onclick = (e) => { 
-					this.lastFocusedBoxButton = container;
-					this.send(item.send); 
-				}
-			} else if (item.direct != undefined) {
-				// same as send action but routes directly to the terminal,
-				// bypassing any nerfbar and nerfbar history. Typically used to
-				// send control-character sequences that the nerfbar would
-				// otherwise filter out.
-				s.onclick = () => {
-					this.lastFocusedBoxButton = container;
-					this.lociterm.paste(item.direct);
-				}
-			}
-
-			if( item.color !== undefined) {
-				container.style.color = item.color;
-			}
-			if( item.background !== undefined) {
-				container.style.background = item.background;
-			}
-
-			if( item.text !== undefined && item.img === undefined) {
-				container.innerText = item.text;
-			}
-
-			// if img and text are both specified, text becomes the img caption.
-			if( item.img != undefined) {
-				let fig = document.createElement('figure');
-				let img = document.createElement('img');
-				fig.appendChild(img);
-				img.src = item.img;
-				img.onerror = ((e)=>{ e.currentTarget.onerror=null; e.currentTarget.src = TerminalIcon; });
-				if (item.text !== undefined) {
-					let cap = document.createElement('caption');
-					cap.innerText = item.text;
-					fig.appendChild(cap);
-				}
-				container.appendChild(fig);
-			}
-
-			// item.name is depreciated, use label.
-			if(item.name != undefined) {
-				container.setAttribute("aria-label",item.name);
-			}
-			if(item.label != undefined) {
-				container.setAttribute("aria-label",item.name);
-			}
-
-			container.setAttribute("role","menuitem");
-			container.setAttribute("tabindex",-1);
-
-			// The arrow keys navigate the grid, but 'falling off the edge'
-			// takes focus to to the next element such that all elements can be
-			// traversed by holding down a direction.  This is for aria
-			// accessibility.
-			container.onkeydown = ((e)=> {
-				let sib = null;
-				let navKey = true;
-				if(e.key === "ArrowLeft") {
-					sib = e.currentTarget.nextSibling;
-				} else if (e.key === "ArrowRight") {
-					sib = e.currentTarget.previousSibling;
-				} else if (e.key === "ArrowUp") {
-					sib = e.currentTarget.previousSibling;
-					for( let i=1; (sib) && (i<menubox.width); i++) {
-						sib = sib.previousSibling;
-					}
-					if( sib === null ) {
-						// Fell off the edge- go the long way around.
-						sib = e.currentTarget.previousSibling;
-						let skip = (menubox.width * (menubox.height -1))
-						for( let i=0; (sib) && (i<skip); i++) {
-							sib = sib.nextSibling;
-						}
-					}
-				} else if (e.key === "ArrowDown") {
-					sib = e.currentTarget.nextSibling;
-					for( let i=1; (sib) && (i< menubox.width); i++) {
-						sib = sib.nextSibling;
-					}
-					if(sib === null) {
-						// Fell off the edge- go the long way around.
-						sib = e.currentTarget.nextSibling;
-						let skip = (menubox.width * (menubox.height -1))
-						for( let i=0; (sib) && (i<skip); i++) {
-							sib = sib.previousSibling;
-						}
-					}
-				} else if (e.key === "Home") {
-					sib = e.currentTarget.parentElement.firstElementChild;
-				} else if (e.key === "End") {
-					sib = e.currentTarget;
-					while(sib.nextSibling) {
-						sib = sib.nextSibling;
-					}
-				} else {
-					navKey = false;
-				}
-
-				// intercepted a grid navigation key
-				if(navKey == true) {
-					if(sib) {
-						// and one of those keypresses set a new focus target.
-						sib.focus();
-					}
-					return;
-				}
-
-				// Any other keys to intercept?
-
-				// Send focus back to terminal data entry
-				if( e.key === "Escape" ||
-					((e.key == "m") && (e.ctrlKey === true))
-				) {
-					this.lociterm.focus();
-				}
-
-				// Ignore these keys. Enter and space should activate the
-				// container, not jump to the terminal.
-				switch(e.key) {
-					case 'Alt':
-					case 'Control':
-					case 'Enter':
-					case 'Meta':
-					case 'Shift':
-					case ' ': // space
-						// let the default action (activate) happen.
-						return;
-					default: // keep going
-				}
-
-				// For anything else, change the focus to the terminal so
-				// that the keypress lands there.
-				this.lociterm.focus(); 
-
-			});
-
-			// add the svg.  SVG images are supported, but deprecated.  Use the
-			// img directive instead.  (SVG's are in the code because that's
-			// how old LoInABox code did its menus, and it was replicated to
-			// preserve the exact look and feel of LociTerm's predecessor.)
-			if( item.svgid != undefined) {
-				let svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
-				svg.classList.add('menuicon');
-				svg.classList.add(item.svgclass);
-				let use = document.createElementNS("http://www.w3.org/2000/svg","use");
-				use.setAttribute("href",Icons+"#"+item.svgid);
-				svg.appendChild(use);
-				container.appendChild(svg);
-			}
-
-			box.appendChild(container);
+			this.create_menubox_button(item,box);
 		}
-		box.firstElementChild.setAttribute("tabindex",0);
-		box.firstElementChild.setAttribute("aria-keyshortcuts","control+m ArrowUp ArrowDown");
 		return(box);
 	}
 
@@ -1090,9 +1127,29 @@ class MenuHandler {
 			"submit",
 			((e)=>{
 				this.lociterm.pref.reset("init");
+				this.close(menuname);
+				this.open(menuname);
 			})
 		);
 		deets.appendChild(l);
+
+		deets = this.create_generic_details("Menus",menuname);
+		box.appendChild(deets);
+
+		menuitem = this.menuThemes.findIndex(
+			(x)=>x.name == this.lociterm.pref.get("menu.themename")
+		);
+		l = this.create_generic_selector(
+			`${menuname}_select`,
+			"Menu Style",
+			this.menuThemes,
+			menuitem,
+			((e)=>{ 
+				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
+			})
+		);
+		deets.appendChild(l);
+
 
 		deets = this.create_generic_details("Sizes",menuname);
 		box.appendChild(deets);
@@ -1257,23 +1314,6 @@ class MenuHandler {
 		);
 		deets.appendChild(l);
 		
-		deets = this.create_generic_details("Menu Layout",menuname);
-		box.appendChild(deets);
-
-		menuitem = this.menuThemes.findIndex(
-			(x)=>x.name == this.lociterm.pref.get("menu.themename")
-		);
-		l = this.create_generic_selector(
-			`${menuname}_select`,
-			"Menu Style",
-			this.menuThemes,
-			menuitem,
-			((e)=>{ 
-				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
-			})
-		);
-		deets.appendChild(l);
-
 		// a selector for Icon Anchor
 		field = this.create_anchor_selector(`${menuname}_bgridAnchor-select`,"Button Grid",
 			this.lociterm.pref.get("menu.bgridAnchor"),
@@ -1585,7 +1625,9 @@ class MenuHandler {
 		}
 
 		let win = handle.content;
-		
+		// moved it into a deets section in the user settings window.  This
+		// inserts the same section into this window, in case a custom menu
+		// definition still tries to call sys_termsettings.
 		this.create_pref_termsettings(menuname,win);
 
 		return(handle.overlay);
@@ -2238,6 +2280,7 @@ class MenuHandler {
 		}
 		this.lociterm.terminal.write(`〖${now.toLocaleTimeString()} - ${msg}〗\r\n`);
 	}
+	
 
 }
 

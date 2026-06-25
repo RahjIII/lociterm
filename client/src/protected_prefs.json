@@ -1,5 +1,5 @@
 {
-	"*** NOTE ***": "These are the preferences that a theme load won't automatically change.",
+	"*** NOTE ***": "These are the preferences that a theme load has to ask about.",
 	"ui": {
 		"fingerSize": "The size of touch elements",
 		"fontSize": "The size of the UI font"
@@ -27,7 +27,6 @@
 		"copyMessagesInline": "If status messages show inline"
 	},
 	"xtermoptions": {
-		"screenReaderMode": "If ARIA hinting is enabled",
 		"scrollback": "The scrollback buffer size",
 		"scrollOnUserInput": "Whether the terminal should scroll on input",
 		"lineHeight": "The spacing between terminal lines"
