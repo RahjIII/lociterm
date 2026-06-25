@@ -44,10 +44,6 @@
 					"open": "sys_settings"
 				},
 				{
-					"label": "Terminal",
-					"open": "sys_termsettings"
-				},
-				{
 					"label": "Hotkey Editor",
 					"open": "sys_hotkey_editor"
 				}

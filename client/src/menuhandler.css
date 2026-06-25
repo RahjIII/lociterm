@@ -540,6 +540,11 @@ div.gameabout {
 	/* width: 80%; */
 	height: calc(var(--finger-size));
 }
+
+.genericbutton button:active {
+	background-color: var(--ui-primary-color);
+	color: contrast-color(var(--ui-primary-color));
+}
 .genericbutton {
 	justify-items: center;
 }

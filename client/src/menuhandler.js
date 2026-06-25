@@ -1060,6 +1060,9 @@ class MenuHandler {
 
 		box = handle.content;
 
+		deets = this.create_generic_details("Themes",menuname);
+		box.appendChild(deets);
+
 		let menuitem = this.lociterm.lociThemes.findIndex(
 			(x)=>x.name == this.lociterm.pref.get("ui.themename")
 		);
@@ -1079,21 +1082,17 @@ class MenuHandler {
 				this.open(menuname);
 			})
 		);
-		box.appendChild(l);
+		deets.appendChild(l);
 
-		menuitem = this.menuThemes.findIndex(
-			(x)=>x.name == this.lociterm.pref.get("menu.themename")
-		);
-		l = this.create_generic_selector(
-			`${menuname}_select`,
-			"Menu Style",
-			this.menuThemes,
-			menuitem,
-			((e)=>{ 
-				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
+		l = this.create_generic_button(
+			`${menuname}_reset`,
+			"Reset All Preferences",
+			"submit",
+			((e)=>{
+				this.lociterm.pref.reset("init");
 			})
 		);
-		box.appendChild(l);
+		deets.appendChild(l);
 
 		deets = this.create_generic_details("Sizes",menuname);
 		box.appendChild(deets);
@@ -1151,18 +1150,6 @@ class MenuHandler {
 		deets = this.create_generic_details("Visual Effects",menuname);
 		box.appendChild(deets);
 
-		// UI Button Fade slider
-		l = this.create_generic_slider(
-			`${menuname}_menufade`,
-			`Menu Transparency`,
-			0.0,1.0,0.05,
-			1.0-this.lociterm.pref.get("menu.fade"),
-			(e)=> {
-				this.lociterm.pref.set("menu.fade",1.0-e.srcElement.value);
-			}
-		);
-		deets.appendChild(l);
-
 		// Contrast Ratio slider
 		l = this.create_generic_slider(
 			`${menuname}_contrastratio`,
@@ -1194,6 +1181,11 @@ class MenuHandler {
 		// Of that colossal spec, boundless and bare
 		// Although muds still run, played to this day.
 
+		// Quick sidenote- what this option really does in xterm.js is remap
+		// bold text from its normal 8 color mode attribute to the brighter
+		// version in the 16 color mode.   If the text is in 256 mode, or
+		// truecolor mode, OR IN NORMAL MONO MODE, no color mapping is
+		// performed.  "by design" according to xterm.js staff.  -jsj
 		l = this.create_generic_checkbox(
 			`${menuname}_drawBoldTextInBrightColors`,
 			"Bold is Bright",
@@ -1203,8 +1195,21 @@ class MenuHandler {
 			})
 		);
 		deets.appendChild(l);
-
 		// (Sorry, Percy.) -jsj
+
+		// fontWeightBold - Eh, might as well.
+		l = this.create_generic_checkbox(
+			`${menuname}_fontWeightBold`,
+			"Bold is Heavy",
+			(this.lociterm.pref.get("xtermoptions.fontWeightBold")==="bold")?true:false,
+			((e)=>{
+				let val = (e.srcElement.checked===true)?"bold":"normal";
+				this.lociterm.pref.set("xtermoptions.fontWeightBold",val);
+			})
+		);
+		// the input is is children[0] of the generic checkbox.
+		deets.appendChild(l);
+
 
 		l = this.create_generic_button(
 			`${menuname}_crt`,
@@ -1255,6 +1260,20 @@ class MenuHandler {
 		deets = this.create_generic_details("Menu Layout",menuname);
 		box.appendChild(deets);
 
+		menuitem = this.menuThemes.findIndex(
+			(x)=>x.name == this.lociterm.pref.get("menu.themename")
+		);
+		l = this.create_generic_selector(
+			`${menuname}_select`,
+			"Menu Style",
+			this.menuThemes,
+			menuitem,
+			((e)=>{ 
+				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
+			})
+		);
+		deets.appendChild(l);
+
 		// a selector for Icon Anchor
 		field = this.create_anchor_selector(`${menuname}_bgridAnchor-select`,"Button Grid",
 			this.lociterm.pref.get("menu.bgridAnchor"),
@@ -1273,6 +1292,183 @@ class MenuHandler {
 		);
 		deets.appendChild(field);
 
+		// UI Button Fade slider
+		l = this.create_generic_slider(
+			`${menuname}_menufade`,
+			`Menu Transparency`,
+			0.0,1.0,0.05,
+			1.0-this.lociterm.pref.get("menu.fade"),
+			(e)=> {
+				this.lociterm.pref.set("menu.fade",1.0-e.srcElement.value);
+			}
+		);
+		deets.appendChild(l);
+
+
+
+		// A selector for screenreader hinting.  Its a good idea to leave the
+		// hints on by default, because a VI user is going to have a tougher
+		// time enabling them than a non-VI user will have disabling them.
+		// This option exists because a previous verion of xterm.js couldn't do
+		// clickable links and ARIA screen reader hints at the same time.  It
+		// is *still* here because the tooling was already in place, and some
+		// slower web browsers might be sped up by leaving the hints off.
+		//
+		// And now its no longer enabled, because keaving it enabled all the
+		// time has been working fine. -jsj
+		// Wed Jun 24 09:51:28 AM EDT 2026
+		//
+		// field = this.create_generic_checkbox(
+		// 	"reader-select",
+		// 	"Accessibility Hints",
+		// 	this.lociterm.pref.get("xtermoptions.screenReaderMode"),
+		// 	((e)=>{
+		// 		this.lociterm.pref.set("xtermoptions.screenReaderMode",
+		// 			e.srcElement.checked
+		// 		);
+		// 	})
+		// );
+		// deets.appendChild(field);
+
+		deets = this.create_generic_details("Line Mode Editor",menuname);
+		box.appendChild(deets);
+
+		// Line Mode CheckBox
+		l = this.create_generic_checkbox(
+			`${menuname}_linemode`,
+			"Always Enabled",
+			this.lociterm.pref.get("nerf.enabled"),
+			((e)=>{
+				this.lociterm.pref.set("nerf.enabled",e.srcElement.checked);
+				if(e.srcElement.checked == false) {
+					this.lociterm.nerfbar.close();
+				} else {
+					this.lociterm.nerfbar.open();
+				}
+			})
+		);
+		deets.appendChild(l);
+
+		// localecho
+		l = this.create_generic_checkbox(
+			`${menuname}_localecho`,
+			"Local Echo",
+			this.lociterm.pref.get("nerf.localecho"),
+			((e)=>{
+				this.lociterm.pref.set("nerf.localecho",e.srcElement.checked);
+			})
+		);
+		// the input is is children[0] of the generic checkbox.
+		deets.appendChild(l);
+
+		// Command Chaining CheckBox
+		l = this.create_generic_checkbox(
+			`${menuname}_commandchains`,
+			"Lines Chain with ';'",
+			this.lociterm.pref.get("nerf.chaining"),
+			((e)=>{
+				this.lociterm.pref.set("nerf.chaining",e.srcElement.checked);
+			})
+		);
+		// the input is is children[0] of the generic checkbox.
+		deets.appendChild(l);
+
+		// Keep Command Selected CheckBox
+		l = this.create_generic_checkbox(
+			`${menuname}_keepCommandSelected`,
+			"Keep Editor Selected",
+			this.lociterm.pref.get("nerf.keepCommandSelected"),
+			((e) => {
+				this.lociterm.pref.set("nerf.keepCommandSelected", e.srcElement.checked);
+			})
+		);
+		deets.appendChild(l);
+
+		// Hide extra button controls
+		l = this.create_generic_checkbox(
+			`${menuname}_hideExtraControls`,
+			"Hide Extra Controls",
+			this.lociterm.pref.get("nerf.hideExtraControls"),
+			((e) => {
+				this.lociterm.pref.set("nerf.hideExtraControls", e.srcElement.checked);
+			})
+		);
+		deets.appendChild(l);
+
+		deets = this.create_generic_details("Terminal",menuname);
+		box.appendChild(deets);
+		this.create_pref_termsettings(`${menuname}_termsettings`,deets);
+
+		return(overlay);
+	}
+
+	// create pref controls with menuname prefix inside a inside an existing or
+	// freshly created div, returning that div.
+	create_pref_termsettings(menuname, inside=undefined) {
+
+		let l;
+
+		if(inside == undefined) {
+			inside = document.createElement('div');
+		}
+
+		let optionList = [];
+		this.lociterm.encodings.forEach(
+			(x)=>optionList.push({name: x, label: x.toUpperCase()})
+		);
+		let menuitem = this.lociterm.encodings.findIndex(
+			(x)=> (x == this.lociterm.encoding)
+		);
+		// Theme selector combo
+		l = this.create_generic_selector(
+			"encoding-select",
+			"Character Set Encoding",
+			optionList,
+			menuitem,
+			((e)=>{
+				let charset = this.lociterm.encodings[e.srcElement.value];
+				this.lociterm.pref.set("lociterm.encoding", charset);
+				this.lociterm.sendCharset(charset);
+			})
+		);
+		inside.appendChild(l);
+
+		// bsSendsDel
+		l = this.create_generic_checkbox(
+			`${menuname}_bsSendsDel`,
+			"Backspace sends DEL",
+			this.lociterm.pref.get("lociterm.bsSendsDel"),
+			((e)=>{
+				this.lociterm.pref.set("lociterm.bsSendsDel",e.srcElement.checked);
+			})
+		);
+		// the input is is children[0] of the generic checkbox.
+		inside.appendChild(l);
+
+		// linksOpenImmediately
+		l = this.create_generic_checkbox(
+			`${menuname}_linksOpenImmediately`,
+			"Single click links",
+			this.lociterm.pref.get("lociterm.linksOpenImmediately"),
+			((e)=>{
+				this.lociterm.pref.set("lociterm.linksOpenImmediately",e.srcElement.checked);
+			})
+		);
+		// the input is is children[0] of the generic checkbox.
+		inside.appendChild(l);
+
+		// copyMessagesInline
+		l = this.create_generic_checkbox(
+			`${menuname}_copyMessagesInline`,
+			"Inline status messages",
+			this.lociterm.pref.get("lociterm.copyMessagesInline"),
+			((e)=>{
+				this.lociterm.pref.set("lociterm.copyMessagesInline",e.srcElement.checked);
+			})
+		);
+		// the input is is children[0] of the generic checkbox.
+		inside.appendChild(l);
+
 		// Show terminal scroll bar
 		l = this.create_generic_checkbox(
 			`${menuname}_termScrollBar`,
@@ -1282,29 +1478,22 @@ class MenuHandler {
 				this.lociterm.pref.set("ui.termScrollBar",!e.srcElement.checked);
 			})
 		);
-		deets.appendChild(l);
+		inside.appendChild(l);
 
-		// A selector for screenreader hinting.  Its a good idea to leave the
-		// hints on by default, because a VI user is going to have a tougher
-		// time enabling them than a non-VI user will have disabling them.
-		// This option exists because a previous verion of xterm.js couldn't do
-		// clickable links and ARIA screen reader hints at the same time.  It
-		// is *still* here because the tooling was already in place, and some
-		// slower web browsers might be sped up by leaving the hints off.
-		field = this.create_generic_checkbox(
-			"reader-select",
-			"Accessibility Hints",
-			this.lociterm.pref.get("xtermoptions.screenReaderMode"),
+		l = this.create_generic_button(
+			`${menuname}_reset`,
+			"Reset Terminal",
+			"submit",
 			((e)=>{
-				this.lociterm.pref.set("xtermoptions.screenReaderMode",
-					e.srcElement.checked
-				);
+				this.lociterm.resetTerm();
 			})
 		);
-		deets.appendChild(field);
+		inside.appendChild(l);
 
-		return(overlay);
+		return(inside);
 	}
+
+	
 
 	// create a window that self-deletes and recreates itself every time it is
 	// requested to be opened.  Initial values of the widgets should come from
@@ -1396,153 +1585,8 @@ class MenuHandler {
 		}
 
 		let win = handle.content;
-
-		let deets = this.create_generic_details("Line Mode Editor",menuname);
-		win.appendChild(deets);
-
-		// Line Mode CheckBox
-		l = this.create_generic_checkbox(
-			`${menuname}_linemode`,
-			"Enabled",
-			this.lociterm.pref.get("nerf.enabled"),
-			((e)=>{
-				this.lociterm.pref.set("nerf.enabled",e.srcElement.checked);
-				if(e.srcElement.checked == false) {
-					this.lociterm.nerfbar.close();
-				} else {
-					this.lociterm.nerfbar.open();
-				}
-			})
-		);
-		deets.appendChild(l);
-
-		// localecho
-		l = this.create_generic_checkbox(
-			`${menuname}_localecho`,
-			"Local Echo",
-			this.lociterm.pref.get("nerf.localecho"),
-			((e)=>{
-				this.lociterm.pref.set("nerf.localecho",e.srcElement.checked);
-			})
-		);
-		// the input is is children[0] of the generic checkbox.
-		deets.appendChild(l);
-
-		// Command Chaining CheckBox
-		l = this.create_generic_checkbox(
-			`${menuname}_commandchains`,
-			"Lines Chain with ';'",
-			this.lociterm.pref.get("nerf.chaining"),
-			((e)=>{
-				this.lociterm.pref.set("nerf.chaining",e.srcElement.checked);
-			})
-		);
-		// the input is is children[0] of the generic checkbox.
-		deets.appendChild(l);
-
-		// Keep Command Selected CheckBox
-		l = this.create_generic_checkbox(
-			`${menuname}_keepCommandSelected`,
-			"Keep Editor Selected",
-			this.lociterm.pref.get("nerf.keepCommandSelected"),
-			((e) => {
-				this.lociterm.pref.set("nerf.keepCommandSelected", e.srcElement.checked);
-			})
-		);
-		deets.appendChild(l);
-
-		// Hide extra button controls
-		l = this.create_generic_checkbox(
-			`${menuname}_hideExtraControls`,
-			"Hide Extra Controls",
-			this.lociterm.pref.get("nerf.hideExtraControls"),
-			((e) => {
-				this.lociterm.pref.set("nerf.hideExtraControls", e.srcElement.checked);
-			})
-		);
-		deets.appendChild(l);
-
-		let optionList = [];
-		this.lociterm.encodings.forEach(
-			(x)=>optionList.push({name: x, label: x.toUpperCase()})
-		);
-		let menuitem = this.lociterm.encodings.findIndex(
-			(x)=> (x == this.lociterm.encoding)
-		);
-		// Theme selector combo
-		l = this.create_generic_selector(
-			"encoding-select",
-			"Character Set Encoding",
-			optionList,
-			menuitem,
-			((e)=>{
-				let charset = this.lociterm.encodings[e.srcElement.value];
-				this.lociterm.pref.set("lociterm.encoding", charset);
-				this.lociterm.sendCharset(charset);
-			})
-		);
-		win.appendChild(l);
-
-		// bsSendsDel
-		l = this.create_generic_checkbox(
-			`${menuname}_bsSendsDel`,
-			"Backspace sends DEL",
-			this.lociterm.pref.get("lociterm.bsSendsDel"),
-			((e)=>{
-				this.lociterm.pref.set("lociterm.bsSendsDel",e.srcElement.checked);
-			})
-		);
-		// the input is is children[0] of the generic checkbox.
-		win.appendChild(l);
-
-		// linksOpenImmediately
-		l = this.create_generic_checkbox(
-			`${menuname}_linksOpenImmediately`,
-			"Single click links",
-			this.lociterm.pref.get("lociterm.linksOpenImmediately"),
-			((e)=>{
-				this.lociterm.pref.set("lociterm.linksOpenImmediately",e.srcElement.checked);
-			})
-		);
-		// the input is is children[0] of the generic checkbox.
-		win.appendChild(l);
-
-		// copyMessagesInline
-		l = this.create_generic_checkbox(
-			`${menuname}_copyMessagesInline`,
-			"Inline status messages",
-			this.lociterm.pref.get("lociterm.copyMessagesInline"),
-			((e)=>{
-				this.lociterm.pref.set("lociterm.copyMessagesInline",e.srcElement.checked);
-			})
-		);
-		// the input is is children[0] of the generic checkbox.
-		win.appendChild(l);
-
-		// fontWeightBold - It doesn't really make much visual difference, so I turned it off.
-		//l = this.create_generic_checkbox(
-		//	`${menuname}_fontWeightBold`,
-		//	"Bold is Heavy",
-		//	(this.lociterm.pref.get("xtermoptions.fontWeightBold")==="bold")?true:false,
-		//	((e)=>{
-		//		let val = (e.srcElement.checked===true)?"bold":"normal";
-		//		this.lociterm.pref.set("xtermoptions.fontWeightBold",val);
-		//	})
-		//);
-		//// the input is is children[0] of the generic checkbox.
-		//win.appendChild(l);
-
-		// Codepage Combo
-
-		l = this.create_generic_button(
-			`${menuname}_reset`,
-			"Reset Terminal",
-			"submit",
-			((e)=>{
-				this.lociterm.resetTerm();
-			})
-		);
-		win.appendChild(l);
+		
+		this.create_pref_termsettings(menuname,win);
 
 		return(handle.overlay);
 	}
