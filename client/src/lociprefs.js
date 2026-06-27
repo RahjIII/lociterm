@@ -60,9 +60,6 @@ class LociPreferences {
 	Init() {
 		this.menuhandler.mydiv.appendChild(this.create_askprefs());
 		this.reset("init");
-		this.load(this.storageKey);
-		this.autosave = true; // After init and load, changes always save.
-		this.protect = true;  // After init and load, protect the prefs.
 	}
 
 	get(path) {
@@ -111,8 +108,16 @@ class LociPreferences {
 			// Load the first theme
 			this.apply(lociThemes[0]);
 			this.lociterm.menuhandler.applyMenuNo(0);
+			this.load(this.storageKey);
+			this.autosave = true; // After init and load, changes always save.
+			this.protect = true;  // After init and load, protect the prefs.
+		} if(how == "hard") {
+			this.merged = {};
+			this.save();
+			this.reset('init');
 		} else {  // "soft"
-			// filter out certain user-facing prefs.
+			// filter out certain user-facing prefs so they aren't asked about
+			// again.
 			let blob = ObjDeep.strip(this.defaultPrefs,this.protectedPrefs);
 			this.apply(blob);
 		}
@@ -522,8 +527,10 @@ class LociPreferences {
 					this.lociterm.nerfbar.open();
 				}
 			}
-
 		}
+
+		// apply any package directive.
+		this.applyPackager(delta);
 
 		// merge this apply delta to the general prefs 
 		// this.merged = { ...this.merged, ...delta };  NOPE
@@ -609,6 +616,16 @@ class LociPreferences {
 		});
 	}
 
+	// apply and package manager changes.
+	applyPackager(delta={}) {
+		if(delta.packager?.urltext !== undefined) {
+			// urltext defaults to false to indicate unsetness.
+			if(typeof delta.packager.urltext === 'string') {
+				this.fetchExternalPkg(delta.packager.urltext);
+			}
+		}
+	}
+
 	// apply changes to the currently installed menu button[0]
 	applyLauncher(delta={}) {
 		if(delta.menu?.launcher === undefined) return;
@@ -618,8 +635,6 @@ class LociPreferences {
 		menubox.firstElementChild.remove();
 		menubox.prepend(newbutton);
 		this.mergedLauncher = merged;
-		console.log("applyLauncher");
-		console.dir(this.mergedLauncher);
 	}
 
 	askProtectedPrefs(delta={}) {
@@ -739,7 +754,7 @@ class LociPreferences {
 
 		// force a little sanity onto the the thing.
 		try { u = new URL(urltext); } catch (err) {
-			let msg = `📦 '${opt.pkg}': ${err.message}`;
+			let msg = `📦 ${err.message}`;
 			this.menuhandler.update_oob_message(msg);
 			return(Promise.resolve(msg));
 		}
@@ -773,8 +788,9 @@ class LociPreferences {
 
 				// Try an integrate it into the theme systems.
 				let themeno = this.lociterm.lociThemes.findIndex(
-					(x)=>{x.name == blob.name | blob.ui?.themename }
+					(x)=>{ return(x.name == (blob.name || blob.ui?.themename)) }
 				);
+				debugger;
 				if(themeno == -1) {
 					this.lociterm.lociThemes.push(blob);
 				}
@@ -782,7 +798,7 @@ class LociPreferences {
 				// Try an integrate it into the menu systems.
 				if(blob.menu?.inline != undefined) {
 					let menuno = this.lociterm.menuhandler.menuThemes.findIndex(
-						(x)=>{x.name == blob.menu?.inline?.name | blob.name | blob.ui?.themename }
+						(x)=>{ return(x.name == (blob.menu?.inline?.name || blob.name || blob.ui?.themename)) }
 					);
 					if(menuno == -1) {
 						this.lociterm.menuhandler.menuThemes.push(blob.menu.inline)

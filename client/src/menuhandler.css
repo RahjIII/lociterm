@@ -175,7 +175,7 @@ button.menubutton {
 }
 
 .menubutton figure caption {
-    font-size: calc(var(--finger-size) / 4);
+    font-size: calc(var(--finger-size) / 5);
 	width: 100%;
 	height: 100%;
 	margin: 0mm;

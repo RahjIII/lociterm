@@ -41,11 +41,10 @@
 			"name": "Launcher",
 			"label": "Launcher",
 			"text": "≡",
-			"img": "null",
+			"img": false,
 			"color": "contrast-color(var(--menubox-background))",
 			"menubar": "sys_client"
-		},
-		"inline": ""
+		}
 	},
 	"sfx": {
 		"terminalBell": true,
@@ -135,6 +134,8 @@
 			"brightCyan": "#87e4e4",
 			"brightWhite": "#ffffff"
 		}
+	},
+	"packager": {
 	}
 }
 

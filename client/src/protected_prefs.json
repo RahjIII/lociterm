@@ -5,11 +5,11 @@
 		"fontSize": "The size of the UI font"
 	},
 	"menu": {
-		"themename": "The menu style",
+		"themename": "The selected menu style",
 		"fade": "The menubox fadeout",
 		"bgridAnchor": "The location of the button grid",
 		"menusideAnchor": "The location of popup menus",
-		"inline": "To a menu set it provides"
+		"inline": "To a menu style provided inline"
 	},
 	"sfx": {
 		"mcmpPlayAudio": "Whether audio should play",

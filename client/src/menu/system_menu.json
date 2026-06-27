@@ -7,7 +7,7 @@
 			"name": "Launcher",
 			"label": "Launcher",
 			"text": "≡",
-			"image": "null",
+			"img": false,
 			"color": "contrast-color(var(--menubox-background))",
 			"menubar": "sys_client"
 		},

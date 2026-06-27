@@ -113,7 +113,11 @@
 			}
 		],
 		"menu": {
-			"menuboxBackground": "lightgrey"
+			"menuboxBackground": "lightgrey",
+			"launcher": {
+				"img": "./img/X11.png",
+				"text": false
+			}
 		},
 		"ui": {
 			"fontPrefix": "Bitcount Grid Single, LOFont",
@@ -148,7 +152,11 @@
 		],
 		"menu": {
 			"menuboxBackground": "#0000ab",
-			"menuboxForeground": "#49a3b0"
+			"menuboxForeground": "#49a3b0",
+			"launcher": {
+				"text": false,
+				"img": "./img/lociterm96x96.png"
+			}
 		},
 		"ui": {
 			"background": "#000000",

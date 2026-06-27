@@ -25,6 +25,7 @@ import Icons from './icons.svg';
 import LOIcon from './img/lociterm512x512.png';
 import TerminalIcon from './img/bezeltermicon192.png';
 import AmigaIcon from './img/workbench13disk.png';
+import X11Icon from './img/X11.png';
 import * as ObjDeep from './objdeep.js';
 import { NetStat } from './netstat.js';
 
@@ -81,6 +82,7 @@ class MenuHandler {
 		this.mydiv.appendChild(this.create_disclaimer());
 		this.mydiv.appendChild(this.create_connect());
 		this.mydiv.appendChild(this.create_oob_message());
+		this.mydiv.appendChild(this.create_packager());
 		this.mydiv.appendChild(this.netstat.create_netstat());
 
 		// dont loadLogin until lociterm has loaded connectgame
@@ -364,13 +366,13 @@ class MenuHandler {
 	// inside an element if provided, and return the button object.
 	// menubox button json attributes are: 
 	// [label (not 'name'), menubar, send, direct, color, background, text, img, svgid]
-	// Setting text or img to string "null" will ignore them.
+	// Setting text or img to string false will ignore them.
 	create_menubox_button(item,inside=undefined) {
 
 		if(item === undefined) return undefined;
 
-		let item_text = (item.text=='null')?undefined:item.text;
-		let item_img = (item.img=='null')?undefined:item.img;
+		let item_text = (item.text===false)?undefined:item.text;
+		let item_img = (item.img===false)?undefined:item.img;
 		let container = document.createElement('button');
 
 		container.classList.add('menubutton');
@@ -1122,13 +1124,11 @@ class MenuHandler {
 		deets.appendChild(l);
 
 		l = this.create_generic_button(
-			`${menuname}_reset`,
-			"Reset All Preferences",
+			`${menuname}_packager`,
+			"Package Manager",
 			"submit",
 			((e)=>{
-				this.lociterm.pref.reset("init");
-				this.close(menuname);
-				this.open(menuname);
+				this.open("sys_packager");
 			})
 		);
 		deets.appendChild(l);
@@ -1139,6 +1139,7 @@ class MenuHandler {
 		menuitem = this.menuThemes.findIndex(
 			(x)=>x.name == this.lociterm.pref.get("menu.themename")
 		);
+		if(menuitem < 0) menuitem = 0;
 		l = this.create_generic_selector(
 			`${menuname}_select`,
 			"Menu Style",
@@ -1149,6 +1150,37 @@ class MenuHandler {
 			})
 		);
 		deets.appendChild(l);
+
+		// a selector for Icon Anchor
+		field = this.create_anchor_selector(`${menuname}_bgridAnchor-select`,"Button Grid",
+			this.lociterm.pref.get("menu.bgridAnchor"),
+			((e)=>{
+				this.lociterm.pref.set("menu.bgridAnchor",e.srcElement.value);
+			})
+		);
+		deets.appendChild(field);
+
+		// a selector for sidemenu Anchor
+		field = this.create_anchor_selector(`${menuname}_menusideAnchor-select`,"Menus",
+			this.lociterm.pref.get("menu.menusideAnchor"),
+			((e)=>{
+				this.lociterm.pref.set("menu.menusideAnchor",e.srcElement.value);
+			})
+		);
+		deets.appendChild(field);
+
+		// UI Button Fade slider
+		l = this.create_generic_slider(
+			`${menuname}_menufade`,
+			`Menu Transparency`,
+			0.0,1.0,0.05,
+			1.0-this.lociterm.pref.get("menu.fade"),
+			(e)=> {
+				this.lociterm.pref.set("menu.fade",1.0-e.srcElement.value);
+			}
+		);
+		deets.appendChild(l);
+
 
 
 		deets = this.create_generic_details("Sizes",menuname);
@@ -1314,36 +1346,6 @@ class MenuHandler {
 		);
 		deets.appendChild(l);
 		
-		// a selector for Icon Anchor
-		field = this.create_anchor_selector(`${menuname}_bgridAnchor-select`,"Button Grid",
-			this.lociterm.pref.get("menu.bgridAnchor"),
-			((e)=>{
-				this.lociterm.pref.set("menu.bgridAnchor",e.srcElement.value);
-			})
-		);
-		deets.appendChild(field);
-
-		// a selector for sidemenu Anchor
-		field = this.create_anchor_selector(`${menuname}_menusideAnchor-select`,"Menus",
-			this.lociterm.pref.get("menu.menusideAnchor"),
-			((e)=>{
-				this.lociterm.pref.set("menu.menusideAnchor",e.srcElement.value);
-			})
-		);
-		deets.appendChild(field);
-
-		// UI Button Fade slider
-		l = this.create_generic_slider(
-			`${menuname}_menufade`,
-			`Menu Transparency`,
-			0.0,1.0,0.05,
-			1.0-this.lociterm.pref.get("menu.fade"),
-			(e)=> {
-				this.lociterm.pref.set("menu.fade",1.0-e.srcElement.value);
-			}
-		);
-		deets.appendChild(l);
-
 
 
 		// A selector for screenreader hinting.  Its a good idea to leave the
@@ -2025,13 +2027,84 @@ class MenuHandler {
 		this.writeTerminalMsg(msg);
 	}
 
+	create_packager(menuname="sys_packager") {
+
+		let l;
+
+		let handle = this.create_generic_live_window(
+			menuname,
+			"Package Manager",
+			()=>this.create_packager(menuname), // required fn pointer back to this function.
+			"" // whatever is the default for onclose.
+		);
+
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+		let win = handle.content;
+
+		l = document.createElement('p');
+		l.innerText = 
+			"📦 Package URLs must be https:// and the "+
+			"remote web server must be configured for CORS (Cross-Origin Resource "+
+			"Sharing).  If a package fails to load, please check for a CORS "+
+			"configuration issue on the remote server.";
+
+		win.appendChild(l);
+
+		l = this.create_generic_input(
+			`${menuname}_url`,
+			'Package Location',
+			'text', 
+			'Ex: https://lociterm.com/pkgs/test.pkg',
+		);
+		l.addEventListener('keydown', (e)=>{
+			// so that hitting enter on the field applies it.
+			if (e.key === 'Enter') {
+				const urltext = document.getElementById(`${menuname}_url`).value;
+				this.lociterm.pref.set('packager.urltext',urltext);
+				e.preventDefault();
+			}
+		});
+		const urltext = this.lociterm.pref.get('packager.urltext');
+		if( (urltext !== false) && (typeof urltext === 'string') ) {
+			l.childNodes[1].value = urltext;
+		}
+		win.appendChild(l);
+
+		l = this.create_generic_button(
+			`${menuname}_load`,
+			"Apply",
+			"submit",
+			((e)=>{
+				const urltext = document.getElementById(`${menuname}_url`).value;
+				this.lociterm.pref.set('packager.urltext',urltext);
+			})
+		);
+		win.appendChild(l);
+
+		l = this.create_generic_button(
+			`${menuname}_reset`,
+			"Reset All Preferences",
+			"submit",
+			((e)=>{
+				this.lociterm.pref.reset("hard");
+				this.close(menuname);
+				this.open(menuname);
+			})
+		);
+		win.appendChild(l);
+
+
+		return(handle.overlay);
+	}
+
 	event_print(e) {
 		this.lociterm.terminal.write(`🌀\r\n`);
 		this.lociterm.terminal.write(`${e.type}\r\n`);
 		this.lociterm.terminal.write(`${e.data}\r\n`);
 		this.lociterm.terminal.write(`🌀\r\n`);
 	}
-
 
 	create_generic_select(named="",labeled="",oninput="",optlist={false:"Disabled",true:"Enabled"}) {
 		let mydiv;
@@ -2232,9 +2305,6 @@ class MenuHandler {
 	applyMenuNo(index) {
 		let theme = this.menuThemes[index];
 		this.mydiv.insertBefore(this.create_custom_menus(theme),this.mydiv.firstChild);
-		if( this.lociterm.gmcp.mod("LociHotkey") !== undefined) {
-		//	this.lociterm.gmcp.mod("LociHotkey").sendGet();
-		}
 	}
 
 	applyMenuName(name) {

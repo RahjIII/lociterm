@@ -1,0 +1,16 @@
+{
+	"*** NOTE ***": "These preferences may not be dynamically overridden.  Won't even ask.",
+	"menu": {
+		"launcher": {
+			"name": "The name of the launcher announced by screen reader",
+			"menubar": "The menu that the launcher opens",
+			"svgid": "a depreciated inline icon format"
+		}
+	},
+	"xtermoptions": {
+		"screenReaderMode": "If ARIA hinting is enabled"
+	},
+	"packager": {
+		"urltext": "The location of an external Package."
+	}
+}
