@@ -28,6 +28,7 @@ import { LociHotkey } from './gmcp/loci_hotkey.js';
 import { LociMenu } from './gmcp/loci_menu.js';
 import { CharLogin } from './gmcp/char_login.js';
 import { ClientMedia } from './gmcp/mcmp.js';
+import { ClientGui } from './gmcp/clientGui.js';
 
 class GMCP {
 
@@ -40,6 +41,10 @@ class GMCP {
 		// Get us a path back to the parent terminal.
 		this.lociterm = lociterm;
 		this.enabled = false;
+		this.hello = {
+			"client": `${PackageData.name}`,
+			"version": `${PackageData.version}`
+		};
 
 		// These are the GMCP commands that the client knows how to respond to.
 		// the keys MUST be in lower case!
@@ -51,6 +56,7 @@ class GMCP {
 		this.initModule(new LociHotkey(this));
 		this.initModule(new LociMenu(this));
 		this.initModule(new ClientMedia(this));
+		this.initModule(new ClientGui(this));
 	
 		this.inlineDebug = false;
 	}
@@ -138,10 +144,10 @@ class GMCP {
 		this.moduleCount = [];
 		this.enabled = true;
 		// send client hello
-		let obj = new Object();
-		obj.client = `${PackageData.name}`
-		obj.version = `${PackageData.version}`
-		this.send("Core.Hello",obj);
+		//let obj = new Object();
+		//obj.client = `${PackageData.name}`
+		//obj.version = `${PackageData.version}`
+		this.send("Core.Hello",this.hello);
 		// send the supports list.
 		this.sendSupports();
 	}

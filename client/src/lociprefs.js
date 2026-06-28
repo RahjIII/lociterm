@@ -770,7 +770,8 @@ class LociPreferences {
 				}
 			},
 			failure=>{
-				this.menuhandler.update_oob_message(`📦 Package ${failure.message}.  This may be due to an unsupported URL, or a CORS configuration issue on the remote server.`);
+				let msg = `📦 Package ${failure.message}.  This may be due to an unsupported URL, or a CORS configuration issue on the remote server.`;
+				return(Promise.reject(msg));
 			}
 		)
 		.then( pkgdata=>{
@@ -781,16 +782,14 @@ class LociPreferences {
 				try {
 					blob = JSON.parse(pkgdata);
 				} catch {
-					let msg = `📦 Couldn't parse the package.`;
-					this.menuhandler.update_oob_message(msg);
-					return(Promise.resolve(msg));
+					let msg = `📦 Invalid package format.`;
+					return(Promise.reject(msg));
 				}
 
 				// Try an integrate it into the theme systems.
 				let themeno = this.lociterm.lociThemes.findIndex(
 					(x)=>{ return(x.name == (blob.name || blob.ui?.themename)) }
 				);
-				debugger;
 				if(themeno == -1) {
 					this.lociterm.lociThemes.push(blob);
 				}
@@ -813,7 +812,10 @@ class LociPreferences {
 				this.menuhandler.update_oob_message(`📦 Package Loaded.`);
 				return(Promise.resolve(undefined));
 			}
-		);
+		)
+		.catch( error=> {
+			this.menuhandler.update_oob_message(error);
+		});
 	}
 }
 
