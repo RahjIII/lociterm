@@ -130,6 +130,7 @@ class LociPreferences {
 
 		let reflow = false;  // set to true if applyXtermoptions needs to be forced.
 		let updateTextMatchesTerminal = false;
+		const setProperty = ((x,y) => document.documentElement.style.setProperty(x,y));
 
 		// Apply LociTerm elements.
 		if(delta.lociterm) {
@@ -345,6 +346,16 @@ class LociPreferences {
 			
 			if(delta.menu.fade != undefined) {
 				document.documentElement.style.setProperty('--menufade-hidden', delta.menu.fade);
+			}
+
+			if(delta.menu.shrink != undefined) {
+				if(delta.menu.shrink == true) {
+					setProperty('--menushrink-rows','var(--menubox-rows-closed)');
+					setProperty('--menushrink-columns','var(--menubox-columns-closed)');
+				} else {
+					setProperty('--menushrink-rows','var(--menubox-rows-open)');
+					setProperty('--menushrink-columns','var(--menubox-columns-open)');
+				}
 			}
 
 			if(delta.menu.bgridAnchor != undefined) {

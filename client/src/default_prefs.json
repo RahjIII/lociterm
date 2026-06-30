@@ -33,9 +33,10 @@
 	"menu": {
 		"themename": "cardinal",
 		"fade": 0.5,
+		"shrink": true,
 		"bgridAnchor": "tr",
 		"menusideAnchor": "br",
-		"menuboxBackground": "#000000",
+		"menuboxBackground": "#00000080",
 		"menuboxForeground": "var(--ui-text-color)",
 		"launcher": {
 			"name": "Launcher",

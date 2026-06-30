@@ -1,8 +1,4 @@
 ------- TODO --------------
-* osc8 method for mudpkg:// ?
-
-* A place to enter a package url in the ui. 
-
 * gotta make oob style menus stack up.  Can't just have one and done, its
   annoying.  (Welcome to lociterm, preference asks, server lists, they gotta
   stack up somehow.)  And they probably need a 'important' flag or something,
@@ -96,6 +92,8 @@
 * Server drop perms after launch?
 
 ------------- DONE! -----------------
++ A place to enter a package url in the ui. 
+
 + Group the nerfbar preferences in the UI.
 
 + expose menuboxForeground/Background in the menubox definition?

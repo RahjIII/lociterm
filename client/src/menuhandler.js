@@ -59,6 +59,12 @@ class MenuHandler {
 		// system menu button when keyboard focus jumps to the menubox", and is
 		// used externally by this.lociterm.focus.
 		this.lastFocusedBoxButton = undefined;
+		// storing the menubox geometry becase the menubox buttons need access
+		// to it when setting up keyboard navigation.  
+		this.menuboxgeom = {
+			width: 1,
+			height: 1
+		};
 
 	}
 
@@ -370,6 +376,8 @@ class MenuHandler {
 	create_menubox_button(item,inside=undefined) {
 
 		if(item === undefined) return undefined;
+		let mbw = this.menuboxgeom.width
+		let mbh = this.menuboxgeom.height
 
 		let item_text = (item.text===false)?undefined:item.text;
 		let item_img = (item.img===false)?undefined:item.img;
@@ -452,26 +460,26 @@ class MenuHandler {
 				sib = e.currentTarget.previousSibling;
 			} else if (e.key === "ArrowUp") {
 				sib = e.currentTarget.previousSibling;
-				for( let i=1; (sib) && (i<menubox.width); i++) {
+				for( let i=1; (sib) && (i<mbw); i++) {
 					sib = sib.previousSibling;
 				}
 				if( sib === null ) {
 					// Fell off the edge- go the long way around.
 					sib = e.currentTarget.previousSibling;
-					let skip = (menubox.width * (menubox.height -1))
+					let skip = (mbw * (mbh -1))
 					for( let i=0; (sib) && (i<skip); i++) {
 						sib = sib.nextSibling;
 					}
 				}
 			} else if (e.key === "ArrowDown") {
 				sib = e.currentTarget.nextSibling;
-				for( let i=1; (sib) && (i< menubox.width); i++) {
+				for( let i=1; (sib) && (i< mbw); i++) {
 					sib = sib.nextSibling;
 				}
 				if(sib === null) {
 					// Fell off the edge- go the long way around.
 					sib = e.currentTarget.nextSibling;
-					let skip = (menubox.width * (menubox.height -1))
+					let skip = (mbw * (mbh -1))
 					for( let i=0; (sib) && (i<skip); i++) {
 						sib = sib.previousSibling;
 					}
@@ -549,24 +557,65 @@ class MenuHandler {
 	// Add the Menubox definition to the DOM.
 	create_menubox(menubox) {
 
+		const setProperty = ((x,y) => document.documentElement.style.setProperty(x,y));
+
 		let box = document.createElement('nav');
 		box.setAttribute("aria-label","Main Button Grid");
 		box.setAttribute("role","menu");
 		box.setAttribute("tabindex",-1);
 		box.id='menubox';
 		box.classList.add('menugrid');
+		box.classList.add('shrinkable');
 		let width = menubox.width;
 		let height = menubox.height;
-		box.style.gridTemplateRows = `repeat(${height}, 1fr)`;
-		box.style.gridTemplateColumns =`repeat(${width},1fr)`;
-		box.style.direction = 'rtl';
+		this.menuboxgeom.width = width;
+		this.menuboxgeom.height = height;
+
+		// --menubox-buttonsize is the button width/height + 2* the margin
+		// size.  If you change those, change this.  Sorry.
+		setProperty( 
+			'--menubox-buttonsize', 
+			'calc(1.5*var(--finger-size))'
+		);
+		let mbs = 'var(--menubox-buttonsize)';
+		// using repeat() in css seems pretty buggy in chrome when doing
+		// animation transistions, so these loops do an explicit repeat.
+		let arg = "";
+		for(let i=0;i<width;i++) { arg += mbs; }
+		setProperty( '--menubox-columns-open', arg);
+
+		arg = "";
+		for(let i=0;i<height;i++) { arg += mbs; }
+		setProperty( '--menubox-rows-open', arg);
+
+		arg = mbs;
+		for(let i=1;i<width;i++) { arg += "0px "; }
+		setProperty( '--menubox-columns-closed',arg);
+
+		arg = mbs;
+		for(let i=1;i<height;i++) { arg += "0px "; }
+		setProperty( '--menubox-rows-closed', arg);
+
+		if( this.lociterm.pref.get("menu.shrink") === true ) {
+			setProperty( '--menushrink-rows', 'var(--menubox-rows-closed)');
+			setProperty( '--menushrink-columns', 'var(--menubox-columns-closed)');
+		} else {
+			setProperty( '--menushrink-rows', 'var(--menubox-rows-open)');
+			setProperty( '--menushrink-columns', 'var(--menubox-columns-open)');
+		}
 
 		let buttons = menubox.buttons;
 		const launcher = this.create_menubox_launcher(buttons[0],box);
 		launcher.id = "menubox_launcher";
 
+
+		// if there are too many buttons defined for the size of the menu box,
+		// it may be that the custom menu designer didn't realize that the
+		// launcher button will always be there.
+		let start = Math.max(0,buttons.length - (width * height)) +1;
+
 		this.lociterm.pref.mergedLauncher = buttons[0];
-		for(let i=1; i<buttons.length; i++) {
+		for(let i=start; i<buttons.length; i++) {
 			let item = buttons[i];
 			this.create_menubox_button(item,box);
 		}
@@ -1181,6 +1230,16 @@ class MenuHandler {
 		);
 		deets.appendChild(l);
 
+		// shrinkable menubox
+		l = this.create_generic_checkbox(
+			`${menuname}_menushrink`,
+			"Hide Button Grid",
+			this.lociterm.pref.get("menu.shrink"),
+			((e)=>{
+				this.lociterm.pref.set("menu.shrink",e.srcElement.checked);
+			})
+		);
+		deets.appendChild(l);
 
 
 		deets = this.create_generic_details("Sizes",menuname);
@@ -1499,18 +1558,6 @@ class MenuHandler {
 		// the input is is children[0] of the generic checkbox.
 		inside.appendChild(l);
 
-		// copyMessagesInline
-		l = this.create_generic_checkbox(
-			`${menuname}_copyMessagesInline`,
-			"Inline status messages",
-			this.lociterm.pref.get("lociterm.copyMessagesInline"),
-			((e)=>{
-				this.lociterm.pref.set("lociterm.copyMessagesInline",e.srcElement.checked);
-			})
-		);
-		// the input is is children[0] of the generic checkbox.
-		inside.appendChild(l);
-
 		// Show terminal scroll bar
 		l = this.create_generic_checkbox(
 			`${menuname}_termScrollBar`,
@@ -1518,6 +1565,50 @@ class MenuHandler {
 			!this.lociterm.pref.get("ui.termScrollBar"),
 			((e)=>{
 				this.lociterm.pref.set("ui.termScrollBar",!e.srcElement.checked);
+			})
+		);
+		inside.appendChild(l);
+
+		// This only works for keystrokes that go directly into the xtermjs
+		// component.  Would take more plumbing to get it to work with the
+		// nerfbar and menubox, so for now, leaving it out.
+		// 
+		// Show on input 
+		// l = this.create_generic_checkbox(
+		// 	`${menuname}_scrollOnUserInput`,
+		// 	"Scroll on Activity",
+		// 	this.lociterm.pref.get("xtermoptions.scrollOnUserInput"),
+		// 	((e)=>{
+		// 		this.lociterm.pref.set("xtermoptions.scrollOnUserInput",e.srcElement.checked);
+		// 	})
+		// );
+		// inside.appendChild(l);
+
+		l = this.create_generic_input(
+			`${menuname}_scrollback`,
+			"Scroll Back Lines",
+			"number",
+			"0 - 5000",
+			((e)=>{
+				let num = parseInt(e.target.value,10);
+				num = Math.max(0,Math.min(5000,num));
+				e.target.value = `${num}`;
+				this.lociterm.pref.set(
+					"xtermoptions.scrollback",
+					num
+				)
+			})
+		);
+		l.childNodes[1].value = this.lociterm.pref.get("xtermoptions.scrollback");
+		inside.appendChild(l);
+
+		// copyMessagesInline
+		l = this.create_generic_checkbox(
+			`${menuname}_copyMessagesInline`,
+			"Inline status messages",
+			this.lociterm.pref.get("lociterm.copyMessagesInline"),
+			((e)=>{
+				this.lociterm.pref.set("lociterm.copyMessagesInline",e.srcElement.checked);
 			})
 		);
 		inside.appendChild(l);
