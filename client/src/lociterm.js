@@ -56,7 +56,9 @@ const Command = {
 	MORE_INFO: 9,
 	GAEOR: 10,
 	NETSTAT: 11,
-	CHARSET: 12
+	CHARSET: 12,
+	CURSED: 13,  // ha ha -jsj
+	AFK: 14
 };
 
 const EchoMode = {
@@ -167,6 +169,9 @@ class LociTerm {
 		this.serializeaddon = new SerializeAddon();
 		this.terminal.loadAddon(this.serializeaddon);
 		this.serializeInit(mydiv.id);
+
+		// init the afk monitor
+		this.afkInit(mydiv.id);
 
 		// Implicit web link stuff.
 		this.webLinksAddon = new WebLinksAddon();
@@ -418,15 +423,10 @@ class LociTerm {
 				}
 				break;
 			case 3:  // CLOSED
-				// this.connect();
-				/* no break! */
-				this.menuhandler.update_connect_message(`🌀 Reconnecting to LociTerm...`);
 				this.reconnect_delay = 0;
 				this.reconnect();
 				break;
 			case 0: // CONNECTING
-				this.menuhandler.update_connect_message(`🌀 Connecting to LociTerm...`);
-				setTimeout( ()=>{this.sendMsg();} , 100 );
 				break;
 			case 2: // CLOSING
 				// if for some reason
@@ -529,7 +529,9 @@ class LociTerm {
 	connect(url=this.url) {
 
 		if(this.socket != undefined) {
-			if(this.socket.readyState == 1) { // OPEN
+			if( (this.socket.readyState == 0) || // connecting
+				(this.socket.readyState == 1) // open
+			) { 
 				/* don't re-open on top of soemthing. */
 				return;
 			}
@@ -572,6 +574,11 @@ class LociTerm {
 			this.autoreconnect = false;
 			this.socket.close();
 			return;
+		} else if(how == "frozen") {
+			this.autoreconnect = true;
+			this.reconnect_delay = 0;
+			this.socket.close();
+			return;
 		} else if(how == "remote") {
 			this.sendMsg(Command.DISCONNECT,"");
 			return;
@@ -606,14 +613,14 @@ class LociTerm {
 
 	reconnect() {
 		if (this.socket != undefined) {
-			if (this.socket.readyState == 1) { 
+			if ( (this.socket.readyState == 1) ) { 
 				this.reconnect_delay = 0;
 				return;
 			}
 		}
 		//console.log(`Reconnect in ${this.reconnect_delay}`);
 		//this.menuhandler.update_connect_message(`🔁Trying to reconnect...`);
-
+		
 		setTimeout(() => this.connect() , this.reconnect_delay); 
 		if(this.reconnect_delay == 0) {
 			this.reconnect_delay = 1000;
@@ -916,18 +923,23 @@ class LociTerm {
 		console.log(`-- LociTerm WebSocket Close --`);
 		this.menuhandler.resetLiveLauncherIcon();
 		
+		this.menuhandler.update_connect_message(`🌀 Disconnected from LociTerm.`);
 		if( (this.reconnect_key) && 
 			(this.reconnect_key.reconnect) &&
 			(this.reconnect_key.reconnect != "") &&
 			(this.autoreconnect == true) 
 		) {
-			this.reconnect();
+			if(document.visibilityState == "visible") {
+				this.reconnect();
+			}
+			return;
 		} else {
-			this.menuhandler.update_connect_message(`🌀 Disconnected from LociTerm.`);
 			// this.terminal.write(`\r\n┅┅┅┅┅ Disconnected ┅┅┅┅┅\r\n`);
 			this.autoreconnect = true;
 			this.reconnect_delay = 0;
+			return;
 		}
+		this.reconnect_delay = 0;
 	}
 
 	onSocketError(e) {
@@ -1026,6 +1038,26 @@ class LociTerm {
 		if(data !== null) {
 			this.terminal.write(data);
 		} 
+	}
+
+	// use the page lifecycle events to inform the server
+	afkInit(id) {
+		const events = [ "visibilitychange","pageshow","pagehide", "resume", "freeze", "pagehide"];
+
+		events.forEach( (i)=> {
+			window.addEventListener(i,
+				(e)=>{
+					const msg = {
+						type: i,
+						visibilityState: document.visibilityState,
+						persisted: e.persisted,
+						focused: document.hasFocus()
+					}
+					this.sendMsg(Command.AFK,JSON.stringify(msg));
+				},
+				{ capture: true }
+			);
+		});
 	}
 
 	// reaload() - Forces a refresh of the javascript application.  Called

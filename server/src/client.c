@@ -43,6 +43,7 @@ int loci_client_json_cmd_parse(proxy_conn_t *pc,char *in, size_t len);
 void loci_client_send_key(proxy_conn_t *pc);
 void loci_client_game_list(proxy_conn_t *pc, char *msg);
 void loci_client_more_info(proxy_conn_t *pc, char *msg);
+void loci_client_afk(proxy_conn_t *pc, char *msg);
 
 /* locals */
 
@@ -194,6 +195,13 @@ int loci_client_parse(proxy_conn_t *pc, char *in, size_t len) {
 			/* inform the game of client side change*/
 			loci_proxy_set_charset(pc,s);
 			loci_game_send_charset(pc);
+			free(s);
+			return(0);
+		case AFK:
+			s = (char *)malloc(len);
+			memset(s, 0, len);  
+			memcpy(s,msg,msglen);
+			loci_client_afk(pc,s);
 			free(s);
 			return(0);
 		case OLD_LOCITERM:
@@ -383,6 +391,7 @@ int callback_loci_client(struct lws *wsi, enum lws_callback_reasons reason,
 		break;
 
 	case LWS_CALLBACK_WS_PEER_INITIATED_CLOSE:
+		locid_debug(DEBUG_CLIENT,pc,"client initiated close");
 		set_client_state(pc,PRXY_DOWN);
 		break;
 
@@ -566,6 +575,33 @@ void loci_client_more_info(proxy_conn_t *pc, char *msg) {
 
 	loci_client_send_cmd(pc,MORE_INFO,jstr,strlen(jstr));
 	json_object_put(jobj);
+
+	return;
+}
+
+/* msg is a jobj string of host/port/ssl. */
+void loci_client_afk(proxy_conn_t *pc, char *msg) {
+
+	json_object *request;
+
+	locid_debug(DEBUG_CLIENT,pc,"AFK %s",msg);
+
+	if(!(request = json_tokener_parse(msg))) {
+		locid_debug(DEBUG_CLIENT,pc,"%s Bad status %s", pc->client->hostname,msg);
+		return;
+	}
+
+	char *visibilityState = json_object_get_string(
+		json_object_object_get(request,"visibilityState")
+	);
+
+	if(!strcmp(visibilityState,"hidden")) {
+		set_client_afk(pc,1);
+	} else {
+		set_client_afk(pc,0);
+	}
+	
+	json_object_put(request);
 
 	return;
 }

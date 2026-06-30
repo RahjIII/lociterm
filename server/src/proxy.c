@@ -241,6 +241,16 @@ void set_client_state(proxy_conn_t *pc, proxy_state_t state) {
 	);
 }
 
+void set_client_afk(proxy_conn_t *pc, int status) {
+	if(status == 1) {
+		loci_environment_update(pc, TELNET_ENVIRON_VALUE, "CLIENT_STATE", "AFK");
+	} else {
+		loci_environment_update(pc, TELNET_ENVIRON_VALUE, "CLIENT_STATE",
+			get_proxy_state_str(get_client_state(pc))
+		);
+	}
+}
+
 int security_checked(proxy_conn_t *pc,int security_flags) {
 	int old_check = pc->game->check_protocol;
 	pc->game->check_protocol &= ~(security_flags);

@@ -42,6 +42,8 @@
 #define GAEOR 10
 #define NETSTAT 11
 #define CHARSET 12
+#define CURSED 13
+#define AFK 14
 /* OLD_* are special reserved numbers, used to detect connection from lociterm
  * 1.0, which doesn't have a HELLO message. */
 #define OLD_LOCITERM_OUTPUT 48

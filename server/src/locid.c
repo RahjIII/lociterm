@@ -56,8 +56,8 @@ struct locid_conf *config;
 static	struct lws_context *locid_default_lws_context;
 
 static const lws_retry_bo_t retry = {
-	.secs_since_valid_ping = 3,
-	.secs_since_valid_hangup = 10,
+	.secs_since_valid_ping = 30,
+	.secs_since_valid_hangup = 300,
 };
 
 static struct lws_protocols protocols[] = {

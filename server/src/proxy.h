@@ -113,6 +113,7 @@ proxy_state_t get_game_state(proxy_conn_t *pc);
 proxy_state_t get_client_state(proxy_conn_t *pc);
 void set_game_state(proxy_conn_t *pc, proxy_state_t state);
 void set_client_state(proxy_conn_t *pc, proxy_state_t state);
+void set_client_afk(proxy_conn_t *pc, int status);
 char *get_proxy_state_str(proxy_state_t state);
 int security_checked(proxy_conn_t *pc,int security_flags);
 void security_require(proxy_conn_t *pc,int security_flags,int pulses);
