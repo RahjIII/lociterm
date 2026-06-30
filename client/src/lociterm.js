@@ -734,6 +734,7 @@ class LociTerm {
 						this.endpoint = undefined;
 						this.connectgame.wants_to_select = false;
 						this.menuhandler.update_oob_message(`🔀 Endpoint closed.`);
+						this.menuhandler.resetLiveLauncherIcon();
 					} else {
 						this.reconnect_key = robj;
 						this.endpoint = robj.endpoint;
@@ -779,6 +780,10 @@ class LociTerm {
 					} else {
 						this.menuhandler.close("sys_oob_message");
 					}
+				}
+
+				if(robj.icon !== undefined) {
+					this.menuhandler.setLiveLauncherIcon(robj.icon);
 				}
 
 				// Save the reconnect key to storage.
@@ -909,6 +914,8 @@ class LociTerm {
 
 	onSocketClose(e) {
 		console.log(`-- LociTerm WebSocket Close --`);
+		this.menuhandler.resetLiveLauncherIcon();
+		
 		if( (this.reconnect_key) && 
 			(this.reconnect_key.reconnect) &&
 			(this.reconnect_key.reconnect != "") &&
@@ -1004,7 +1011,7 @@ class LociTerm {
 	}
 
 	serializeInit(id) {
-		window.onbeforeunload = ( ()=> {
+		window.onbeforeunload = ( (e)=> {
 			this.serializeSave(id);
 		});
 	}

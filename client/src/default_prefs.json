@@ -39,6 +39,7 @@
 		"menuboxBackground": "#00000080",
 		"menuboxForeground": "var(--ui-text-color)",
 		"launcher": {
+			"live": true,
 			"name": "Launcher",
 			"label": "Launcher",
 			"text": "≡",

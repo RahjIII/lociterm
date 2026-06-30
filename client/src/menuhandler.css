@@ -61,7 +61,7 @@
 #menubox:hover,
 #menubox:active {
 	opacity: 1.0;
-	transition: opacity 0.25s ease-in-out, grid-template-rows 0.25s ease-in-out, grid-template-columns 0.25s ease-in-out;
+	transition: opacity 0.25s ease-in-out, grid-template-rows 0.15s ease-in-out 0.1s, grid-template-columns 0.15s ease-in-out 0.1s;
 	grid-template-rows: var(--menubox-rows-open);
 	grid-template-columns: var(--menubox-columns-open);
 }

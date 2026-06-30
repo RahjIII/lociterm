@@ -1,4 +1,6 @@
 ------- TODO --------------
+* look at page lifecycle api for freeze detection.
+
 * gotta make oob style menus stack up.  Can't just have one and done, its
   annoying.  (Welcome to lociterm, preference asks, server lists, they gotta
   stack up somehow.)  And they probably need a 'important' flag or something,

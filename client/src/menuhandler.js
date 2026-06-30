@@ -371,7 +371,7 @@ class MenuHandler {
 	// create a single menubox button from a button item definition.  append it
 	// inside an element if provided, and return the button object.
 	// menubox button json attributes are: 
-	// [label (not 'name'), menubar, send, direct, color, background, text, img, svgid]
+	// [label (not 'name'), menubar, send, direct, color, background, text, img, svgid, live, liveicon]
 	// Setting text or img to string false will ignore them.
 	create_menubox_button(item,inside=undefined) {
 
@@ -381,6 +381,8 @@ class MenuHandler {
 
 		let item_text = (item.text===false)?undefined:item.text;
 		let item_img = (item.img===false)?undefined:item.img;
+		let item_live = (item.live===false)?undefined:item.live;
+		let item_liveicon = (item.liveicon===false)?undefined:item.liveicon;
 		let container = document.createElement('button');
 
 		container.classList.add('menubutton');
@@ -416,6 +418,13 @@ class MenuHandler {
 		if( item.background !== undefined) {
 			container.style.background = item.background;
 		}
+		
+		if(this.lociterm.pref.get("menu.launcher.live") == true) {
+			if(item_liveicon !== undefined) {
+				item_img = item_liveicon;
+				item_text = undefined;
+			}
+		}
 
 		if( item_text !== undefined && item_img === undefined) {
 			container.innerText = item.text;
@@ -426,7 +435,7 @@ class MenuHandler {
 			let fig = document.createElement('figure');
 			let img = document.createElement('img');
 			fig.appendChild(img);
-			img.src = item.img;
+			img.src = item_img;
 			img.onerror = ((e)=>{ e.currentTarget.onerror=null; e.currentTarget.src = TerminalIcon; });
 			if (item_text !== undefined) {
 				let cap = document.createElement('caption');
@@ -1237,6 +1246,17 @@ class MenuHandler {
 			this.lociterm.pref.get("menu.shrink"),
 			((e)=>{
 				this.lociterm.pref.set("menu.shrink",e.srcElement.checked);
+			})
+		);
+		deets.appendChild(l);
+
+		// live launcher
+		l = this.create_generic_checkbox(
+			`${menuname}_livelauncher`,
+			"Live Launcher Icon",
+			this.lociterm.pref.get("menu.launcher.live"),
+			((e)=>{
+				this.lociterm.pref.set("menu.launcher.live",e.srcElement.checked);
 			})
 		);
 		deets.appendChild(l);
@@ -2440,6 +2460,18 @@ class MenuHandler {
 			this.lociterm.terminal.write(`\r\n`);
 		}
 		this.lociterm.terminal.write(`〖${now.toLocaleTimeString()} - ${msg}〗\r\n`);
+	}
+
+	setLiveLauncherIcon(urltext) {
+		if(this.lociterm.pref.get("menu.launcher.live") == true) {
+			const delta = { menu: { launcher: { liveicon: `${urltext}` } } };
+			this.lociterm.pref.applyLauncher(delta);
+		}
+	}
+
+	resetLiveLauncherIcon() {
+		let delta = { menu: { launcher: { liveicon: false } } };
+		this.lociterm.pref.apply(delta);
 	}
 	
 
