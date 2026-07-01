@@ -201,7 +201,14 @@ class LociPreferences {
 						const fontArray = [...document.fonts];
 						for (let face of spec.fontFamily.split(", ")) {
 							face = face.split(':')[0].toLowerCase();
-							const font = fontArray.find((x) => x.family.toLowerCase() == face);
+							let font = fontArray.find((x) => x.family.toLowerCase() == face);
+							if(font == undefined) {
+								// firefox is putting some font names into
+								// fontArray wrapped in quotes.
+								font = fontArray.find(
+									(x) => x.family.toLowerCase() == `"${face}"`
+								);
+							}
 
 							if(font == undefined) {
 								// the font isn't registered yet.
