@@ -378,7 +378,7 @@
 		}
 	},
 	{
-		"name": "Futuretest",
+		"name": "Futuristic",
 		"fonts": [
 			{
 				"googleImport": "https://fonts.googleapis.com/css2?family=Bitcount+Grid+Single:wght@100..900&family=Orbitron&display=swap"
@@ -387,22 +387,6 @@
 		"menu": {
 			"launcher": {
 				"text": "👽"
-			},
-			"inline": {
-				"label": "Futuretest",
-				"name": "Futuretest",
-				"menubox": {
-					"width": 2,
-					"height": 1,
-					"buttons": [
-						{
-							"name": "Hotkey",
-							"menubar": "sys_hotkey",
-							"text": "✨",
-							"color": "Yellow"
-						}
-					]
-				}
 			}
 		},
 		"ui": {
@@ -425,9 +409,6 @@
 		},
 		"sfx": {
 			"mcmpPlayAudio": true
-		},
-		"lociterm": {
-			"linksOpenImmediately": true
 		},
 		"crtoptions": {
 			"enabled": false

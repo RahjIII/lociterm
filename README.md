@@ -199,7 +199,7 @@ CLI options to the server can be shown with `locid -h`  .
         -A / --approve <id>  Mark game approved
         -R / --redact <id>   Mark game redacted
         -B / --ban <id>      Mark game banned
-        -M / --merge A,B     Move B's endpoints to A
+        -M / --move A,B      Move B's endpoints to A
         -D / --delete <id>   Remove game from DB
 
 

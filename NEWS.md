@@ -1,5 +1,33 @@
 ## What's New
 
+### Version 2.19.0
+
+- User Interface menu re-organized.  Terminal Settings moved into the the User
+  Interface menu.
+
+- Live launcher menu button prefrence.  The 'gear menu' is now called the
+  'launcher', and by default it looks like a standard stacked menu icon instead
+  of the old svg gear icon.  If the game provides an MSSP ICON, that icon is
+  used as the menu icon while the game connection is up.
+
+- Auto collapsing menubox preference.  After losing focus and fading into the
+  background, the menubox can auto collapse down to a single icon to further
+  save screen space.
+
+- External theme/configuration package support available in client and on url.
+  **Documentation for the package format is TBD.**
+
+- Themes can support external google style web-fonts.
+
+- Nerfbar has new option to hide extra touch controls.
+
+- Terminal has options for scroll-on-input and the scrollback buffer size.
+
+- Connection re-establishment has been improved on mobile browsers, should be
+  more transparent and faster to resume after a client freeze event.
+
+- Added new stock themes with external font loads.
+
 ### Version 2.18.0
 
 - Stopped saving every single MSSP data blob in the MSSP table.  Now saving

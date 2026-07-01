@@ -951,10 +951,6 @@ class LociTerm {
 		console.log(`Socket Error, ready state ${this.socket.readyState}, Reconnect in ${this.reconnect_delay}`);
 	}
 
-	debug() {
-		debugger
-	}
-
 	resetTerm() {
 		this.terminal.reset();
 		this.terminal.clear();
