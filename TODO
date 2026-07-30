@@ -1,5 +1,24 @@
 ------- TODO --------------
-* gotta make oob style menus stack up.  Can't just have one and done, its
+* Check in login window for gmcp even being supported.
+
+* Auth- maybe there should be a seperate button for auto-reconnect.
+
+* Auth- auto-login should not offer token OR saved oauth.
+
+* Auth- move status to bottom, and style it.
+
+* Auth- signed in with username/password, show only username (not password) 
+
+* Auth- signed in with account, show account and character in diff fields.
+
+* Auth- show connected status along with auth status?
+
+* Auth- onchange for username/password probably in order, or an apply button.
+
+* Auth- fix the url window withdraw problem.  sys_askurlauth
+
+
+* !! gotta make oob style menus stack up.  Can't just have one and done, its
   annoying.  (Welcome to lociterm, preference asks, server lists, they gotta
   stack up somehow.)  And they probably need a 'important' flag or something,
   cause some don't need to stay open.

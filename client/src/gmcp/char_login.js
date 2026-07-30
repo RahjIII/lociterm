@@ -2,7 +2,7 @@
 // Created: Wed Apr  3 05:34:00 PM EDT 2024
 // $Id: char_login.js,v 1.1 2024/12/06 04:59:51 malakai Exp $
 
-// Copyright © 2024 Jeff Jahr <malakai@jeffrika.com>
+// Copyright © 2026 Jeff Jahr <malakai@jeffrika.com>
 //
 // This file is part of LociTerm - Last Outpost Client Implementation Terminal
 //
@@ -28,100 +28,356 @@ class CharLogin {
 
 		this.codeName = "CharLogin"; 
 		this.moduleName = "Char.Login"; 
-		this.moduleVersion  = "1";
+		this.moduleVersion  = "2";
 
 		this.charLoginTypes = { type: [] };
-		this.charLoginRequested = false;
+		this.charLoginRequested = undefined; // set to a supported type when chosen
+		this.serverVersion = 1;
+
+		this.authenticated = false;
+		this.auth = undefined;
+		this.authvia = undefined;
+		this.oauthparams = undefined; // set url nonce and provider when recieved.
 	
-		// Init the module callbacks.  The m variable is the JSON object
-		// corresponding to the GMCP message.
+		// Init the module callbacks.  Note that these are the GMCP "server →
+		// client" messages.  The m variable is the JSON object corresponding
+		// to the GMCP message.  
 		this.gmcp.addCommand("char.login.default",(m) => this.charLoginDefault(m));
+		this.gmcp.addCommand("char.login.url",(m) => this.charLoginUrl(m));
+		this.gmcp.addCommand("char.login.token",(m) => this.charLoginToken(m));
 		this.gmcp.addCommand("char.login.result",(m) => this.charLoginResult(m));
 
 	}
 
 	init() {
+		this.authenticated = false;
+		this.auth = undefined;
+
+		if(document.getElementById("sys_askurlauth") == null) {
+			this.gmcp.lociterm.menuhandler.mydiv.appendChild(
+				this.create_askUrlAuth("sys_askurlauth")
+			); 
+		}
 	}
 
 	goodbye() { 
+		this.authenticated = false;
+		this.auth = undefined;
 	}
 
 	// Functions called by gmcp.addCommand handler should go here.
-	// this indicates a start of authentication request.
+
+	// this indicates a start of authentication request. It sets the this.auth
+	// parameters.
 	charLoginDefault(message) {
 
 		let lociterm = this.gmcp.lociterm;
 		this.charLoginTypes = message;
 
-		console.log("GMCP Login requested.");
-		this.charLoginRequested = true;
-		// check if the type is supported.
-		if( (this.charLoginTypes.type != undefined) &&
-			(this.charLoginTypes.type.indexOf('password-credentials') != -1)
-		) {
-			if(lociterm.menuhandler.getLoginUsername() != "") {
-				if(lociterm.menuhandler.getLoginPassword() != "") {
-					if(lociterm.menuhandler.getLoginAutologin() == true) {
-					// ok to send.
-					lociterm.menuhandler.sendlogin();
-					} else {
-						// open up the login window for manual login.
-						lociterm.menuhandler.open("sys_loginbox")
-					}
-				} else {
-					// open up the login window for password re-entry
-					lociterm.menuhandler.open("sys_loginbox")
-				}
-			} else {
-				// Cancel the login attempt, they never entered a username.
-				// (Could open the window up here instead, but then newbies
-				// would always experience a login window they couldn't use,
-				// and oldbies who don't want to use the client login feature
-				// would always have to dismiss it.  I think it plays better
-				// leaveing gmcp login as a feature returning players enable.
-				this.charLoginCancel({});
-			}
-		} else {
-			// ooops we don't support that type.
-			this.charLoginCancel({});
+		// Char.Login 2 has a version string that we can check, Char.Login 1
+		// does not.
+		if( this.charLoginTypes.version !== undefined ) {
+			this.serverVersion = this.charLoginTypes.version;
 		}
+		console.log(`GMCP Login version ${this.serverVersion} requested.`);
+
+		// check if the type is supported.
+		if( (this.charLoginTypes.type == undefined) ) {
+			// ooops we don't support that type.
+			console.log("GMCP Login, server didn't send any login types.");
+			this.charLoginCancel({});
+			return;
+		}
+
+		// Get our authentication record for this endpoint
+		this.auth = this.gmcp.lociterm.authmgr.getAuth();
+
+		const logintype = this.charLoginTypes.type;
+
+		if( this.auth.disabled === true ) {
+			console.log("Authmgr says automatic login is disabled.");
+			this.charLoginCancel();
+			return;
+		}
+
+		// If there's a token available, that's the one to use.
+		if ((this.auth.token !== undefined) &&
+			(this.auth.account !== undefined) 
+		) {
+			console.log("Authmgr returned a token for account ${auth.account}");
+			this.gmcp.send("Char.Login.Reconnect", { 
+				account: this.auth.account,
+				token: this.auth.token
+			});
+			return;
+		}
+
+		for (const proto of logintype) {
+			this.authvia = proto;
+			if( proto == 'password-credentials' ) {
+				// do password-credentials login
+				// 
+				// Could open the window and prompt for a username,  but then
+				// newbies would always experience a login window they couldn't
+				// use, and oldbies who don't want to use the client login
+				// feature would always have to dismiss it.  I think it plays
+				// better leaveing gmcp login as a feature that returning
+				// players enable.
+				//
+				// Full auto-login
+				if( (this.auth.username !== undefined) &&
+					(this.auth.password !== undefined)
+				) {
+					this.gmcp.send("Char.Login.Credentials", { 
+						account: this.auth.username,
+						password: this.auth.password,
+						version: this.moduleVersion
+					});
+					return;
+				} 
+
+				// There's a username, but no password.  Deal with that.
+				if( (this.auth.username !== undefined) ) {
+					// open up the login window for manual login.
+					// FIXME
+					lociterm.menuhandler.open("sys_loginbox")
+					return;
+				}
+
+				// nope, not ready.
+				console.log(`GMCP Login ${proto} not ready.`);
+
+			} else if( proto == 'oauth' ) {
+				// do oauth login (if there had been a token, it would have
+				// already been sent.)
+
+				// Full auto-login
+				if( (this.auth.account !== undefined) &&
+					(this.auth.provider !== undefined)
+				) {
+					this.gmcp.send("Char.Login.Credentials", { 
+						account: this.auth.account,
+						provider: this.auth.provider,
+						version: this.moduleVersion
+					});
+					return;
+				}
+
+				// nope, not ready.
+				console.log(`GMCP Login ${proto} not ready.`);
+
+			} else {
+				// ooops we don't support that type.
+				console.log(`GMCP Login ${proto} not supported.`);
+			}
+			this.authvia = undefined;
+		}
+
+		// There was no supported method we could use, and silence is NOT
+		// golden.  We have to inform the server that we don't have the right
+		// stuff right now, and it should take over for inband auth.
+		console.log(`GMCP No login protocols were ready for use.`);
+		this.charLoginCancel();
+		return;
 	}
 
+	// This result message indicates the success or failure of the
+	// authentication attempt.
 	charLoginResult(message) {
-		// end the request. 
+		
+		if(this.auth === undefined) {
+			// We no longer have (or never had) auth creds for this session.
+			console.error(`Char.Login.Result message recieved out of sequence?`);
+			return;
+		}
+
 		let lociterm = this.gmcp.lociterm;
 
 		if( (message.success != undefined) &&
-			(message.success == false) 
+			((message.success == false) || 
+				(message.success == 'false') // GMCP===ARRGH.
+			)
 		) {
-			lociterm.menuhandler.voidLoginAutologin();
+			this.authenticated = false;
+
+			// Let authmgr know that its credentials didn't work.  It may want
+			// to revoke a token, or try to take some other kind of action to
+			// break a login failure cycle.
+			this.gmcp.lociterm.authmgr.authRejected(this.auth);
+		
 			console.log("GMCP Login Failed: " + message.message);
 			lociterm.menuhandler.update_oob_message(
 				`⛔ ${message.message}`
 			);
+		} else {
+			this.authenticated = true;
 		}
+		// Do not let go of the auth credentials.  A token message is allowed
+		// to come any time after the result for key rotation and invalidation
+		// purposes.
+		// this.auth == undefined;  NO!
+		let now = new Date();
+		this.auth.last = now.toISOString();
+		this.gmcp.lociterm.authmgr.updateAuth(this.auth);
 	}
 	
 
 	// Put functions to be called directly by other parts of lociterm here.
 
-	// cancel the login attempt. 
-	charLoginCancel(message) {
-		if(this.charLoginRequested == true) {
-			console.log("GMCP Login canceled.");
-			this.gmcp.send("Char.Login.Credentials",{});
-			// No, don't forget about the request in case of a request.
-			// this.charLoginRequested = false;
-		}
+	// client cancels the login attempt. 
+	charLoginCancel() {
+		this.authenticated = false;
+		console.log("GMCP Login canceled.");
+		this.gmcp.send("Char.Login.Credentials",{});
 	}
 
-	// send the name and login via GMCP
-	sendCharLoginCredentials(account,password) {
+	// parse the server Char.Login.URL message
+	charLoginUrl(message) {
 
-		let obj = new Object();
-		obj.account = account;
-		obj.password = password;
-		this.gmcp.send("Char.Login.Credentials",obj);
+		let lociterm = this.gmcp.lociterm;
+		
+		if( message.url === undefined ) {
+			console.log("GMCP Char.Login.URL recieved without an url? canceled.");
+			this.charLoginCancel();
+			return;
+		}
+
+		// enforce some sanity on that url.
+		let importurl = undefined;
+		try { 
+			importurl = new URL(message.url);
+			if( (importurl.protocol !== 'https:') &&
+				(importurl.protocol !== 'http:')
+			) {
+				throw new Error(`invalid url method.`);
+			}
+		} catch (error) { 
+			console.log(`GMCP Char.Login.URL ${error}.`);
+			this.charLoginCancel();
+			return;
+		}
+
+		this.oauthparams = new Object;
+		this.oauthparams.url = message?.url;
+		this.oauthparams.nonce = message?.nonce;
+		this.oauthparams.provider = message?.provider;
+
+		console.log("GMCP Char.Login.URL open the requestor.");
+
+		// FIXME this is a hack because the window gets withdrawn by other oob
+		// messages during login!
+		setTimeout( ()=> {
+			lociterm.menuhandler.open("sys_askurlauth");
+		},300);
+
+		return;
+	}
+
+	// Opens the URL authorization menu.  Because of browser security
+	// constraints, opening an external page has to be done via a direct user
+	// action like a clickhandler.  The browser won't let us automatically open
+	// the page from within a socket handler.
+	create_askUrlAuth(menuname="sys_askurlauth") {
+
+		let lociterm = this.gmcp.lociterm;
+		let mh = this.gmcp.lociterm.menuhandler;
+		let cg = this.gmcp.lociterm.connectgame;
+		
+		let handle = mh.create_generic_live_window(
+			menuname,
+			"External Authentication",
+			()=>this.create_askUrlAuth(menuname), // required fn pointer back to this function.
+		);
+
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+
+		let win = handle.content;
+		win.classList.add("askurlauth");
+
+		// clear out whatever was there.
+		while(win.children[0] != undefined) {
+			win.children[0].remove();
+		}
+
+		let l = document.createElement('p');
+		l.innerText = `Do you want to open a web page on an external site for authentication?`
+		win.appendChild(l);
+
+		l = cg.connect_link("Authentication Provider",this.oauthparams.url,this.oauthparams.provider);
+		win.appendChild(l);
+
+		win.appendChild(l);
+		let ul = document.createElement('ul');
+		win.appendChild(ul);
+
+		l = mh.create_generic_button(
+			`${this.menuname}_allow`,
+			'Open', 
+			'submit',
+			((e)=>{
+				window.open(this.oauthparams.url);
+				mh.done();
+			})
+		);
+		win.appendChild(l);
+
+		l = mh.create_generic_button(
+			`${this.menuname}_Deny`,
+			'Deny', 
+			'submit',
+			((e)=>{ 
+				this.charLoginCancel();
+				mh.done();
+			})
+		);
+		win.appendChild(l);
+	}
+
+	// handle the Char.Login.Token message
+	charLoginToken(message) {
+
+		if(this.auth === undefined) {
+			// We no longer have (or never had) auth creds for this session.
+			console.error(`Char.Login.Token message recieved out of sequence?`);
+			return;
+		}
+
+		if ((message.account === undefined) ||
+			(message.token === undefined)
+		) {
+			console.error(`Char.Login.Token malformed token message, needs account and token. ${JSON.stringify(message)}`);
+			return;
+		}
+
+		if( (this.auth.account !== undefined) &&
+			(this.auth.account !== message.account) 
+		) {
+			console.error(`Char.Login.Token a token for an account that doesn't match current auth?`);
+		}
+
+		this.auth.account = message.account;
+		this.auth.token = message.token;
+		this.auth.provider = this.oauthparams?.provider;
+		this.gmcp.lociterm.authmgr.updateAuth(this.auth);
+
+	}
+
+	sendPasswordCredentials(auth) {
+		this.gmcp.send("Char.Login.Credentials", { 
+			account: auth.username,
+			password: auth.password,
+			version: this.moduleVersion
+		});
+	}
+
+	sendOauth(auth) {
+		this.gmcp.send("Char.Login.Credentials", { 
+			account: auth.account,
+			password: auth.provider,
+			version: this.moduleVersion
+		});
 	}
 
 }

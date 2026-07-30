@@ -204,7 +204,6 @@ class ConnectGame {
 					this.endpoint+=`:${this.port}`;
 				}
 				this.menuhandler.close(this.elementid);
-				this.menuhandler.loadLogin();
 				this.lociterm.resetTerm();
 				this.lociterm.reconnect_key = "";
 				this.wants_to_select = false;
@@ -243,7 +242,6 @@ class ConnectGame {
 				this.port = 0
 				this.ssl = 0;
 				this.menuhandler.close(this.elementid);
-				this.menuhandler.loadLogin();
 				this.lociterm.resetTerm();
 				this.lociterm.reconnect_key = "";
 				this.wants_to_select = false;
@@ -832,8 +830,6 @@ class ConnectGame {
 					this.wants_to_select = false;
 					this.menuhandler.done();
 					this.endpoint = game.locators[epidx];
-					//this.menuhandler.voidLoginAutologin();
-					this.menuhandler.loadLogin();
 					this.lociterm.resetTerm();
 					this.lociterm.reconnect_key = "";
 					this.lociterm.endpointConnect(this.endpoint);

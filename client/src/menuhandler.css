@@ -630,3 +630,9 @@ div.gameabout {
 .askprefs ul {
 	list-style: square;
 }
+
+.loginstatus {
+	border-style: inset;
+	font-size: calc(var(--font-size)*0.8);
+	font-style: italic;
+}

@@ -56,7 +56,9 @@ class GMCP {
 		this.initModule(new LociMenu(this));
 		this.initModule(new ClientMedia(this));
 	
-		this.inlineDebug = false;
+		// inline debug can contain a set of package prefixes, or is false
+		this.inlineDebug = ["Core","Char.Login"]
+		//this.inlineDebug = false;
 	}
 
 	mod(name) {
@@ -89,9 +91,8 @@ class GMCP {
 			this.moduleCount[module]++;
 		}
 
-		if(this.inlineDebug) {
-			this.lociterm.terminal.write(`GMCP IN: ${module} `);
-			this.lociterm.terminal.writeln(`${JSON.stringify(message,null,4)}`);
+		if(this.inlineDebug !== false) {
+			this.inlineDebugPrint('IN',module,message);
 		}
 
 		var fn = this.command.get(module.toLowerCase());
@@ -115,9 +116,8 @@ class GMCP {
 	send(module,obj) {
 		if( true || this.isEnabled() ) {
 
-			if(this.inlineDebug) {
-				this.lociterm.terminal.write(`GMCP OUT: ${module} `);
-				this.lociterm.terminal.writeln(`${JSON.stringify(obj,null,4)}`);
+			if(this.inlineDebug !== false) {
+				this.inlineDebugPrint('OUT',module,obj);
 			}
 
 			this.lociterm.doSendGMCP(module,obj);
@@ -156,7 +156,7 @@ class GMCP {
 				module.goodbye(message);
 			}
 		}
-		this.charLoginRequested = false;
+		this.charLoginRequested = undefined;
 		this.lociterm.menuhandler.update_oob_message(
 			`💻 ${message}`
 		);
@@ -166,6 +166,18 @@ class GMCP {
 		console.log("GMCP Disabled.");
 		this.moduleCount = [];
 		this.enabled = false;
+	}
+
+	inlineDebugPrint(direction,module,message) {
+		if(this.inlineDebug === false) return;
+		
+		for( const prefix of this.inlineDebug ) {
+			if( module.toLowerCase().startsWith(prefix.toLowerCase()) ) {
+				this.lociterm.terminal.write(`GMCP ${direction}: ${module} `);
+				this.lociterm.terminal.writeln(`${JSON.stringify(message,null,4)}`);
+			}
+		}
+		return;
 	}
 
 }

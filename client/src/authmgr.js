@@ -1,0 +1,629 @@
+// authmgr.js - Credentials manager
+// Created: Sat Jul  4 04:20:16 PM EDT 2026
+
+// Copyright © 2026 Jeff Jahr <malakai@jeffrika.com>
+//
+// This file is part of LociTerm - Last Outpost Client Implementation Terminal
+//
+// LociTerm is free software: you can redistribute it and/or modify it under
+// the terms of the GNU Lesser General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version.
+//
+// LociTerm is distributed in the hope that it will be useful, but WITHOUT ANY
+// WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for
+// more details.
+//
+// You should have received a copy of the GNU Lesser General Public License
+// along with LociTerm.  If not, see <https://www.gnu.org/licenses/>.
+
+import * as ObjDeep from './objdeep.js';
+import TerminalIcon from './img/bezeltermicon192.png';
+
+class AuthMgr {
+
+	constructor(lociterm,dbname="authmgr") {
+
+		this.lociterm = lociterm;
+		this.mh = undefined;
+		this.dbname = dbname;
+		this.Storage = localStorage;
+		this.autologin = true;
+
+		this.db = new Object;
+
+		this.endpoint = undefined;
+
+		this.exampledb = {
+			endpoint: {
+				enabled: true,
+				icon: "iconurl",
+				creds: [
+					{
+						id: "display name",
+						username: "username",
+						password: "password",
+						account: "account",
+						provider: "provider",
+						token: "token"
+					}
+				]
+			}
+		}
+
+	}
+
+	Init() {
+		this.mh = this.lociterm.menuhandler;
+		this.load();
+		this.mh.mydiv.appendChild(this.create_authbox());
+	}
+
+	// always returns a copy of the auth data in the 0'th credlist item, or
+	// undefined if nothing is stored.
+	getAuth() {
+		let ep = this.getConnectedEndpoint();
+		let enabled = this.db[ep]?.enabled;
+		if(enabled !== true) {
+			return( { disabled: true } );
+		}
+		return(this.#getAuth(ep,undefined));
+	}
+	
+	// replaces some parameters of the 0'th auth parameter with values from
+	// auth. If there is no 0'th, its added.
+	updateAuth(auth) {
+		return(this.#updateAuth(this.getConnectedEndpoint(),auth));
+	}
+
+	authRejected(msg) {
+		let ep = this.getConnectedEndpoint();
+		let auth = this.getAuth();
+		return(this.#forgetToken(ep,auth.id));
+	}
+
+	#forgetToken(ep,id=undefined) {
+		let auth = this.#getAuth(ep,id);
+		auth.token = "";
+		this.#updateAuth(ep,auth);
+		return;
+	}
+
+	// the private version that requires an endpoint arg and optionally an id
+	#getAuth(ep,id=undefined) {
+		let creds = this.db[ep]?.creds;
+		if(creds === undefined) {
+			this.#newAuth(ep,{});
+		}
+		if(creds[0] === undefined) {
+			creds[0] = new Object;
+		}
+		if(id === undefined) {
+			return(creds[0]);
+		} 
+		let idx = this.db[ep].creds.findIndex(
+			(x) => ( x.id == id ) 
+		);
+		if(idx > -1) {
+			return(creds[idx]);
+		}
+		return(creds[0]);
+	}
+
+	#newAuth(ep,auth) {
+		if(this.db[ep] === undefined) {
+			this.newEp(ep);
+		}
+		if(this.db[ep].creds === undefined) {
+			this.db[ep].creds = new Array;
+		}
+		this.db[ep].creds.unshift(auth);
+		this.#updateAuth(ep,auth);
+	}
+
+	// the private version that requires an endpoint arg.
+	#updateAuth(ep,auth) {
+		if(ep === undefined) {
+			console.error(`Authmgr update- not sure what the current endpoint is?`);
+			return;
+		}
+		if(auth === undefined) {
+			console.error(`Authmgr update- undefined update?`);
+			return;
+		}
+
+		// if this is the first time trying to add something for an endpoint,
+		// make sure the endpoint is created first.  
+		if(this.db[ep] === undefined) {
+			this.newEp(ep);
+		}
+
+		// Always try and update the icon value too.
+		if ((this.lociterm.reconnect_key?.endpoint == ep) &&
+			(this.lociterm.reconnect_key?.icon !== undefined)
+		) {
+			this.db[ep].icon = this.lociterm.reconnect_key.icon;
+		}
+
+		// is auth already in creds?  if not, add it in as something new.
+		let foundidx = this.db[ep].creds.findIndex(
+			(x) => ( x == auth )
+		);
+
+		if(foundidx == -1) {
+			console.log(`Authmgr Update- new auth record.`);
+			this.db[ep].creds.unshift(auth);
+			foundidx = 0;
+		}
+
+		// remove any disabled flag that the caller might be inadvertantly
+		// passing back to us.
+		if(auth.disabled !== undefined) {
+			delete auth.disabled;
+		}
+
+		let charname = undefined;
+		if(auth.account !== undefined) {
+			charname = auth.account.split(":")[1];
+		}
+		auth.id = (charname || auth.account || auth.username || "Unknown");
+
+		this.save();
+		return;
+	}
+
+
+	newEp(ep) {
+		console.log(`Authmgr new endpoint ${ep}`);
+		let newep = new Object;
+		newep.enabled = true;
+		newep.creds = new Array;
+		this.db[ep] = newep;
+	}
+
+	getEp(ep) {
+		return(this.db[ep]);
+	}
+
+	setEpProperty(ep,property,val) {
+		this.db[ep][property] = val;
+	}
+
+	getEpProperty(ep,property) {
+		if(this.db[ep]) {
+			return(this.db[ep][property]);
+		} 
+		return(undefined);
+	}
+
+	deleteAuth(ep,idx) {
+		let creds = this.db[ep].creds;
+		creds.splice(idx,1);
+		this.save();
+	}
+
+	getConnectedEndpoint() {
+		return(this.lociterm.reconnect_key?.endpoint);
+	}
+
+	save() {
+		this.Storage.setItem(
+			this.dbname,
+			JSON.stringify(this.db)
+		)
+	}
+
+	load() {
+		this.db = new Object;
+		try {
+			let db = JSON.parse(
+				this.Storage.getItem(this.dbname)
+			);
+			if(db !== null) {
+				this.db = db
+			}
+		} catch {
+			return(false);
+		};
+		return(true);
+	}
+
+	// return the list of endpoints for which there are auth ids.
+	getEndpointList() {
+		return(Object.keys(this.db));
+	}
+
+	// return a list of auth id's for the given endpoint.
+	getIdList(ep) {
+		let creds = this.db[ep]?.creds;
+		if(creds === undefined) {
+			return(undefined);
+		}
+		return(creds.map((x)=>x.id));
+	}
+
+	// register the authmgr window.
+	create_authbox(winid="sys_authbox") {
+
+		let l;
+
+		let handle = this.mh.create_generic_live_window(
+			winid,
+			"Auth Manager",
+			// on open
+			()=> this.create_authbox(winid), // required fn pointer back to this function.
+			// on close
+			""
+		);
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+
+		this.authbox = undefined;
+
+		this.update_authbox(winid,handle.content);
+		return(handle.overlay);
+	}
+
+	// update the authmgr window.
+	update_authbox(winid="sys_authbox",content) {
+
+		let l;
+		let win;
+		let endpoint;
+		let epicon;
+		let id;
+		let id_idx;
+		let deets;
+
+		if(content !== undefined) {
+			win = content;
+		} else {
+			win = doucment.getElementById(`${winid}_content`);
+			if(win === null) {
+				return;  // noplace to update.
+			}
+		}
+
+		// Clear the contents of the window.
+		while(win.children[0] != undefined) {
+			win.children[0].remove();
+		}
+		win.innerText = "";
+
+
+		if(this.authbox === undefined) {
+			this.authbox = new Object;
+			// get the endpoint from the current lociterm reconnect key
+			let key_ep = this.lociterm.reconnect_key?.endpoint;
+			let key_icon = this.lociterm.reconnect_key?.icon;
+			endpoint = key_ep;
+			epicon = key_icon;
+			this.authbox.endpoint = endpoint;
+			this.authbox.icon = key_icon;
+		} else {
+			endpoint = this.authbox?.endpoint;
+		}
+
+		// put an image of the endpoint at the top.
+		let fig = document.createElement('figure');
+		win.appendChild(fig);
+
+		l = document.createElement('img');
+		l.classList.add('siteicon');
+		let iconimg = this.getEpProperty(endpoint,"icon");
+		l.src = iconimg || TerminalIcon;
+		l.onerror = ((e)=>{ e.currentTarget.onerror=null; e.currentTarget.src = TerminalIcon; });
+		fig.appendChild(l);
+		// endpoint image
+
+
+		// make the list of all enpoints;
+		let endpoints = this.getEndpointList();
+		if(endpoints.includes(endpoint) == false) {
+			endpoints.unshift(endpoint);
+		}
+
+		// where is endpoint in the set of endpoints?
+		let endpoint_idx = endpoints.indexOf(endpoint);
+		if(endpoint_idx == -1) {
+			endpoint_idx = 0;
+		}
+
+		// Make the visible list of selections
+		let endpoint_labels = endpoints.map((v,i,a)=>{return({name: v, label: v})});
+
+		l = this.mh.create_generic_selector(
+			`${winid}_ep_select`,
+			`Server Endpoint`,
+			endpoint_labels,
+			endpoint_idx,
+			((e)=>{
+				let i = parseInt(e.srcElement.value);
+				this.resetUItoEndpoint(endpoint);
+				this.authbox.endpoint = endpoints[i];
+				this.update_authbox(winid,content);
+			})
+		);
+		win.appendChild(l);
+
+		let enabledstate = true;
+		if (this.getEp(endpoint)?.enabled !== undefined) {
+			enabledstate = this.getEp(endpoint)?.enabled;
+		}
+			
+		l = this.mh.create_generic_checkbox("${winid}_enable","Automatic Login",
+			enabledstate,
+			((e) => {
+				this.setEpProperty(endpoint,"enabled",e.srcElement.checked);
+				this.save();
+				this.update_authbox(winid,content);
+			})
+		);
+		win.appendChild(l);
+
+		// make the list of ids for the currently selected endpoint
+		let ids = this.getIdList(endpoint);
+		if((ids === undefined) || (ids.length == 0)) {
+			// There were no ids for the endpoint
+			ids = [];
+		}
+
+		// Make the visible list of selections
+		let id_labels = ids.map((v,i,a)=>{return({name: v, label: v})});
+		id_labels.unshift( { name: `new`, label: `(New Identity)` } );
+		ids.unshift("");
+		
+		if(this.authbox?.id === undefined) {
+			if(ids.length > 1) {
+				id_idx = 1;
+				id = ids[1];
+			} else {
+				id_idx = 0;
+				id = ids[0];
+				this.authbox.editpassword = true;
+			}
+			this.authbox.id_idx = id_idx;
+			this.authbox.id = id;
+		} else {
+			id_idx = this.authbox.id_idx;
+			id = this.authbox.id;
+		}
+	
+		let auth = undefined;
+		if(id_idx != 0) {
+			auth = this.#getAuth(endpoint);
+		} else {
+			auth = new Object;
+		}
+
+		l = this.mh.create_generic_selector(
+			`${winid}_id_select`,
+			`Default Login`,
+			id_labels,
+			id_idx,
+			((e)=>{
+				// what to change when selected.
+				let i = parseInt(e.srcElement.value);
+				console.log(`selected ${i}`);
+				this.authbox.id_idx = i;
+				this.authbox.id = ids[i];
+				if(i == 0) {  // damn that's annoying.
+					this.authbox.editpassword = true;
+				} else {
+					this.authbox.editpassword = false;
+				}
+				if(i > 1) {
+					// Move the item to the default position
+					const [cred] = this.db[endpoint].creds.splice(i-1,1);
+					this.db[endpoint].creds.unshift(cred);
+					// start over
+					this.resetUItoEndpoint(endpoint);
+				}
+				this.update_authbox(winid,content);
+
+			})
+		);
+		win.appendChild(l);
+
+		deets = this.mh.create_generic_details("Login Details",`${winid}_deets`);
+		win.appendChild(deets);
+
+		if( (auth?.username !== undefined) && 
+			(this.authbox?.editpassword !== true)
+		) {
+			l = this.mh.create_generic_button(
+				`${winid}_pwchange`,
+				"Change Password",
+				"button",
+				((e)=>{
+					this.authbox.editpassword = true;
+					this.update_authbox(winid,content);
+				})
+			);
+			deets.appendChild(l);
+		}
+
+		// Show the username/password editor 
+		if(this.authbox?.editpassword === true) {
+
+			deets.open = true;
+
+			// username and password should appear inside a form.
+			l = document.createElement('form');
+			deets.appendChild(l);
+			l.setAttribute("actions","");
+			l.setAttribute("method","dialog");
+			
+			let frm = l;
+
+			// Username - only open it for brand new ids.
+			l = this.mh.create_generic_input(
+				`${id}_username`,"Username","text","Enter Username",
+				(e)=>{ 
+					this.authbox.newusername = e.srcElement.value; 
+					return;
+				}
+			);
+			l.childNodes[1].setAttribute("autocapitalize","none");
+			l.childNodes[1].setAttribute("autocomplete","username");
+			if(auth?.username == undefined) {
+				l.childNodes[1].value = "";
+				l.style.visibility = undefined;
+				l.style.display = undefined;
+			} else {
+				l.childNodes[1].value = auth.username;
+				l.style.visibility = 'hidden';
+				l.style.display = 'none';
+			}
+			frm.appendChild(l);
+
+			// Password
+			l = this.mh.create_generic_input(
+				`${id}_password`,"Password","password","Enter Password",
+				(e)=>{ 
+					this.authbox.newpassword = e.srcElement.value; 
+					return;
+				}
+			);
+			l.childNodes[1].setAttribute("autocapitalize","none");
+			l.childNodes[1].setAttribute("autocomplete","new-password");
+			l.childNodes[1].value = auth?.password || "";
+			frm.appendChild(l);
+
+			// add a checkbox.
+			l = this.mh.create_generic_checkbox("pwshow","Show Password",
+				false,
+				((e) => {
+					let pw = document.getElementById(`${id}_password`);
+					if(pw?.type === "password") {
+						pw.type = "text";
+					} else {
+						pw.type = "password";
+					}
+				})
+			);
+			frm.appendChild(l);
+	
+			if(auth?.username == undefined) {
+				l = this.mh.create_generic_button(
+					`${winid}_pwsubmit`,
+					"Create",
+					"submit",
+					((e)=>{
+						let auth = new Object;
+						auth.username = this.authbox.newusername;
+						auth.password = this.authbox.newpassword;
+						this.#newAuth(endpoint,auth);
+						this.resetUItoEndpoint(endpoint);
+						this.update_authbox(winid,content);
+					})
+				);
+				deets.appendChild(l);
+			} else {
+				l = this.mh.create_generic_button(
+					`${winid}_pwsubmit`,
+					"Apply",
+					"submit",
+					((e)=>{
+						let auth = this.#getAuth(endpoint,id);
+						auth.password = this.authbox.newpassword;
+						this.#updateAuth(endpoint,auth);
+						this.resetUItoEndpoint(endpoint);
+						this.update_authbox(winid,content);
+					})
+				);
+				deets.appendChild(l);
+
+			}
+		}
+
+		if(auth?.provider !== undefined) {
+			// provider;
+			l = this.mh.create_generic_input(
+				`${winid}_provider`,"Provider","text","None"
+			);
+			l.childNodes[1].value = auth?.provider || "";
+			l.childNodes[1].readOnly = true;
+			deets.appendChild(l);
+		}
+
+		if(auth?.account !== undefined) {
+
+			// account;
+			l = this.mh.create_generic_input(
+				`${winid}_account`,"Account","text","Account"
+			);
+			l.childNodes[1].value = auth.account;
+			l.childNodes[1].readOnly = true;
+			deets.appendChild(l);
+
+		}
+
+
+		if(auth?.token !== undefined) {
+			l = this.mh.create_generic_button(
+				`${winid}_forget_token`,
+				"Forget Auth Token",
+				"button",
+				((e)=>{
+					let auth = this.#getAuth(endpoint,id);
+					delete auth.token;
+					this.#updateAuth(endpoint,auth);
+					this.update_authbox(winid,content);
+				})
+			);
+			deets.appendChild(l);
+		}
+
+		if( (auth?.id !== undefined) &&
+			(auth.id !== '')
+		) {
+			l = this.mh.create_generic_button(
+				`${winid}_delete`,
+				"Delete Login",
+				"button",
+				((e)=>{
+					this.deleteAuth(endpoint,id);
+					this.resetUItoEndpoint(endpoint);
+					this.update_authbox(winid,content);
+				})
+			);
+			deets.appendChild(l);
+		}
+
+		if( (auth?.id !== undefined) &&
+			(auth.id !== '') 
+		) {
+			let l = document.createElement('br');
+			win.appendChild(l);
+			l = this.mh.create_generic_button(
+				`${winid}_connect_now`,
+				"Connect",
+				"button",
+				((e)=>{
+					this.mh.close(winid);
+					this.resetUItoEndpoint(endpoint);
+					this.lociterm.reconnect_key = "";
+					this.lociterm.endpointConnect(endpoint);
+				})
+			);
+			win.appendChild(l);
+		}
+
+
+		return(content);
+	}
+
+	// this.authbox holds a bunch of current ui state.  This command deletes
+	// all of it except the endpoint itself.  Its a UI restart.
+	resetUItoEndpoint(ep) {
+		delete this.authbox;
+		this.authbox = { endpoint: ep };
+	}
+
+
+}
+
+export { AuthMgr };

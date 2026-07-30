@@ -41,6 +41,7 @@ import { CpDecoder } from './cpdecoder.js';
 import * as ObjDeep from './objdeep.js';
 import { LociPreferences } from './lociprefs.js';
 import { OSC8Handler } from './osc8handler.js';
+import { AuthMgr } from './authmgr.js';
 
 // The command codes MUST MATCH the defines in server/client.h !
 const Command = {
@@ -213,8 +214,11 @@ class LociTerm {
 		this.hotkey = new HotkeyHandler(this);
 		this.menuhandler = new MenuHandler(this);
 		this.pref = new LociPreferences(this);
+		this.authmgr = new AuthMgr(this);
+	
 		this.menuhandler.Init();
 		this.pref.Init();
+		this.authmgr.Init();
 
 		// OSC8 link handler stuff.
 		this.osc8handler = new OSC8Handler(this);
@@ -592,11 +596,11 @@ class LociTerm {
 			// locid server automatically shuts down the current telnet
 			// connection, and opens the newly requested one.
 			//
+			// uncheck the auto-login box
+			this.menuhandler.voidLoginAutologin();
 			// Remove the reconnect from the reconnect_key, but leave the rest
 			// of the reconnect key (containing the endpoint) alone. 
 			delete this.reconnect_key.reconnect;
-			// uncheck the auto-login box
-			this.menuhandler.voidLoginAutologin();
 			this.reconnect_delay = 0;
 			this.endpointConnect(this.reconnect_key.endpoint);
 			return;
@@ -753,7 +757,7 @@ class LociTerm {
 				}
 				if (robj.state) {
 					// reset the gcmp login mode.
-					try { this.gmcp.mod("CharLogin").charLoginRequested = false } catch {};
+					try { this.gmcp.mod("CharLogin").charLoginRequested = undefined } catch {};
 
 					if(robj.state == "reconnect") {
 						// let 'em know if we've changed size.

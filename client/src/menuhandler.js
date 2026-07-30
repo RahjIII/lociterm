@@ -225,52 +225,23 @@ class MenuHandler {
 
 	// clears out the current password (in case of login failure. 
 	voidLoginAutologin() {
-		document.getElementById("autologin").checked = false;
+		let cred = this.lociterm.credset.getCurrent();
+		cred.auto = false;
+		this.lociterm.credset.setCurrent(cred);
 	}
 
-	// used by gmcp module to see if a username is available.
-	getLoginUsername() {
-		this.loadLogin();
-		let val =document.getElementById("username").value;
-		return( (val==undefined)?"":val)
-	}
-
-	// used by gmcp module to see if a password is available.
-	getLoginPassword() {
-		this.loadLogin();
-		let val = document.getElementById("current-password").value;
-		return( (val==undefined)?"":val)
-	}
-
-	getLoginAutologin() {
-		this.loadLogin();
-		let val = document.getElementById("autologin").checked;
-		return(val);
-	}
-
-	// send the login info
-	sendlogin() {
+	// login box submit button handler for pasted text.
+	sendlogin(cred) {
 
 		if(this.lociterm.socket.readyState != 1) { // open
 			// Try again sometime later maybe.
 			this.lociterm.connect();
 		}
-
-		let username = document.getElementById("username").value;
-		let password = document.getElementById("current-password").value;
-		
-		// Check for gmcp auth availability
-		if( (this.lociterm.gmcp.mod("CharLogin").charLoginRequested == true) ) {
-			this.lociterm.gmcp.mod("CharLogin").sendCharLoginCredentials(username,password);
-		} else {
-			// don't route it through the nerfbar, paste directly to the terminal.
-			setTimeout(()=>this.lociterm.paste(`${username}\n`),0);
-			setTimeout(()=>this.lociterm.paste(`${password}\n`),250);
-		}
-
+		setTimeout(()=>this.lociterm.paste(`${cred?.username}\n`),0);
+		setTimeout(()=>this.lociterm.paste(`${cred?.password}\n`),250);
 		return;
-
 	}
+		
 
 	// focuses the requested id, or whatever menubox button was known to be
 	// selected most recently, or the gear menu container button inside the
@@ -885,250 +856,25 @@ class MenuHandler {
 
 	}
 
+	// only to be called from within the open sys_login window!
+	saveLogin(id) {
+		
+		const creds = this.lociterm.credset.getCurrent();
 
-	// Add the login definition to the DOM.
-	create_loginbox() {
+		let username = document.getElementById(`${id}_username`);
+		let password = document.getElementById(`${id}_password`);
+		let remember = document.getElementById(`${id}_remember`);
+		let autologin = document.getElementById(`${id}_autologin`);
+		let reconnect = document.getElementById(`${id}_reconnect`);
 
-		let l;
-		let cdiv;
-		let divstack = [];
-		let id = "sys_loginbox";
+		creds.username = username?.value;
+		creds.password = password?.value;
+		creds.remember = remember?.checked;
+		creds.auto = autologin?.checked;
+		creds.reconnect = reconnect?.checked;
 
-		let overlay = document.createElement('div');
-		overlay.id=id;
-		overlay.classList.add('overlay');
-		divstack.push(overlay);
-		cdiv = overlay;
+		this.lociterm.credset.setCurrent(creds);
 
-		l = document.createElement('form');
-		cdiv.appendChild(l);
-		l.setAttribute("actions","");
-		l.setAttribute("method","dialog");
-		l.classList.add('menupop');
-		divstack.push(l);
-		cdiv = l;
-
-		l = document.createElement('div');
-		cdiv.appendChild(l);
-		l.classList.add('imgcontainer');
-		divstack.push(l);
-		cdiv = l;
-
-		l = document.createElement('span');
-		cdiv.appendChild(l);
-		l.onclick = (()=> {
-			this.saveLogin();
-			this.lociterm.gmcp.mod("CharLogin").charLoginCancel();
-			this.done()
-		} );
-		l.classList.add('close');
-		l.title = "Close sys_loginbox";
-		l.innerText = "×";
-
-		l = document.createElement('figure');
-		cdiv.appendChild(l);
-		divstack.push(l);
-		cdiv = l;
-
-		l = document.createElement('img');
-		l.classList.add('siteicon');
-		l.id=`${overlay.id}_icon`;
-		l.src = LOIcon;
-		l.onerror = ((e)=>{ e.currentTarget.onerror=null; e.currentTarget.src = TerminalIcon; });
-		cdiv.appendChild(l);
-
-		l = document.createElement('figcaption');
-		l.classList.add('gamehost');
-		l.id=`${overlay.id}_gamehost`;
-		l.innerText = "";
-		cdiv.appendChild(l);
-
-		divstack.pop(); 
-		cdiv = divstack[divstack.length-1];
-
-		divstack.pop(); //imgcontainer
-		cdiv = divstack[divstack.length-1];
-	
-		l = document.createElement('div');
-		cdiv.appendChild(l);
-		divstack.push(l);
-		cdiv = l;
-
-		// Username
-		l = document.createElement('label');
-		cdiv.appendChild(l);
-		l.setAttribute("for","username");
-		l.innerText = "Username";
-		l = document.createElement('input');
-		cdiv.appendChild(l);
-		l.setAttribute("type","text");
-		l.setAttribute("placeholder","Enter Username");
-		l.setAttribute("name","username");
-		l.setAttribute("autocapitalize","none");
-		l.id = "username";
-		l.setAttribute("autocomplete","username");
-		l.addEventListener('change',((e)=>{this.saveLogin() }));
-
-		// Password
-		l = document.createElement('label');
-		cdiv.appendChild(l);
-		l.setAttribute("for","current-password");
-		l.innerText = "Password";
-		l = document.createElement('input');
-		cdiv.appendChild(l);
-		l.setAttribute("type","password");
-		l.setAttribute("placeholder","Enter Password");
-		l.setAttribute("name","password");
-		l.id = "current-password";
-		l.setAttribute("autocomplete","current-password");
-		l.addEventListener('change',((e)=>{this.saveLogin()}));
-
-		// add a checkbox.
-		l = this.create_generic_checkbox("pwshow","Show Password",false,
-			((e) => {
-				let pw = document.getElementById("current-password");
-				if(pw.type === "password") {
-					pw.type = "text";
-				} else {
-					pw.type = "password";
-				}
-			})
-		);
-		cdiv.appendChild(l);
-
-		// add a checkbox.
-		l = this.create_generic_checkbox("remember","Remember Me",true,
-			((e) => {this.saveLogin()})
-		);
-		cdiv.appendChild(l);
-
-		// add a checkbox.
-		l = this.create_generic_checkbox("autologin","Auto Login",true,
-			((e) => {this.saveLogin()})
-		);
-		cdiv.appendChild(l);
-
-		// login
-		l = document.createElement('button');
-		cdiv.appendChild(l);
-		l.id=`${overlay.id}_submit`;
-		l.setAttribute("type","submit");
-		l.innerText = "Login";
-		l.onclick = (
-			()=> {
-				this.saveLogin();
-				this.sendlogin();
-				this.close("sys_loginbox")
-				this.lociterm.focus();
-			}
-		);
-
-		// This'll make it so that when the login window is opened, it'll do a
-		// check to see if the reconnect key has an icon set up in it.  Then
-		// player will see the game's site icon (or the default one) when they
-		// log in. 
-		this.openHandler.set(overlay.id,
-			(id) => {
-				if(this.lociterm.reconnect_key) {
-					let icon = document.getElementById(`${id}_icon`);
-					if(this.lociterm.reconnect_key.icon) {
-						icon.src = this.lociterm.reconnect_key.icon;
-					} else {
-						icon.src = TerminalIcon;
-					}
-					let fig = document.getElementById(`${id}_gamehost`);
-					if(this.lociterm.reconnect_key.endpoint) {
-						fig.innerText = `(${this.lociterm.reconnect_key.endpoint})`;
-					} else {
-						fig.innerText = "";
-					}
-				}
-				let submit = document.getElementById(`${id}_submit`);
-				if( (this.lociterm.gmcp.mod("CharLogin").charLoginRequested == true) ) {
-					submit.innerText = "Login";
-				} else {
-					submit.innerText = "Send Text";
-				}
-			}
-		);
-
-		return(overlay);
-	}
-
-	// the key was built from host and port before there were endpoints.
-	credsetKeyOld() {
-		let cg = this.lociterm.reconnect_key || { host: "-", port: 23 };
-		try {
-			let ep = new URL(this.lociterm.reconnect_key.endpoint);
-			return(`${ep.hostname}${ep.port}`);
-		} catch {
-			return(`none`);
-		}
-	}
-
-	credsetKey() {
-		let cg = this.lociterm.reconnect_key || { endpoint: "none" };
-		return(`${cg.endpoint}`);
-	}
-
-	loadLogin() {
-		let fullset = {};
-		try {
-			fullset = JSON.parse(atob(decodeURIComponent(escape(localStorage.getItem("credset")))));
-		} catch {
-			fullset = {};
-		}
-		let key = this.credsetKey();
-		let remember = document.getElementById("remember");
-		let username = document.getElementById("username");
-		let password = document.getElementById("current-password");
-		let autologin = document.getElementById("autologin");
-
-		if(fullset[key] == undefined) {
-			if(fullset[this.credsetKeyOld()] != undefined) {
-				key = this.credsetKeyOld();
-			} else {
-				fullset[key] = {};
-			}
-		}
-
-		username.value = fullset[key].u || "";
-		password.value = fullset[key].p || "";
-		remember.checked = fullset[key].r || false;
-		autologin.checked = fullset[key].a || false;
-	}
-
-	saveLogin() {
-		let fullset = {};
-		try {
-			fullset = (JSON.parse(atob(decodeURIComponent(escape(localStorage.getItem("credset"))))) || {});
-		} catch {
-			fullset = {};
-		}
-		let key = this.credsetKey();
-		let username = document.getElementById("username");
-		let password = document.getElementById("current-password");
-		let remember = document.getElementById("remember");
-		let autologin = document.getElementById("autologin");
-
-		try { delete(fullset[key]); } catch {};
-
-		if(remember.checked == true) {
-			fullset[key] = {};
-			fullset[key].u = username.value;
-			fullset[key].p = password.value;
-			fullset[key].r = remember.checked;
-			fullset[key].a = autologin.checked;
-		} else {
-			fullset[key] = {};
-			fullset[key].u = username.value;
-			fullset[key].p = "";
-			fullset[key].r = remember.checked;
-			fullset[key].a = false;
-		}
-
-		localStorage.setItem("credset",btoa(unescape(encodeURIComponent(JSON.stringify(fullset)))));
-		//localStorage.setItem("credshadow",JSON.stringify(fullset));
 	}
 
 	create_settings(menuname="sys_settings") {
@@ -2473,8 +2219,239 @@ class MenuHandler {
 		let delta = { menu: { launcher: { liveicon: false } } };
 		this.lociterm.pref.apply(delta);
 	}
-	
+
+	// Add the login definition to the DOM.
+	create_loginbox(id="sys_loginbox") {
+
+		let l;
+
+		let handle = this.create_generic_live_window(
+			id,
+			"Authentication",
+			// on open
+			()=> this.create_loginbox(id), // required fn pointer back to this function.
+			// on close
+			""
+		);
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+		
+		const key = this.lociterm.credset.getCurrentKey();
+		const cred = this.lociterm.credset.getCurrent();
+		let authenticated = this.lociterm.gmcp.mod("CharLogin").authenticated;
+		let authvia = this.lociterm.gmcp.mod("CharLogin").authvia;
+		if( (authenticated === false) && 
+			((cred.token !== undefined) && (cred.token != ""))
+		) {
+			authenticated = true;
+			authvia = "reconnect";
+		}
+
+		const win = handle.content;
+
+		l = document.createElement('div');
+		win.appendChild(l);
+		l.classList.add('imgcontainer');
+		let ic = l;
+
+		let icf = document.createElement('figure');
+		ic.appendChild(icf);
+
+		l = document.createElement('img');
+		l.classList.add('siteicon');
+		l.id=`${id}_icon`;
+		if(this.lociterm.reconnect_key.icon) {
+			l.src = this.lociterm.reconnect_key.icon;
+		} else {
+			l.src = TerminalIcon;
+		}
+		// onerror will fire if the icon can't be loaded.
+		l.onerror = ((e)=>{ 
+			e.currentTarget.onerror=null; 
+			e.currentTarget.src = TerminalIcon; 
+		});
+		icf.appendChild(l);
+
+		l = document.createElement('figcaption');
+		l.classList.add('gamehost');
+		l.id=`${id}_gamehost`;
+		if(this.lociterm.reconnect_key.endpoint) {
+			l.innerText = `(${this.lociterm.reconnect_key.endpoint})`;
+		} else {
+			l.innerText = "(No Server)"
+		}
+		icf.appendChild(l);
+
+		if( (authvia == "oauth") ) {
+
+			// This is OAUTH data
+			let acct = cred?.account || "";
+
+			// character;
+			if ( acct.split(":").length == 2 ) {
+				l = this.create_generic_input(
+					`${id}_character`,"Character","text","Char.Login Account:character "
+				);
+				l.childNodes[1].value = acct.split(":")[1];
+				l.childNodes[1].readOnly = true;
+				win.appendChild(l);
+			}
+
+			// account;
+			l = this.create_generic_input(
+				`${id}_account`,"Account","text","Char.Login Account"
+			);
+			if ( acct.split(":").length == 2 ) {
+				l.childNodes[1].value = acct.split(":")[0];
+			} else {
+				l.childNodes[1].value = acct;
+			}
+			l.childNodes[1].readOnly = true;
+			win.appendChild(l);
+
+			// provider;
+			l = this.create_generic_input(
+				`${id}_provider`,"Provider","text","None"
+			);
+			l.childNodes[1].value = cred?.provider || "";
+			l.childNodes[1].readOnly = true;
+			win.appendChild(l);
+
+			// login button
+			l = document.createElement('button');
+			win.appendChild(l);
+			l.id=`${id}_submit`;
+			l.setAttribute("type","submit");
+			l.innerText = "Login";
+			l.onclick = (
+				()=> {
+					this.saveLogin(id);
+					this.lociterm.gmcp.mod("CharLogin").sendOauth(cred);
+					this.close("sys_loginbox")
+					this.lociterm.focus();
+				}
+			);
+
+		} else {
+
+			// show password-credentials auth, or unknown.
+
+			// username and password should appear inside a form.
+			l = document.createElement('form');
+			win.appendChild(l);
+			l.setAttribute("actions","");
+			l.setAttribute("method","dialog");
+			//l.classList.add('menupop');
+
+			let frm = l;
+
+			// endpoint this is in here as an email field to try and help the
+			// browser choose the username/password fields more intellegently.
+			l = this.create_generic_input(
+				`${id}_endpoint`,"Endpoint","text","Endpoint"
+			);
+			l.childNodes[1].style.display = 'none';
+			l.childNodes[1].setAttribute("autocomplete","email");
+			l.childNodes[1].value = key;
+			l.childNodes[1].readOnly = true;
+			l.style.display = 'none';
+			frm.appendChild(l);
+
+			// Username
+			l = this.create_generic_input(
+				`${id}_username`,"Username","text","Enter Username"
+			);
+			l.childNodes[1].setAttribute("autocapitalize","none");
+			l.childNodes[1].setAttribute("autocomplete","username");
+			l.childNodes[1].value = cred?.username || "";
+			frm.appendChild(l);
+
+
+			// Password
+			l = this.create_generic_input(
+				`${id}_password`,"Password","password","Enter Username"
+			);
+			l.childNodes[1].setAttribute("autocapitalize","none");
+			l.childNodes[1].setAttribute("autocomplete","current-password");
+			l.childNodes[1].value = cred?.password || "";
+			frm.appendChild(l);
+
+			// add a checkbox.
+			l = this.create_generic_checkbox("pwshow","Show Password",
+				false,
+				((e) => {
+					let pw = document.getElementById(`${id}_password`);
+					if(pw?.type === "password") {
+						pw.type = "text";
+					} else {
+						pw.type = "password";
+					}
+				})
+			);
+			frm.appendChild(l);
+
+			// add a checkbox.
+			l = this.create_generic_checkbox(`${id}_remember`,"Remember Password",
+				cred.remember,
+				(e)=>{this.saveLogin(id);}
+			);
+			frm.appendChild(l);
+
+			if(authenticated === false) {
+				// login button
+				l = document.createElement('button');
+				win.appendChild(l);
+				l.id=`${id}_submit`;
+				l.setAttribute("type","submit");
+				
+				if(authvia === undefined) {
+					l.innerText = "Paste as Text";
+					l.onclick = (
+						()=> {
+							this.saveLogin(id);
+							this.sendlogin(cred); // text submit button handler
+							this.close("sys_loginbox")
+							this.lociterm.focus();
+						}
+					);
+				} else if(authvia === "password-credentials") {
+					l.innerText = "Login";
+					l.onclick = (
+						()=> {
+							this.saveLogin(id);
+							this.lociterm.gmcp.mod("CharLogin").sendPasswordCredentials(cred);
+							this.close("sys_loginbox")
+							this.lociterm.focus();
+						}
+					);
+				}
+			}
+			frm.appendChild(l);
+		} 
+
+		// add a checkbox.
+		l = this.create_generic_checkbox(`${id}_autologin`,"Auto Login",
+			cred.auto,
+			(e)=>{this.saveLogin(id);}
+		);
+		win.appendChild(l);
+
+		l = document.createElement('div');
+		l.classList.add('loginstatus');
+		if(authenticated === true) {
+			l.innerText = `Authenticated via ${authvia}.`
+		} else {
+			l.innerText = `Not Authenticated via ${authvia}.`
+		}
+		win.appendChild(l);
+
+
+
+		return(handle.overlay);
+	}
 
 }
+
 
 export { MenuHandler };
