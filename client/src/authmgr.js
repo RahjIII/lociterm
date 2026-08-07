@@ -85,7 +85,8 @@ class AuthMgr {
 
 	#forgetToken(ep,id=undefined) {
 		let auth = this.#getAuth(ep,id);
-		auth.token = "";
+		console.log(`Authmgr: deleting auth token due to reject.`);
+		delete auth.token;
 		this.#updateAuth(ep,auth);
 		return;
 	}
@@ -99,16 +100,20 @@ class AuthMgr {
 		if(creds[0] === undefined) {
 			creds[0] = new Object;
 		}
-		if(id === undefined) {
-			return(creds[0]);
-		} 
-		let idx = this.db[ep].creds.findIndex(
-			(x) => ( x.id == id ) 
-		);
-		if(idx > -1) {
-			return(creds[idx]);
+
+		let idx = 0;
+		if(id !== undefined) {
+			idx = this.db[ep].creds.findIndex(
+				(x) => ( x.id == id ) 
+			);
 		}
-		return(creds[0]);
+		if(idx == -1) {
+			idx = 0;
+		}
+
+		let auth = creds[0];
+
+		return(auth);
 	}
 
 	#newAuth(ep,auth) {
@@ -125,11 +130,11 @@ class AuthMgr {
 	// the private version that requires an endpoint arg.
 	#updateAuth(ep,auth) {
 		if(ep === undefined) {
-			console.error(`Authmgr update- not sure what the current endpoint is?`);
+			console.error(`Authmgr: update- not sure what the current endpoint is?`);
 			return;
 		}
 		if(auth === undefined) {
-			console.error(`Authmgr update- undefined update?`);
+			console.error(`Authmgr: update- undefined update?`);
 			return;
 		}
 
@@ -152,7 +157,7 @@ class AuthMgr {
 		);
 
 		if(foundidx == -1) {
-			console.log(`Authmgr Update- new auth record.`);
+			console.log(`Authmgr: update- new auth record.`);
 			this.db[ep].creds.unshift(auth);
 			foundidx = 0;
 		}
@@ -167,7 +172,35 @@ class AuthMgr {
 		if(auth.account !== undefined) {
 			charname = auth.account.split(":")[1];
 		}
+
 		auth.id = (charname || auth.account || auth.username || "Unknown");
+
+		if( (auth.username !== undefined) &&
+			(auth.password !== undefined) &&
+			(auth.password !== "")
+		) {
+			try {
+				const pwdcred = new PasswordCredential({
+					id: auth.username,
+					password: auth.password,
+					name: `${auth.id}@${ep}`,
+					iconURL: this.db[ep].icon
+				});
+				if( pwdcred.iconURL.toLowerCase().startsWith("https:") == false ) {
+					// gggrrr it has to be secure.
+					delete pwdcred.iconURL;
+				}
+				navigator.credentials.store(pwdcred)
+				.then(() => {
+					// console.log("Authmgr: update- stored.")
+				})
+				.catch((error)=> { 
+					console.log(error); 
+				});
+			} catch (error) {
+				console.log(error)
+			}
+		}
 
 		this.save();
 		return;
@@ -175,7 +208,7 @@ class AuthMgr {
 
 
 	newEp(ep) {
-		console.log(`Authmgr new endpoint ${ep}`);
+		// console.log(`Authmgr new endpoint ${ep}`);
 		let newep = new Object;
 		newep.enabled = true;
 		newep.creds = new Array;
@@ -207,10 +240,19 @@ class AuthMgr {
 		return(this.lociterm.reconnect_key?.endpoint);
 	}
 
+	// saves out the in-memory auth database, with sensitive fields removed.
 	save() {
+		let sanitized = ObjDeep.removeEmptyElements(this.db);
+		for ( const [k,v] of Object.entries(sanitized) ) {
+			for (let i =0; i<sanitized[k].creds.length; i++) {
+				// delete sanitized[k].creds[i].password;
+				// delete sanitized[k].creds[i].token;
+			}
+		}
+
 		this.Storage.setItem(
 			this.dbname,
-			JSON.stringify(this.db)
+			JSON.stringify(sanitized)
 		)
 	}
 
@@ -244,13 +286,13 @@ class AuthMgr {
 	}
 
 	// register the authmgr window.
-	create_authbox(winid="sys_authbox") {
+	create_authbox(winid="sys_loginbox") {
 
 		let l;
 
 		let handle = this.mh.create_generic_live_window(
 			winid,
-			"Auth Manager",
+			"Char Login Manager",
 			// on open
 			()=> this.create_authbox(winid), // required fn pointer back to this function.
 			// on close
@@ -267,7 +309,7 @@ class AuthMgr {
 	}
 
 	// update the authmgr window.
-	update_authbox(winid="sys_authbox",content) {
+	update_authbox(winid="sys_loginbox",content) {
 
 		let l;
 		let win;
@@ -406,7 +448,6 @@ class AuthMgr {
 			((e)=>{
 				// what to change when selected.
 				let i = parseInt(e.srcElement.value);
-				console.log(`selected ${i}`);
 				this.authbox.id_idx = i;
 				this.authbox.id = ids[i];
 				if(i == 0) {  // damn that's annoying.
@@ -429,6 +470,8 @@ class AuthMgr {
 
 		deets = this.mh.create_generic_details("Login Details",`${winid}_deets`);
 		win.appendChild(deets);
+		// debug
+		//deets.addEventListener('toggle',(e)=>{});
 
 		if( (auth?.username !== undefined) && 
 			(this.authbox?.editpassword !== true)
@@ -462,12 +505,18 @@ class AuthMgr {
 			l = this.mh.create_generic_input(
 				`${id}_username`,"Username","text","Enter Username",
 				(e)=>{ 
-					this.authbox.newusername = e.srcElement.value; 
+					this.authbox.newusername = e.srcElement.value.trim();
+					e.srcElement.value = this.authbox.newusername;
 					return;
 				}
 			);
 			l.childNodes[1].setAttribute("autocapitalize","none");
 			l.childNodes[1].setAttribute("autocomplete","username");
+			if(this.authbox.badusername == true) {
+				this.authbox.badusername = false;
+				l.childNodes[0].style.color = "var(--ui-accent-color)";
+				l.childNodes[1].placeholder = "Enter a New Username";
+			}
 			if(auth?.username == undefined) {
 				l.childNodes[1].value = "";
 				l.style.visibility = undefined;
@@ -512,12 +561,32 @@ class AuthMgr {
 					"Create",
 					"submit",
 					((e)=>{
-						let auth = new Object;
-						auth.username = this.authbox.newusername;
-						auth.password = this.authbox.newpassword;
-						this.#newAuth(endpoint,auth);
-						this.resetUItoEndpoint(endpoint);
-						this.update_authbox(winid,content);
+						// newusername must not be "" and must not already exist.
+						let ok = true;
+						if( (this.authbox.newusername === undefined) ||
+							(this.authbox.newusername == "")
+						) {
+							ok = false;
+						}
+						if(this.db[endpoint]?.creds !== undefined) {
+							this.db[endpoint].creds.forEach((e)=>{
+								if(e.username == this.authbox.newusername) {
+									ok = false;
+								}
+							});
+						}
+						if(ok === false) {
+							// it was a dup or didn't exist.
+							this.authbox.badusername = true;
+							this.update_authbox(winid,content);
+						} else {
+							let auth = new Object;
+							auth.username = this.authbox.newusername;
+							auth.password = this.authbox.newpassword;
+							this.#newAuth(endpoint,auth);
+							this.resetUItoEndpoint(endpoint);
+							this.update_authbox(winid,content);
+						}
 					})
 				);
 				deets.appendChild(l);
@@ -561,7 +630,7 @@ class AuthMgr {
 
 		}
 
-
+		// Show the delete auth-token button
 		if(auth?.token !== undefined) {
 			l = this.mh.create_generic_button(
 				`${winid}_forget_token`,
@@ -575,22 +644,23 @@ class AuthMgr {
 				})
 			);
 			deets.appendChild(l);
-		}
-
-		if( (auth?.id !== undefined) &&
-			(auth.id !== '')
-		) {
-			l = this.mh.create_generic_button(
-				`${winid}_delete`,
-				"Delete Login",
-				"button",
-				((e)=>{
-					this.deleteAuth(endpoint,id);
-					this.resetUItoEndpoint(endpoint);
-					this.update_authbox(winid,content);
-				})
-			);
-			deets.appendChild(l);
+		} else {
+			// show the delete account button.
+			if( (auth?.id !== undefined) &&
+				(auth.id !== '')
+			) {
+				l = this.mh.create_generic_button(
+					`${winid}_delete`,
+					"Delete Login",
+					"button",
+					((e)=>{
+						this.deleteAuth(endpoint,id);
+						this.resetUItoEndpoint(endpoint);
+						this.update_authbox(winid,content);
+					})
+				);
+				deets.appendChild(l);
+			}
 		}
 
 		if( (auth?.id !== undefined) &&
@@ -622,7 +692,6 @@ class AuthMgr {
 		delete this.authbox;
 		this.authbox = { endpoint: ep };
 	}
-
 
 }
 

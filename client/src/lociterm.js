@@ -597,7 +597,9 @@ class LociTerm {
 			// connection, and opens the newly requested one.
 			//
 			// uncheck the auto-login box
-			this.menuhandler.voidLoginAutologin();
+			// this.menuhandler.voidLoginAutologin();
+			// I don't remember why this was here.  I've disabled it. -jsj
+			// 
 			// Remove the reconnect from the reconnect_key, but leave the rest
 			// of the reconnect key (containing the endpoint) alone. 
 			delete this.reconnect_key.reconnect;
@@ -1042,7 +1044,7 @@ class LociTerm {
 
 	// use the page lifecycle events to inform the server
 	afkInit(id) {
-		const events = [ "visibilitychange","pageshow","pagehide", "resume", "freeze", "pagehide"];
+		const events = [ "visibilitychange","pageshow","pagehide", "resume", "freeze"];
 
 		events.forEach( (i)=> {
 			window.addEventListener(i,

@@ -19,6 +19,8 @@
 // You should have received a copy of the GNU Lesser General Public License
 // along with LociTerm.  If not, see <https://www.gnu.org/licenses/>.
 
+import TerminalIcon from '../img/bezeltermicon192.png';
+
 class CharLogin {
 
 
@@ -34,10 +36,14 @@ class CharLogin {
 		this.charLoginRequested = undefined; // set to a supported type when chosen
 		this.serverVersion = 1;
 
+		this.holdAutologin = 0;
+
 		this.authenticated = false;
 		this.auth = undefined;
 		this.authvia = undefined;
 		this.oauthparams = undefined; // set url nonce and provider when recieved.
+
+		this.pwdata = {};
 	
 		// Init the module callbacks.  Note that these are the GMCP "server →
 		// client" messages.  The m variable is the JSON object corresponding
@@ -58,6 +64,12 @@ class CharLogin {
 				this.create_askUrlAuth("sys_askurlauth")
 			); 
 		}
+
+		if(document.getElementById("sys_askpwauth") == null) {
+			this.gmcp.lociterm.menuhandler.mydiv.appendChild(
+				this.create_askPwAuth("sys_askpwauth")
+			); 
+		}
 	}
 
 	goodbye() { 
@@ -74,12 +86,20 @@ class CharLogin {
 		let lociterm = this.gmcp.lociterm;
 		this.charLoginTypes = message;
 
+
 		// Char.Login 2 has a version string that we can check, Char.Login 1
 		// does not.
 		if( this.charLoginTypes.version !== undefined ) {
 			this.serverVersion = this.charLoginTypes.version;
 		}
 		console.log(`GMCP Login version ${this.serverVersion} requested.`);
+
+		if(this.holdAutologin > 0) {
+			this.holdAutologin--;
+			console.log(`GMCP Auto Login is temporarily disabled..`);
+			this.charLoginCancel({});
+			return;
+		}
 
 		// check if the type is supported.
 		if( (this.charLoginTypes.type == undefined) ) {
@@ -104,7 +124,7 @@ class CharLogin {
 		if ((this.auth.token !== undefined) &&
 			(this.auth.account !== undefined) 
 		) {
-			console.log("Authmgr returned a token for account ${auth.account}");
+			console.log(`Authmgr returned a token for account ${auth.account}`);
 			this.gmcp.send("Char.Login.Reconnect", { 
 				account: this.auth.account,
 				token: this.auth.token
@@ -126,7 +146,8 @@ class CharLogin {
 				//
 				// Full auto-login
 				if( (this.auth.username !== undefined) &&
-					(this.auth.password !== undefined)
+					(this.auth.password !== undefined) &&
+					(this.auth.password !== "")
 				) {
 					this.gmcp.send("Char.Login.Credentials", { 
 						account: this.auth.username,
@@ -138,9 +159,9 @@ class CharLogin {
 
 				// There's a username, but no password.  Deal with that.
 				if( (this.auth.username !== undefined) ) {
-					// open up the login window for manual login.
-					// FIXME
-					lociterm.menuhandler.open("sys_loginbox")
+
+					this.pwdata.username = this.auth.username;	
+					this.gmcp.lociterm.menuhandler.open("sys_askpwauth");
 					return;
 				}
 
@@ -205,7 +226,7 @@ class CharLogin {
 			// break a login failure cycle.
 			this.gmcp.lociterm.authmgr.authRejected(this.auth);
 		
-			console.log("GMCP Login Failed: " + message.message);
+			console.log(`GMCP Login Failed: ` + message.message);
 			lociterm.menuhandler.update_oob_message(
 				`⛔ ${message.message}`
 			);
@@ -237,7 +258,7 @@ class CharLogin {
 		let lociterm = this.gmcp.lociterm;
 		
 		if( message.url === undefined ) {
-			console.log("GMCP Char.Login.URL recieved without an url? canceled.");
+			console.log(`GMCP Char.Login.URL recieved without an url? canceled.`);
 			this.charLoginCancel();
 			return;
 		}
@@ -262,10 +283,10 @@ class CharLogin {
 		this.oauthparams.nonce = message?.nonce;
 		this.oauthparams.provider = message?.provider;
 
-		console.log("GMCP Char.Login.URL open the requestor.");
+		// GMCP Char.Login.URL open the requestor.
 
-		// FIXME this is a hack because the window gets withdrawn by other oob
-		// messages during login!
+		// FIXME this timeout is a hack because the window gets withdrawn by
+		// other oob messages during login!
 		setTimeout( ()=> {
 			lociterm.menuhandler.open("sys_askurlauth");
 		},300);
@@ -359,7 +380,9 @@ class CharLogin {
 
 		this.auth.account = message.account;
 		this.auth.token = message.token;
-		this.auth.provider = this.oauthparams?.provider;
+		if(this.oauthparams?.provider !== undefined) {
+			this.auth.provider = this.oauthparams?.provider;
+		}
 		this.gmcp.lociterm.authmgr.updateAuth(this.auth);
 
 	}
@@ -378,6 +401,161 @@ class CharLogin {
 			password: auth.provider,
 			version: this.moduleVersion
 		});
+	}
+
+	// register the authmgr window.
+	create_askPwAuth(winid="sys_askpwauth") {
+
+		let l;
+		let mh = this.gmcp.lociterm.menuhandler;
+
+		let handle = mh.create_generic_live_window(
+			winid,
+			"Char Login",
+			// on open
+			()=> this.create_askPwAuth(winid), // required fn pointer back to this function.
+			// on close
+			""
+		);
+		if(handle.wait) {
+			return(handle.overlay);
+		}
+
+		this.authbox = undefined;
+
+		this.update_askPwAuth(winid,handle.content);
+		return(handle.overlay);
+	}
+
+	// update the authmgr window.
+	update_askPwAuth(winid="sys_askpwauth",content) {
+
+		let l;
+		let win;
+		const endpoint = this.gmcp.lociterm.reconnect_key?.endpoint;
+		const icon = this.gmcp.lociterm.reconnect_key?.icon;
+		let epicon;
+		let id;
+		let id_idx;
+		let deets;
+
+		let lociterm = this.gmcp.lociterm;
+		let mh = this.gmcp.lociterm.menuhandler;
+		let cg = this.gmcp.lociterm.connectgame;
+
+		if(content !== undefined) {
+			win = content;
+		} else {
+			win = doucment.getElementById(`${winid}_content`);
+			if(win === null) {
+				return;  // noplace to update.
+			}
+		}
+
+		// Clear the contents of the window.
+		while(win.children[0] != undefined) {
+			win.children[0].remove();
+		}
+		win.innerText = "";
+
+		// put an image of the endpoint at the top.
+		let fig = document.createElement('figure');
+		win.appendChild(fig);
+
+		l = document.createElement('img');
+		l.classList.add('siteicon');
+		l.src = icon || TerminalIcon;
+		l.onerror = ((e)=>{ e.currentTarget.onerror=null; e.currentTarget.src = TerminalIcon; });
+		fig.appendChild(l);
+
+		// endpoint image
+		l = document.createElement('figcaption');
+		l.classList.add('gamehost');
+		l.id=`${id}_gamehost`;
+		l.innerText = endpoint || "(No Server)";
+		fig.appendChild(l);
+
+		// username and password should appear inside a form.
+		l = document.createElement('form');
+		win.appendChild(l);
+		l.setAttribute("actions","");
+		l.setAttribute("method","dialog");
+		
+		let frm = l;
+
+		// Username
+		l = mh.create_generic_input(
+			`${id}_username`,"Username","text","Enter Username",
+			(e)=>{ 
+				this.pwdata.username = e.srcElement.value.trim();
+				e.srcElement.value = this.pwdata.username;
+				return;
+			}
+		);
+		l.childNodes[1].setAttribute("autocapitalize","none");
+		l.childNodes[1].setAttribute("autocomplete","username");
+		l.childNodes[1].value = this.pwdata?.username || "";
+		frm.appendChild(l);
+
+		// Password
+		l = mh.create_generic_input(
+			`${id}_password`,"Password","password","Enter Password",
+			(e)=>{ 
+				this.pwdata.password = e.srcElement.value; 
+				return;
+			}
+		);
+		l.childNodes[1].setAttribute("autocapitalize","none");
+		l.childNodes[1].setAttribute("autocomplete","password");
+		l.childNodes[1].value = "";
+		frm.appendChild(l);
+
+		// add a checkbox.
+		l = mh.create_generic_checkbox("pwshow","Show Password",
+			false,
+			((e) => {
+				let pw = document.getElementById(`${id}_password`);
+				if(pw?.type === "password") {
+					pw.type = "text";
+				} else {
+					pw.type = "password";
+				}
+			})
+		);
+		frm.appendChild(l);
+	
+		l = mh.create_generic_button(
+			`${winid}_pwsubmit`,
+			"Login",
+			"submit",
+			((e)=>{
+				if( (this.pwdata?.username !== undefined) &&
+					(this.pwdata?.username !== "") &&
+					(this.pwdata?.password !== undefined)
+				) {
+					this.gmcp.send("Char.Login.Credentials", { 
+						account: this.pwdata.username,
+						password: this.pwdata.password,
+						version: this.moduleVersion
+					});
+				}
+				this.pwdata = {};
+				mh.done();
+			})
+		);
+		frm.appendChild(l);
+
+		l = mh.create_generic_button(
+			`${winid}_pwcancel`,
+			"Cancel",
+			"submit",
+			((e)=>{
+				this.charLoginCancel();
+				this.pwdata = {};
+				mh.done();
+			})
+		);
+		frm.appendChild(l);
 	}
 
 }

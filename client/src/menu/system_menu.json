@@ -17,10 +17,6 @@
 		{ "id": "sys_client",
 			"item" : [
 				{
-					"label": "Authmgr",
-					"open": "sys_authbox"
-				},
-				{
 					"label": "Login",
 					"open": "sys_loginbox"
 				},
