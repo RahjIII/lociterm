@@ -1,22 +1,4 @@
 ------- TODO --------------
-* Check in login window for gmcp even being supported.
-
-* Auth- maybe there should be a seperate button for auto-reconnect.
-
-* Auth- auto-login should not offer token OR saved oauth.
-
-* Auth- move status to bottom, and style it.
-
-* Auth- signed in with username/password, show only username (not password) 
-
-* Auth- signed in with account, show account and character in diff fields.
-
-* Auth- show connected status along with auth status?
-
-* Auth- onchange for username/password probably in order, or an apply button.
-
-* Auth- fix the url window withdraw problem.  sys_askurlauth
-
 
 * !! gotta make oob style menus stack up.  Can't just have one and done, its
   annoying.  (Welcome to lociterm, preference asks, server lists, they gotta
@@ -107,6 +89,8 @@
 * Server drop perms after launch?
 
 ------------- DONE! -----------------
++ Char.Login auth flow complete re-write for version 2.
+
 + have color of the gear icon reflect the connection status?
 	added a 'live' preference to the launcher.  Doesn't change color, but does
 	load the games icon (if it has one) when connected.
