@@ -57,8 +57,8 @@ class GMCP {
 		this.initModule(new ClientMedia(this));
 	
 		// inline debug can contain a set of package prefixes, or is false
-		//this.inlineDebug = ["Core","Char.Login"]
-		this.inlineDebug = false;
+		this.inlineDebug = ["Core","Char.Login"]
+		//this.inlineDebug = false;
 	}
 
 	mod(name) {

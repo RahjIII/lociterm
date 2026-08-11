@@ -148,7 +148,7 @@ class LociTerm {
 		this.echo_mode = EchoMode.OldLineMode;
 		this.gmcp = new GMCP(this);
 		this.crtfilter = new CRTFilter("crtfilter");
-		this.encodings = ["utf-8", "cp437", "big5", "gbk", "ascii"];
+		this.encodings = ["utf-8", "cp437", "big5", "gbk", "ascii", "u+2400"];
 		this.encoding = "utf-8";
 		this.cpdecoder = new CpDecoder();
 		this.externalPkg = undefined;

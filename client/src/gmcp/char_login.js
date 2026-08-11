@@ -121,10 +121,10 @@ class CharLogin {
 		}
 
 		// If there's a token available, that's the one to use.
-		if ((this.auth.token !== undefined) &&
-			(this.auth.account !== undefined) 
+		if ((this.auth?.token !== undefined) &&
+			(this.auth?.account !== undefined) 
 		) {
-			console.log(`Authmgr returned a token for account ${auth.account}`);
+			console.log(`Authmgr returned a token for account ${this.auth.account}`);
 			this.gmcp.send("Char.Login.Reconnect", { 
 				account: this.auth.account,
 				token: this.auth.token
