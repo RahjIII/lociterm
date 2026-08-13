@@ -35,6 +35,8 @@ class AuthMgr {
 
 		this.endpoint = undefined;
 
+		this.debug = true;
+
 		this.exampledb = {
 			endpoint: {
 				enabled: true,
@@ -89,6 +91,39 @@ class AuthMgr {
 		delete auth.token;
 		this.#updateAuth(ep,auth);
 		return;
+	}
+
+	updateToken(token) {
+
+		if (token.account == undefined) {
+			console.log(`Authmgr: no account for token update.`);
+			return;
+		}
+		let auth = this.getAuth();
+		if(auth.account !== token.account) {
+			// This token update is for an auth record other than the default
+			// login.  Possibly because it is for a new account that was just
+			// created in game, or becuase the player was offered a char.login
+			// password credential prompt and chose to use a different login
+			// than the default that was offered.  Either set auth to an
+			// existing record that matches, or insert a new auth record.
+			let ep = this.getConnectedEndpoint();
+			auth = this.db[ep].creds.find(
+				(e)=>(e.account == token.account)
+			);
+			if(auth !== undefined) {
+				console.log("Authmgr: found existing account record for token update.");
+			} else {
+				auth = { account: token.account };
+				console.log("Authmgr: creating new record for token update.");
+			}
+		}
+
+		auth.token = token.token;
+		auth.provider = token.provider;
+		this.updateAuth(auth);  // validate and save it.
+		return;
+
 	}
 
 	// the private version that requires an endpoint arg and optionally an id

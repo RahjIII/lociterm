@@ -359,12 +359,6 @@ class CharLogin {
 	// handle the Char.Login.Token message
 	charLoginToken(message) {
 
-		if(this.auth === undefined) {
-			// We no longer have (or never had) auth creds for this session.
-			console.error(`Char.Login.Token message recieved out of sequence?`);
-			return;
-		}
-
 		if ((message.account === undefined) ||
 			(message.token === undefined)
 		) {
@@ -372,19 +366,15 @@ class CharLogin {
 			return;
 		}
 
-		if( (this.auth.account !== undefined) &&
-			(this.auth.account !== message.account) 
-		) {
-			console.error(`Char.Login.Token a token for an account that doesn't match current auth?`);
-		}
+		let tok = {
+			account: message.account,
+			token: message.token,
+			provider: this.oauthparams?.provider
+		};
+		this.gmcp.lociterm.authmgr.updateToken(tok);
+		this.gmcp.lociterm.authmgr.getAuth();  // reset the local auth record.
 
-		this.auth.account = message.account;
-		this.auth.token = message.token;
-		if(this.oauthparams?.provider !== undefined) {
-			this.auth.provider = this.oauthparams?.provider;
-		}
-		this.gmcp.lociterm.authmgr.updateAuth(this.auth);
-
+		return;
 	}
 
 	sendPasswordCredentials(auth) {
