@@ -40,6 +40,9 @@ const terminal = new LociTerm(
 	lociThemes
 );
 
+// make the lociterm obj available in the devtools.
+window.loci = terminal;
+
 let body = document.getElementsByTagName('body')[0];
 
 // The websocket's use of SSL will follow the page's use.

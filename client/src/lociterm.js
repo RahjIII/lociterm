@@ -148,10 +148,11 @@ class LociTerm {
 		this.echo_mode = EchoMode.OldLineMode;
 		this.gmcp = new GMCP(this);
 		this.crtfilter = new CRTFilter("crtfilter");
-		this.encodings = ["utf-8", "cp437", "big5", "gbk", "ascii", "u+2400"];
+		this.encodings = ["utf-8", "cp437", "big5", "gbk", "ascii"];
 		this.encoding = "utf-8";
 		this.cpdecoder = new CpDecoder();
 		this.externalPkg = undefined;
+		this.debugESC = false;
 
 		console.log(`Unicode version is ${this.terminal.unicode.activeVersion}`);
 		this.terminal.loadAddon(this.fitAddon);
@@ -686,7 +687,7 @@ class LociTerm {
 				// with the next message.
 
 				try {
-					if(this.encoding === "cp437") {
+					if( (this.encoding === "cp437")) {
 						str = this.cpdecoder.decode(output);
 					} else {
 						// fatal:true here because we want the thing to fail if there's a
@@ -722,6 +723,11 @@ class LociTerm {
 					} catch (e) {
 						str = this.cpdecoder.decode(retry);
 					}
+				}
+				
+				// makes escape sequences readable instead of usable.
+				if(this.debugESC === true) {
+					str = str.replaceAll("\x1b","␛");
 				}
 				
 				if( this.gaeor.write(str) === false ) {

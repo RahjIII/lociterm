@@ -394,8 +394,7 @@ class AuthMgr {
 		if (this.getEp(endpoint)?.enabled !== undefined) {
 			enabledstate = this.getEp(endpoint)?.enabled;
 		}
-			
-		l = this.mh.create_generic_checkbox("${winid}_enable","Automatic Login",
+		l = this.mh.create_generic_checkbox("${winid}_enable","Allow Auto-Login",
 			enabledstate,
 			((e) => {
 				this.setEpProperty(endpoint,"enabled",e.srcElement.checked);
@@ -442,7 +441,7 @@ class AuthMgr {
 
 		l = this.mh.create_generic_selector(
 			`${winid}_id_select`,
-			`Default Login`,
+			`Login As`,
 			id_labels,
 			id_idx,
 			((e)=>{
@@ -468,9 +467,9 @@ class AuthMgr {
 		);
 		win.appendChild(l);
 
-		deets = this.mh.create_generic_details("Login Details",`${winid}_deets`);
+		deets = this.mh.create_generic_details("Actions",`${winid}_deets`);
 		win.appendChild(deets);
-		// debug
+		// if you want to change something on the deets toggle....
 		//deets.addEventListener('toggle',(e)=>{});
 
 		if( (auth?.username !== undefined) && 
@@ -608,27 +607,6 @@ class AuthMgr {
 			}
 		}
 
-		if(auth?.provider !== undefined) {
-			// provider;
-			l = this.mh.create_generic_input(
-				`${winid}_provider`,"Provider","text","None"
-			);
-			l.childNodes[1].value = auth?.provider || "";
-			l.childNodes[1].readOnly = true;
-			deets.appendChild(l);
-		}
-
-		if(auth?.account !== undefined) {
-
-			// account;
-			l = this.mh.create_generic_input(
-				`${winid}_account`,"Account","text","Account"
-			);
-			l.childNodes[1].value = auth.account;
-			l.childNodes[1].readOnly = true;
-			deets.appendChild(l);
-
-		}
 
 		// Show the delete auth-token button
 		if(auth?.token !== undefined) {
@@ -662,6 +640,34 @@ class AuthMgr {
 				deets.appendChild(l);
 			}
 		}
+
+		// Show all the fields.
+		if(this.debug == true) {
+
+			deets = this.mh.create_generic_details("Debuggery",`${winid}_deets`);
+			deets.childNodes[0].style.color = "var(--ui-accent-color)";
+			win.appendChild(deets);
+
+			let extras = ["id","username","account","password","provider","token","last"];
+
+			extras.forEach((item)=>{
+				if(auth[item] !== undefined) {
+					l = this.mh.create_generic_input(
+						`${winid}_debug_${item}`,item,"text",item,
+						(e)=>{ 
+							auth[item] = e.srcElement.value; 
+							this.save();
+							return;
+						}
+					);
+					l.childNodes[0].style.color = "var(--ui-accent-color)";
+					l.childNodes[1].value = auth[item] || "";
+					deets.appendChild(l);
+				}
+			});
+
+		}
+
 
 		if( (auth?.id !== undefined) &&
 			(auth.id !== '') 
