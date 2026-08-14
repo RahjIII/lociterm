@@ -1,5 +1,10 @@
 ## What's New
 
+### Version 2.20.0
+- Login Manager rewrite, support for Char.login 2 GMCP protocol.
+
+- Dropped support for text-paste login and password.
+
 ### Version 2.19.0
 
 - User Interface menu re-organized.  Terminal Settings moved into the the User
