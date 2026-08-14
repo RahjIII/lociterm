@@ -35,20 +35,21 @@ class AuthMgr {
 
 		this.endpoint = undefined;
 
-		this.debug = true;
+		this.debug = false;
 
 		this.exampledb = {
 			endpoint: {
 				enabled: true,
-				icon: "iconurl",
+				icon: "url for endpoint site icon",
+				last: "last used timestamp (for sorting)",
 				creds: [
 					{
-						id: "display name",
-						username: "username",
-						password: "password",
-						account: "account",
-						provider: "provider",
-						token: "token"
+						account: "required, primary key",
+						name: "only used for display, derived from account",
+						password: "not required, ui may entered and changed",
+						provider: "not required, not ui editable",
+						token: "not required, ui may delete",
+						last: "not required, last login time"
 					}
 				]
 			}
@@ -82,11 +83,11 @@ class AuthMgr {
 	authRejected(msg) {
 		let ep = this.getConnectedEndpoint();
 		let auth = this.getAuth();
-		return(this.#forgetToken(ep,auth.id));
+		return(this.#forgetToken(ep,auth.account));
 	}
 
-	#forgetToken(ep,id=undefined) {
-		let auth = this.#getAuth(ep,id);
+	#forgetToken(ep,account=undefined) {
+		let auth = this.#getAuth(ep,account);
 		console.log(`Authmgr: deleting auth token due to reject.`);
 		delete auth.token;
 		this.#updateAuth(ep,auth);
@@ -108,7 +109,7 @@ class AuthMgr {
 			// than the default that was offered.  Either set auth to an
 			// existing record that matches, or insert a new auth record.
 			let ep = this.getConnectedEndpoint();
-			auth = this.db[ep].creds.find(
+			auth = this.db[ep]?.creds.find(
 				(e)=>(e.account == token.account)
 			);
 			if(auth !== undefined) {
@@ -126,8 +127,9 @@ class AuthMgr {
 
 	}
 
-	// the private version that requires an endpoint arg and optionally an id
-	#getAuth(ep,id=undefined) {
+	// the private version that requires an endpoint arg and optionally an
+	// account
+	#getAuth(ep,account=undefined) {
 		let creds = this.db[ep]?.creds;
 		if(creds === undefined) {
 			this.#newAuth(ep,{});
@@ -137,9 +139,9 @@ class AuthMgr {
 		}
 
 		let idx = 0;
-		if(id !== undefined) {
+		if(account !== undefined) {
 			idx = this.db[ep].creds.findIndex(
-				(x) => ( x.id == id ) 
+				(x) => ( x.account == account ) 
 			);
 		}
 		if(idx == -1) {
@@ -172,6 +174,10 @@ class AuthMgr {
 			console.error(`Authmgr: update- undefined update?`);
 			return;
 		}
+		if(auth.account == undefined) {
+			console.error(`Authmgr: update- auth account undefined?`);
+			return;
+		}
 
 		// if this is the first time trying to add something for an endpoint,
 		// make sure the endpoint is created first.  
@@ -184,17 +190,21 @@ class AuthMgr {
 			(this.lociterm.reconnect_key?.icon !== undefined)
 		) {
 			this.db[ep].icon = this.lociterm.reconnect_key.icon;
-		}
+		} 
+		// Hit the endpoint with a timestamp.
+		this.db[ep].last = Math.floor(Date.now() / 1000);
 
 		// is auth already in creds?  if not, add it in as something new.
 		let foundidx = this.db[ep].creds.findIndex(
 			(x) => ( x == auth )
 		);
 
+		let newacct = false;
 		if(foundidx == -1) {
 			console.log(`Authmgr: update- new auth record.`);
 			this.db[ep].creds.unshift(auth);
 			foundidx = 0;
+			newacct = true;
 		}
 
 		// remove any disabled flag that the caller might be inadvertantly
@@ -208,17 +218,18 @@ class AuthMgr {
 			charname = auth.account.split(":")[1];
 		}
 
-		auth.id = (charname || auth.account || auth.username || "Unknown");
+		auth.name = (charname || auth.account || "Unknown");
+		auth.name = auth.name.charAt(0).toUpperCase()+auth.name.slice(1);
 
-		if( (auth.username !== undefined) &&
+		if( (auth.account !== undefined) &&
 			(auth.password !== undefined) &&
 			(auth.password !== "")
 		) {
 			try {
 				const pwdcred = new PasswordCredential({
-					id: auth.username,
+					id: auth.account,
 					password: auth.password,
-					name: `${auth.id}@${ep}`,
+					name: `${auth.name}@${ep}`,
 					iconURL: this.db[ep].icon
 				});
 				if( pwdcred.iconURL.toLowerCase().startsWith("https:") == false ) {
@@ -235,6 +246,13 @@ class AuthMgr {
 			} catch (error) {
 				console.log(error)
 			}
+		}
+
+		if(newacct == true) {
+			let pretty = (auth?.name || auth.account);
+			this.lociterm.menuhandler.update_oob_message(
+				`🪪 '${pretty}' added to Login Manager.`
+			);
 		}
 
 		this.save();
@@ -306,18 +324,29 @@ class AuthMgr {
 		return(true);
 	}
 
-	// return the list of endpoints for which there are auth ids.
+	// return the list of endpoints sorted on last use
 	getEndpointList() {
-		return(Object.keys(this.db));
+		let keys = Object.keys(this.db);
+
+		let uns = [];
+		keys.forEach((k) => {
+			uns.push( { 
+				ep: k,
+				last: (this.db[k].last || 0) 
+			} );
+		});
+		uns.sort((a,b)=>(b.last - a.last));
+		return(uns.map((e)=>(e.ep)));
 	}
 
-	// return a list of auth id's for the given endpoint.
+
+	// return a list of auth accounts for the given endpoint.
 	getIdList(ep) {
 		let creds = this.db[ep]?.creds;
 		if(creds === undefined) {
 			return(undefined);
 		}
-		return(creds.map((x)=>x.id));
+		return(creds.map((x)=>x));
 	}
 
 	// register the authmgr window.
@@ -327,7 +356,7 @@ class AuthMgr {
 
 		let handle = this.mh.create_generic_live_window(
 			winid,
-			"Char Login Manager",
+			"Login Manager",
 			// on open
 			()=> this.create_authbox(winid), // required fn pointer back to this function.
 			// on close
@@ -447,11 +476,20 @@ class AuthMgr {
 		}
 
 		// Make the visible list of selections
-		let id_labels = ids.map((v,i,a)=>{return({name: v, label: v})});
+		let id_labels = ids.map((v,i,a)=>{
+			if(v?.account == undefined) {
+				// shouldn't happen.
+				return({name: undefined, label: "Undefined"});
+			}
+			let charname = v.account.split(":")[1];
+			let pretty = (v?.name || charname || v.account || "Unknown");
+			return({name: v, label: pretty});
+		});
+
 		id_labels.unshift( { name: `new`, label: `(New Identity)` } );
 		ids.unshift("");
 		
-		if(this.authbox?.id === undefined) {
+		if(this.authbox?.account === undefined) {
 			if(ids.length > 1) {
 				id_idx = 1;
 				id = ids[1];
@@ -461,10 +499,10 @@ class AuthMgr {
 				this.authbox.editpassword = true;
 			}
 			this.authbox.id_idx = id_idx;
-			this.authbox.id = id;
+			this.authbox.account = id;
 		} else {
 			id_idx = this.authbox.id_idx;
-			id = this.authbox.id;
+			id = this.authbox.account;
 		}
 	
 		let auth = undefined;
@@ -483,7 +521,7 @@ class AuthMgr {
 				// what to change when selected.
 				let i = parseInt(e.srcElement.value);
 				this.authbox.id_idx = i;
-				this.authbox.id = ids[i];
+				this.authbox.account = ids[i];
 				if(i == 0) {  // damn that's annoying.
 					this.authbox.editpassword = true;
 				} else {
@@ -507,12 +545,17 @@ class AuthMgr {
 		// if you want to change something on the deets toggle....
 		//deets.addEventListener('toggle',(e)=>{});
 
-		if( (auth?.username !== undefined) && 
+		if( (auth?.account !== undefined) && 
 			(this.authbox?.editpassword !== true)
 		) {
+			let action = "Change Password";
+			if(auth?.password === undefined) {
+				action = "Add Password";
+			}
+				
 			l = this.mh.create_generic_button(
 				`${winid}_pwchange`,
-				"Change Password",
+				action,
 				"button",
 				((e)=>{
 					this.authbox.editpassword = true;
@@ -527,7 +570,8 @@ class AuthMgr {
 
 			deets.open = true;
 
-			// username and password should appear inside a form.
+			// for browser auto-fill and credential manager reasons, username
+			// and password should appear inside a form.
 			l = document.createElement('form');
 			deets.appendChild(l);
 			l.setAttribute("actions","");
@@ -537,26 +581,26 @@ class AuthMgr {
 
 			// Username - only open it for brand new ids.
 			l = this.mh.create_generic_input(
-				`${id}_username`,"Username","text","Enter Username",
+				`${id}_username`,"Account","text","Enter Account",
 				(e)=>{ 
-					this.authbox.newusername = e.srcElement.value.trim();
-					e.srcElement.value = this.authbox.newusername;
+					this.authbox.newaccount = e.srcElement.value.trim();
+					e.srcElement.value = this.authbox.newaccount;
 					return;
 				}
 			);
 			l.childNodes[1].setAttribute("autocapitalize","none");
 			l.childNodes[1].setAttribute("autocomplete","username");
-			if(this.authbox.badusername == true) {
-				this.authbox.badusername = false;
+			if(this.authbox.badaccount == true) {
+				this.authbox.badaccount = false;
 				l.childNodes[0].style.color = "var(--ui-accent-color)";
-				l.childNodes[1].placeholder = "Enter a New Username";
+				l.childNodes[1].placeholder = "Enter a New Account";
 			}
-			if(auth?.username == undefined) {
+			if(auth?.account == undefined) {
 				l.childNodes[1].value = "";
 				l.style.visibility = undefined;
 				l.style.display = undefined;
 			} else {
-				l.childNodes[1].value = auth.username;
+				l.childNodes[1].value = auth.account;
 				l.style.visibility = 'hidden';
 				l.style.display = 'none';
 			}
@@ -589,33 +633,33 @@ class AuthMgr {
 			);
 			frm.appendChild(l);
 	
-			if(auth?.username == undefined) {
+			if(auth?.account == undefined) {
 				l = this.mh.create_generic_button(
 					`${winid}_pwsubmit`,
 					"Create",
 					"submit",
 					((e)=>{
-						// newusername must not be "" and must not already exist.
+						// newaccount must not be "" and must not already exist.
 						let ok = true;
-						if( (this.authbox.newusername === undefined) ||
-							(this.authbox.newusername == "")
+						if( (this.authbox.newaccount === undefined) ||
+							(this.authbox.newaccount == "")
 						) {
 							ok = false;
 						}
 						if(this.db[endpoint]?.creds !== undefined) {
 							this.db[endpoint].creds.forEach((e)=>{
-								if(e.username == this.authbox.newusername) {
+								if(e.account == this.authbox.newaccount) {
 									ok = false;
 								}
 							});
 						}
 						if(ok === false) {
 							// it was a dup or didn't exist.
-							this.authbox.badusername = true;
+							this.authbox.badaccount = true;
 							this.update_authbox(winid,content);
 						} else {
 							let auth = new Object;
-							auth.username = this.authbox.newusername;
+							auth.account = this.authbox.newaccount;
 							auth.password = this.authbox.newpassword;
 							this.#newAuth(endpoint,auth);
 							this.resetUItoEndpoint(endpoint);
@@ -659,8 +703,8 @@ class AuthMgr {
 			deets.appendChild(l);
 		} else {
 			// show the delete account button.
-			if( (auth?.id !== undefined) &&
-				(auth.id !== '')
+			if( (auth?.account !== undefined) &&
+				(auth.account !== '')
 			) {
 				l = this.mh.create_generic_button(
 					`${winid}_delete`,
@@ -683,7 +727,7 @@ class AuthMgr {
 			deets.childNodes[0].style.color = "var(--ui-accent-color)";
 			win.appendChild(deets);
 
-			let extras = ["id","username","account","password","provider","token","last"];
+			let extras = ["name","id","username","account","password","provider","token","last"];
 
 			extras.forEach((item)=>{
 				if(auth[item] !== undefined) {
@@ -704,8 +748,8 @@ class AuthMgr {
 		}
 
 
-		if( (auth?.id !== undefined) &&
-			(auth.id !== '') 
+		if( (auth?.account !== undefined) &&
+			(auth.account !== '') 
 		) {
 			let l = document.createElement('br');
 			win.appendChild(l);

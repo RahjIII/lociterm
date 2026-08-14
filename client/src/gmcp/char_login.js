@@ -145,22 +145,22 @@ class CharLogin {
 				// players enable.
 				//
 				// Full auto-login
-				if( (this.auth.username !== undefined) &&
+				if( (this.auth.account !== undefined) &&
 					(this.auth.password !== undefined) &&
 					(this.auth.password !== "")
 				) {
 					this.gmcp.send("Char.Login.Credentials", { 
-						account: this.auth.username,
+						account: this.auth.account,
 						password: this.auth.password,
 						version: this.moduleVersion
 					});
 					return;
 				} 
 
-				// There's a username, but no password.  Deal with that.
-				if( (this.auth.username !== undefined) ) {
+				// There's an account, but no password.  Deal with that.
+				if( (this.auth.account !== undefined) ) {
 
-					this.pwdata.username = this.auth.username;	
+					this.pwdata.account = this.auth.account;	
 					this.gmcp.lociterm.menuhandler.open("sys_askpwauth");
 					return;
 				}
@@ -233,10 +233,10 @@ class CharLogin {
 		} else {
 			this.authenticated = true;
 		}
-		// Do not let go of the auth credentials.  A token message is allowed
-		// to come any time after the result for key rotation and invalidation
-		// purposes.
-		// this.auth == undefined;  NO!
+
+		// refresh the auth cache because there might have been a token message
+		// delivered first that invalidated it.
+		this.auth = this.gmcp.lociterm.authmgr.getAuth();
 		let now = new Date();
 		this.auth.last = now.toISOString();
 		this.gmcp.lociterm.authmgr.updateAuth(this.auth);
@@ -379,7 +379,7 @@ class CharLogin {
 
 	sendPasswordCredentials(auth) {
 		this.gmcp.send("Char.Login.Credentials", { 
-			account: auth.username,
+			account: auth.account,
 			password: auth.password,
 			version: this.moduleVersion
 		});
@@ -465,7 +465,8 @@ class CharLogin {
 		l.innerText = endpoint || "(No Server)";
 		fig.appendChild(l);
 
-		// username and password should appear inside a form.
+		// for browser credential manager and autofill reasons, username
+		// (account) and password should appear inside a form.
 		l = document.createElement('form');
 		win.appendChild(l);
 		l.setAttribute("actions","");
@@ -475,16 +476,16 @@ class CharLogin {
 
 		// Username
 		l = mh.create_generic_input(
-			`${id}_username`,"Username","text","Enter Username",
+			`${id}_username`,"Account","text","Enter Account",
 			(e)=>{ 
-				this.pwdata.username = e.srcElement.value.trim();
-				e.srcElement.value = this.pwdata.username;
+				this.pwdata.account = e.srcElement.value.trim();
+				e.srcElement.value = this.pwdata.account;
 				return;
 			}
 		);
 		l.childNodes[1].setAttribute("autocapitalize","none");
 		l.childNodes[1].setAttribute("autocomplete","username");
-		l.childNodes[1].value = this.pwdata?.username || "";
+		l.childNodes[1].value = this.pwdata?.account || "";
 		frm.appendChild(l);
 
 		// Password
@@ -519,12 +520,12 @@ class CharLogin {
 			"Login",
 			"submit",
 			((e)=>{
-				if( (this.pwdata?.username !== undefined) &&
-					(this.pwdata?.username !== "") &&
+				if( (this.pwdata?.account !== undefined) &&
+					(this.pwdata?.account !== "") &&
 					(this.pwdata?.password !== undefined)
 				) {
 					this.gmcp.send("Char.Login.Credentials", { 
-						account: this.pwdata.username,
+						account: this.pwdata.account,
 						password: this.pwdata.password,
 						version: this.moduleVersion
 					});
