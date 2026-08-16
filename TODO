@@ -1,5 +1,4 @@
 ------- TODO --------------
-
 * !! gotta make oob style menus stack up.  Can't just have one and done, its
   annoying.  (Welcome to lociterm, preference asks, server lists, they gotta
   stack up somehow.)  And they probably need a 'important' flag or something,
@@ -89,6 +88,9 @@
 * Server drop perms after launch?
 
 ------------- DONE! -----------------
++ Make sure that reconnect doesn't automatically happen when a GMCP.Goodbye is
+  recieved?
+
 + Char.Login auth flow complete re-write for version 2.
 
 + have color of the gear icon reflect the connection status?

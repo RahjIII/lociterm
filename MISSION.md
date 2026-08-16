@@ -36,9 +36,8 @@ right on a terminal is important if you plan on spending hours staring at it.
 But customizable windows, GUI style "hitpoint bars", different floating comm
 windows for inventory, chat channels, and generally making up for the
 deficiencies of mud servers that don't want to do quality of life stuff in
-game?   Not LociTerm's mission to make up for that, and other clients,
-sometimes ones with game specific packages, are always going to do that
-better.
+game?   Not LociTerm's mission to make up for that.  Other clients, sometimes
+ones with game specific packages, are always going to do that better.
 
 I think LociTerm's job is to be solid, and to be available on mobile and
 desktop platforms, until a player has gotten into a game enough to figure out
@@ -55,17 +54,16 @@ licence texts in place.
 
 That said, you are also welcome to send your contributions back into the
 project for inclusion, as long as they were **significantly created by you**,
-and not entirely the product of someone else's work that has been obfuscated
-through an AI model and stripped of all the original author's credit,
-copyright, license, acknowledgement, and human insight.  **Stealing other
-people's work and repackaging it as your own isn't cool,** and neither is
-letting someone else do the stealing for you.  You wouldn't be the kind of
-manager who claims to be the sole author of a project without giving credit to
-the team that worked on it for you, would you?  And you wouldn't let someone on
-your team do that either, would you?  If you are that kind of person, then
-please don't share 'your work' with us, we aren't interested.  Removing credit
-from other people's code and claiming it as your own violates the spirit of
-this project's license.
+and not the product of someone else's work that has been obfuscated and
+stripped of all the original author's credit, copyright, license,
+acknowledgement, and human insight.  **Stealing other people's work and
+repackaging it as your own isn't cool, and neither is letting someone else do
+the stealing for you.**  You wouldn't be the kind of manager who claims to be the
+sole author of a project without giving credit to the team that worked on it
+for you, would you?  And you wouldn't let someone on your team do that either,
+would you?  If you are that kind of person, then please don't share 'your work'
+with us, we aren't interested.  Removing credit from other people's code and
+claiming it as your own violates the spirit of this project's license.
 
 Please also keep in mind that open source contributions are a lot like puppies.
 Puppies are cute.  Its hard not to love a puppy.  However, puppies become dogs,

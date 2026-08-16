@@ -225,11 +225,15 @@ class CharLogin {
 			// to revoke a token, or try to take some other kind of action to
 			// break a login failure cycle.
 			this.gmcp.lociterm.authmgr.authRejected(this.auth);
-		
-			console.log(`GMCP Login Failed: ` + message.message);
-			lociterm.menuhandler.update_oob_message(
-				`⛔ ${message.message}`
-			);
+
+			// if the message is undefined, consider it a "silent reject" and
+			// don't pop an oob about it.
+			if(message.message !== undefined) {
+				console.log(`GMCP Login Failed: ` + message.message);
+				lociterm.menuhandler.update_oob_message(
+					`⛔ ${message.message}`
+				);
+			}
 		} else {
 			this.authenticated = true;
 		}
