@@ -54,6 +54,7 @@ class LociPreferences {
 		this.googleImports = new Array;
 		this.menuhandler = this.lociterm.menuhandler;
 		this.protect = false;
+		this.autosave = false;
 		
 	}
 
@@ -111,11 +112,12 @@ class LociPreferences {
 			this.load(this.storageKey);
 			this.autosave = true; // After init and load, changes always save.
 			this.protect = true;  // After init and load, protect the prefs.
-		} if(how == "hard") {
+		} else if(how == "hard") {
 			this.merged = {};
 			this.save();
 			this.reset('init');
 		} else {  // "soft"
+			debugger
 			// filter out certain user-facing prefs so they aren't asked about
 			// again.
 			let blob = ObjDeep.strip(this.defaultPrefs,this.protectedPrefs);

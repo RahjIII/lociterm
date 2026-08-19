@@ -4,7 +4,7 @@
 		"launcher": {
 			"name": "The name of the launcher announced by screen reader",
 			"menubar": "The menu that the launcher opens",
-			"svgid": "a depreciated inline icon format"
+			"svgid": "a deprecated inline icon format"
 		}
 	},
 	"xtermoptions": {
