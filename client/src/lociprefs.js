@@ -117,7 +117,6 @@ class LociPreferences {
 			this.save();
 			this.reset('init');
 		} else {  // "soft"
-			debugger
 			// filter out certain user-facing prefs so they aren't asked about
 			// again.
 			let blob = ObjDeep.strip(this.defaultPrefs,this.protectedPrefs);
