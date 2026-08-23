@@ -483,9 +483,13 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 	}
 
 	case LWS_CALLBACK_CLIENT_RECEIVE:
+		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_CLIENT_RECEIVE (%s frame)",
+			lws_frame_is_binary(wsi)?"binary":"text"
+		);
+		/* fallthrough, NO break; */
 	case LWS_CALLBACK_RAW_RX:
 		locid_debug(DEBUG_LWS,pc,"LWS_CALLBACK_RAW_RX (%d)", (int)len);
-		//if (!pc || !pc->client->wsi_client)
+
 		if (!pc)
 			break;
 
