@@ -1,0 +1,144 @@
+{
+	"*** NOTE ***": "These are the preferences that are defined.",
+	"name": "The Name of the Package",
+	"fonts": [
+		{
+			"fontFamily": "A font family name",
+			"srcUrl": "The source URL for the font",
+			"format": "The format of the font URL"
+		}
+	],
+	"ui": {
+		"themename": "The name of the ui theme",
+		"fingerSize": "The size of touch elements",
+		"background": "The background color",
+		"termScrollBar": "Visibility of the terminal scroll bar.",
+		"terminalMargin": "Margin around the terminal window",
+		"primaryColor": "UI primary color",
+		"primaryAltcolor": "UI primary alternate color",
+		"secondaryColor": "UI Secondary color",
+		"textColor": "UI Text color",
+		"accentColor": "UI Accent color",
+		"accentAltcolor": "UI Accent Alt color",
+		"linkColor": "UI Hyperlink color",
+		"visitedColor": "UI Visited Hyperlink color",
+		"borderColor": "UI Window Border color",
+		"borderRadius": "UI Window Border Radius color",
+		"borderStyle": "UI Window Border Style",
+		"borderWidth": "UI Window Border Width",
+		"boxShadow": "UI Window Box Shadow definition",
+		"fontFamily": "UI Font Family comma seperated list",
+		"fontFallback": "UI Font Family additional fallback comma seperated list",
+		"fontSize": "UI Font Size"
+	},
+	"menu": {
+		"themename": "Menubox Definition Name",
+		"fade": "The inactive fadeout amount",
+		"shrink": "The inactive shrink behavior",
+		"bgridAnchor": "The corner anchor for the menubox",
+		"menusideAnchor": "The corner anchor for popup menus",
+		"menuboxBackground": "Menubox background color",
+		"menuboxForeground": "Menubox foreground color",
+		"launcher": {
+			"live": "Live icon status.",
+			"name": "The name of the Launcher Menu",
+			"label": "The label of the Launcher Menu",
+			"text": "The default text of the launcher menu",
+			"img": "Icon type for launcher menu",
+			"color": "The color of the launcher menu",
+			"menubar": "The name of the menu that the launcher opens"
+		}
+	},
+	"sfx": {
+		"terminalBell": "BEL in terminal plays a sound",
+		"mcmpPlayAudio": "Allow mcmp audio",
+		"mcmpShowCaptions": "Show mcmp captions"
+	},
+	"nerf": {
+		"enabled": "Line Mode Editor enabled",
+		"chaining": "Lines Chain wiht ';'",
+		"localecho": "Line Mode Editor Local Echo",
+		"keepCommandSelected": "Line Mode Editor keeps last command",
+		"hideExtraControls": "Line Mode Editor extra controls hidden",
+		"textMatchesTerminal": "Line Mode text matches terminal text"
+	},
+	"lociterm": {
+		"bsSendsDel": "Backspace Sends Delete in terminal",
+		"encoding": "Character Set Encoding",
+		"linksOpenImmediately": "Single click OSC8 links",
+		"copyMessagesInline": "Debugging messages show inline"
+	},
+	"crtoptions": {
+		"enabled": "CRT Filters Enabled",
+		"monotone": {
+			"enabled": "Monotone filter enabled",
+			"saturation": "floating point value",
+			"red": "floating point value",
+			"green": "floating point value",
+			"blue": "floating point value",
+			"exponent": "floating point value",
+			"offset": "floating point value",
+		},
+		"scanline": "Scanline filter enabled",
+		"dotstretch": "Dotstretch filter enabled",
+		"bloom": {
+			"enabled": "Bloom filter enabled",
+			"stdDeviation": "floating point value",
+			"bloom": "floating point value",
+			"beam": "floating point value"
+		},
+		"barrel": {
+			"enabled": "Barrel filter enabled",
+			"showfilter": false,
+			"exponent": "floating point value",
+			"scale": "floating point value"
+		},
+		"saturate": "floating point value",
+		"brightness": "floating point value",
+		"contrast": "floating point value",
+		"hue_rotate": "floating point value"
+	},
+	"xtermoptions": {
+		"drawBoldTextInBrightColors": "see xterm.js docs",
+		"fontWeightBold": "see xterm.js docs",
+		"minimumContrastRatio": "see xterm.js docs",
+		"bellStyle": "see xterm.js docs",
+		"fontFamily": "see xterm.js docs",
+		"fontSize": "see xterm.js docs",
+		"cursorBlink": "see xterm.js docs",
+		"cursorStyle": "see xterm.js docs",
+		"cursorInactiveStyle": "see xterm.js docs",
+		"screenReaderMode": "see xterm.js docs",
+		"scrollback": "see xterm.js docs",
+		"scrollOnUserInput": "see xterm.js docs",
+		"lineHeight": "see xterm.js docs",
+		"allowTransparency": "see xterm.js docs",
+		"theme": "see xterm.js docs",
+			"foreground": "see xterm.js docs",
+			"background": "see xterm.js docs",
+			"cursor": "see xterm.js docs",
+			"cursorAccent": "see xterm.js docs",
+
+			"black": "see xterm.js docs",
+			"red": "see xterm.js docs",
+			"green": "see xterm.js docs",
+			"yellow": "see xterm.js docs",
+			"blue": "see xterm.js docs",
+			"magenta": "see xterm.js docs",
+			"cyan": "see xterm.js docs",
+			"white": "see xterm.js docs",
+
+			"brightBlack": "see xterm.js docs",
+			"brightRed": "see xterm.js docs",
+			"brightGreen": "see xterm.js docs",
+			"brightYellow": "see xterm.js docs",
+			"brightBlue": "see xterm.js docs",
+			"brightMagenta": "see xterm.js docs",
+			"brightCyan": "see xterm.js docs",
+			"brightWhite": "see xterm.js docs"
+		}
+	},
+	"packager": {
+	}
+}
+
