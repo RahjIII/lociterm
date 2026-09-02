@@ -1,5 +1,8 @@
 ## What's New
 
+### Version 2.20.5
+- Added initial documentation for package format.
+
 ### Version 2.20.0
 - Login Manager rewrite, support for Char.login 2 GMCP protocol.
 
