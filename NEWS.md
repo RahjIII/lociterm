@@ -1,5 +1,8 @@
 ## What's New
 
+### Version 2.20.6
+- Fixed a pair of OSC8 parsing bugs that were returning a query string.
+
 ### Version 2.20.5
 - Added initial documentation for package format.
 

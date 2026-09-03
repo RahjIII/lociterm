@@ -116,8 +116,19 @@ class OSC8Handler {
 	// Custom OSC8 link handler 
 	sendLink(e,text,range) {
 
-		let scheme = text.split(":")[0].toLowerCase();
-		let path = text.slice(text.indexOf(":")+1);
+		let url = null;
+		let scheme = null;
+		let path = null;
+
+		try {
+			url = new URL(text);
+			scheme = url.protocol;
+			scheme = scheme.replace(/:$/,""); // remove trailing :
+			path = url.pathname;
+		} catch {
+			console.warn(`Unsupported OSC8 hyperlink '${text}'`);
+			return;
+		}
 
 		if(!this.supportedLinkScheme(scheme)) { 
 			console.warn(`Unsupported OSC8 hyperlink '${text}'`);
@@ -170,8 +181,19 @@ class OSC8Handler {
 
 		let oldlinkpopup = this.linkpopup;
 
-		let scheme = text.split(":")[0];
-		let path = text.slice(text.indexOf(":")+1);
+		let url = null;
+		let scheme = null;
+		let path = null;
+
+		try {
+			url = new URL(text);
+			scheme = url.protocol;
+			scheme = scheme.replace(/:$/,""); // remove trailing :
+			path = url.pathname;
+		} catch {
+			console.warn(`Unsupported OSC8 hyperlink '${text}'`);
+			return;
+		}
 
 		if(!this.supportedLinkScheme(scheme)) return;
 
