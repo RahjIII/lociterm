@@ -136,7 +136,9 @@ class NerfBar {
 				// this.focus();
 				e.preventDefault();
 			}
-			if((e.code == "KeyM") && (e.ctrlKey === true)) {
+			if( ((e.code == "KeyM") && (e.ctrlKey === true)) ||
+				((e.code == "F6") && (e.ctrlKey === true))
+			) { 
 				this.lociterm.menuhandler.focusMainMenu();
 			}
 		});

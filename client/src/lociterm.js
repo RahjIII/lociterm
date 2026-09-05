@@ -990,7 +990,10 @@ class LociTerm {
 	customKeyEvent(ev) {
 		if (ev.type === 'keydown') {
 			// KeyM + ctrlKey opens the main menu.
-			if( (ev.key == "m") && (ev.ctrlKey === true) ) {
+			// F6 + ctrlKey opens the main menu.
+			if( ((ev.key == "m") && (ev.ctrlKey === true)) ||
+				((ev.key == "F6") && (ev.ctrlKey === true))
+			) {
 				this.menuhandler.focusMainMenu();
 				return false;
 			}

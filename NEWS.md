@@ -1,5 +1,8 @@
 ## What's New
 
+### Version 2.20.7
+- Added Ctrl-F6 binding to mimic Ctrl-m binding, for main menu navigation.
+
 ### Version 2.20.6
 - Fixed a pair of OSC8 parsing bugs that were returning a query string.
 

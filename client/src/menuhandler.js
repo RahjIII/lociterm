@@ -949,6 +949,7 @@ class MenuHandler {
 			menuitem,
 			((e)=>{ 
 				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
+				this.lociterm.pref.set("menu.inline","");
 			})
 		);
 		deets.appendChild(l);
