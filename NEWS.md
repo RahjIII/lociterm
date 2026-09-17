@@ -1,5 +1,8 @@
 ## What's New
 
+### Version 2.20.8
+- Added a 'Scroll on Output' terminal setting.
+
 ### Version 2.20.7
 - Added Ctrl-F6 binding to mimic Ctrl-m binding, for main menu navigation.
 
