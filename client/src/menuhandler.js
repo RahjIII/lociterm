@@ -1261,6 +1261,17 @@ class MenuHandler {
 		);
 		deets.appendChild(l);
 
+		// Decaptialize the first letter of each sent line
+		l = this.create_generic_checkbox(
+			`${menuname}_decapitalize`,
+			"First Letter is Lowercase",
+			this.lociterm.pref.get("nerf.decapitalize"),
+			((e) => {
+				this.lociterm.pref.set("nerf.decapitalize", e.srcElement.checked);
+			})
+		);
+		deets.appendChild(l);
+
 		deets = this.create_generic_details("Terminal",menuname);
 		box.appendChild(deets);
 		this.create_pref_termsettings(`${menuname}_termsettings`,deets);

@@ -57,20 +57,40 @@ class NerfBar {
 		let tabkey;
 		let btn;
 
-		
-		//input = document.createElement('input');
-		//input.setAttribute("type","text");
+		// input used to be an <input type="text"> but making it into a
+		// textarea seemed to work better across different mobile platforms.
 		input = document.createElement('textarea');
 		input.setAttribute("name","nerfinput");
-		input.setAttribute("autocapitalize","none");
-		input.setAttribute("autocomplete","off");
+
+		// Autocapitalize is annoying in a cli input, so turn it off. However,
+		// some on screen keyboards don't respect the autocapitalize directive,
+		// so there is an additional nerfbar setting 'decaptialize' that always
+		// downcases the first letter of the line before it is sent, and is on
+		// by default.
+		input.setAttribute("autocapitalize","off");
+
+		// Autocomplete should allow word completion and learning on certain
+		// IME's, although the behavior seems inconsistent between Android
+		// versions.  Note that the option is turned to 'current-password'
+		// whenever the nerfbar is hidden, to try and keep them from adding a
+		// password to the dictionary.
+		input.setAttribute("autocomplete","on");
+
+		// spellcheck says it is ok to underline mis-spelled words.
+		input.setAttribute("spellcheck","true");
+
+		// Safari and other apple products are supposed to respect autocorrect.
+		// Nobody likes stupid autocorrect, especially when typing commands
+		// into a line interface.
 		input.setAttribute("autocorrect","off");
-		input.placeholder = "Enter a command...";
-		//
+
+		// Get the aria labels set.
 		input.setAttribute("aria-label","Line Mode Input");
 		input.setAttribute("aria-multiline","false");
 		input.setAttribute("rows","1");
+
 		//
+		input.placeholder = "Enter a command...";
 		input.id = "nerfinput";
 
 		this.focuselement = input;
@@ -85,14 +105,29 @@ class NerfBar {
 			// e.srcElement.classList.add('nerfbarblur');
 		});
 
+		// you might think that you could simply force decapitalization of the
+		// first letter with an oninput handler, but you would be wrong.  It
+		// breaks speech to text.  😒
+		// input.oninput = ((e)=> { blah blah blah });
+
 		// This is the primary command dispatch routing for the nerfbar.  You
 		// want to process the text in the nerfbar element, you inject an enter
 		// key event.
 		input.onkeydown = ((e)=>{
 			// e.keyCode==13 works in android IME.  e.code=="Enter" does not.
 			if((e.code == "Enter") || (e.keyCode == 13)) {
-				// add the pre-parsed value into the history.
+
+				// force decaptialization 
+				if( (this.hiddenMode != true) &&
+					(this.lociterm.pref.get("nerf.decapitalize") !== false)
+				) {
+					let cmd = e.srcElement.value;
+					e.srcElement.value = cmd.charAt(0).toLowerCase() + cmd.slice(1);
+				}
+
+				// add the otherwise unmodified value into the history
 				this.history_add(e.srcElement.value);
+
 				let line = this.preparse(e.srcElement.value)
 
 				// This brief focus to the terminal, followed by a steal back
@@ -187,7 +222,6 @@ class NerfBar {
 
 		// Now append the input.
 		box.appendChild(input);
-
 
 		// password reveal button
 		btn = document.createElement('div');
@@ -350,10 +384,14 @@ class NerfBar {
 			this.revealbtn.style.display = "flex";
 			this.focuselement.placeholder = "Enter hidden text...";
 			this.focuselement.classList.add('nerfbarblur');
+			// prevents some IME's from integrating a password into the dict
+			this.focuselement.setAttribute("autocomplete","current-password");
 		} else {
 			this.revealbtn.style.display = "none";
 			this.focuselement.placeholder = "Enter a command...";
 			this.focuselement.classList.remove('nerfbarblur');
+			// allows some IME's to integrate words into the dict
+			this.focuselement.setAttribute("autocomplete","on");
 		}
 	}
 
@@ -363,25 +401,58 @@ class NerfBar {
 	// don't support this basic operation in server.  
 	preparse ( cmd ) {
 
-		// could add a global 'disable' check here, and just return cmd as is.
-		if(this.lociterm.pref.get("nerf.chaining") !== true ) {
-			return(cmd);
-		}
-
 		let out = cmd;
+		let enablepat = /(on)|(true)|(yes)/i;
+		let disablepat = /(off)|(false)|(no)/i;
+
 		// entire command is to be sent verbatim, no pre-processing.
 		if (cmd[0] == "\\") {
 			return(out.slice(1));
 		}
-	
-		// this would indicate a command to the client, a-la tintin, were you
-		// to support that.
+
+		// The '#' in the first position is taken as start of a command seq.
+		// You can precede it with '\' if you want to send without parsing.
 		if (cmd[0] == "#") {
+			let args = cmd.slice(1).split(/\s+/);
+			if(args[0] == 'debug') {
+				out = ""; // strip out the command.
+				if(args[1] == 'esc') {
+					if(enablepat.test(args[2])) {
+						this.lociterm.debugESC = true;
+					} else {
+						this.lociterm.debugESC = false;
+					}
+				} else if(args[1] == 'gmcp') {
+					if(disablepat.test(args[2])) {
+						this.lociterm.gmcp.inlineDebug = false;
+					} else {
+						this.lociterm.gmcp.inlineDebug = args.slice(2);
+					}
+				} else if(args[1] == 'auth') {
+					if(enablepat.test(args[2])) {
+						this.lociterm.authmgr.debug = true;
+					} else {
+						this.lociterm.authmgr.debug = false;
+					}
+				}
+			}
+		}
+
+		if( (this.hiddenMode != true) &&
+			(this.lociterm.pref.get("nerf.decapitalize") !== false)
+		) {
+			let decap = out.charAt(0).toLowerCase() + out.slice(1);
+			out = decap;
 		}
 
 		// could probably put a local alias substitution here.  Probably there
 		// is whole subset of really crappy MUD servers that don't provide that
 		// either.
+
+		// could add a global 'disable' check here, and just return cmd as is.
+		if(this.lociterm.pref.get("nerf.chaining") !== true ) {
+			return(out);
+		}
 
 		// turn unescaped ;'s directly into newlines.
 		out = out.replaceAll(";","\n");

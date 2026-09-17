@@ -59,7 +59,8 @@
 		"localecho": true,
 		"keepCommandSelected": true,
 		"hideExtraControls": false,
-		"textMatchesTerminal": false
+		"textMatchesTerminal": false,
+		"decaptialize": true
 	},
 	"lociterm": {
 		"bsSendsDel": true,
