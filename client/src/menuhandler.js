@@ -1345,20 +1345,22 @@ class MenuHandler {
 		);
 		inside.appendChild(l);
 
-		// This only works for keystrokes that go directly into the xtermjs
-		// component.  Would take more plumbing to get it to work with the
-		// nerfbar and menubox, so for now, leaving it out.
-		// 
-		// Show on input 
-		// l = this.create_generic_checkbox(
-		// 	`${menuname}_scrollOnUserInput`,
-		// 	"Scroll on Activity",
-		// 	this.lociterm.pref.get("xtermoptions.scrollOnUserInput"),
-		// 	((e)=>{
-		// 		this.lociterm.pref.set("xtermoptions.scrollOnUserInput",e.srcElement.checked);
-		// 	})
-		// );
-		// inside.appendChild(l);
+		// Scroll on terminal activity
+		l = this.create_generic_checkbox(
+			`${menuname}_scrollOnUserOutput`,
+			"Scroll on Output",
+			this.lociterm.pref.get("lociterm.scrollOnUserOutput"),
+			((e)=>{
+				this.lociterm.pref.set("lociterm.scrollOnUserOutput",e.srcElement.checked);
+				// I could have made the xterm input scroll setting match, but
+				// I didn't like it when I tried it.  I greatly prefer having
+				// the terminal scroll to the bottom when the user enters some
+				// data, and I don't really want to make a seperate flag for
+				// it.
+				// this.lociterm.pref.set("xtermoptions.scrollOnUserInput",e.srcElement.checked);
+			})
+		);
+		inside.appendChild(l);
 
 		l = this.create_generic_input(
 			`${menuname}_scrollback`,

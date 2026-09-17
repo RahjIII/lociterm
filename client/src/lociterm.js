@@ -519,6 +519,11 @@ class LociTerm {
 				}
 			}
 		}
+		// This is so that pasted data (like from menuhandler buttons) also
+		// counts as xtermjs user input.
+		if(this.pref.get("xtermoptions.scrollOnUserInput")===true) {
+			this.terminal.scrollToBottom();
+		}
 	}
 
 	doSendCMD(obj) {
@@ -731,7 +736,9 @@ class LociTerm {
 				}
 				
 				if( this.gaeor.write(str) === false ) {
-					this.terminal.scrollToBottom();
+					if(this.pref.get("lociterm.scrollOnUserOutput")!==false) {
+						this.terminal.scrollToBottom();
+					}
 					this.terminal.write(str);
 				}
 				break;
