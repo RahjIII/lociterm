@@ -176,6 +176,20 @@ class NerfBar {
 			) { 
 				this.lociterm.menuhandler.focusMainMenu();
 			}
+			if((e.code == "PageUp")) {
+				if (e.shiftKey === true) {
+					this.lociterm.terminal.scrollPages(-1);
+				} else {
+					this.lociterm.terminal.scrollLines(-1);
+				}
+			}
+			if((e.code == "PageDown")) {
+				if (e.shiftKey === true) {
+					this.lociterm.terminal.scrollPages(1);
+				} else {
+					this.lociterm.terminal.scrollLines(1);
+				}
+			}
 		});
 
 		// History up button
