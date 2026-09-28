@@ -301,11 +301,21 @@ class ClientMedia {
 		// will be called just *after* gmcp sends a Core.Supports message,
 		// which MAY happen more than once.  (Consider additional calls to be a
 		// re-init of the protocol.)
+
+		// First, shut down everything that might still be playing.
+		this.mediaObjs.forEach( (media,src) => {
+			if(!(media.paused || media.ended) ) {
+				media.pause(); // hard stop, right now.
+				media.stop(); // hard stop, right now.
+			}
+		});
 	}
 
 	goodbye() { // Required!
 		// will be called on reciept of core.goodbye. Can be used to clean up
 		// any held state.
+
+		// Shut them all down.
 		this.mediaObjs.forEach( (media,src) => {
 			if(!(media.paused || media.ended) ) {
 				media.pause(); // hard stop, right now.

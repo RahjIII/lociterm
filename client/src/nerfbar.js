@@ -178,16 +178,22 @@ class NerfBar {
 			}
 			if((e.code == "PageUp")) {
 				if (e.shiftKey === true) {
-					this.lociterm.terminal.scrollPages(-1);
-				} else {
-					this.lociterm.terminal.scrollLines(-1);
+					if (e.ctrlKey === true) {
+						this.lociterm.terminal.scrollLines(-1);
+					} else {
+						this.lociterm.terminal.scrollPages(-1);
+					}
+					e.preventDefault();
 				}
 			}
 			if((e.code == "PageDown")) {
 				if (e.shiftKey === true) {
-					this.lociterm.terminal.scrollPages(1);
-				} else {
-					this.lociterm.terminal.scrollLines(1);
+					if (e.ctrlKey === true) {
+						this.lociterm.terminal.scrollLines(1);
+					} else {
+						this.lociterm.terminal.scrollPages(1);
+					}
+					e.preventDefault();
 				}
 			}
 		});
