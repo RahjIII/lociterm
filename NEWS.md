@@ -1,5 +1,8 @@
 ## What's New
 
+### Version 2.20.9 
+- Added a 'Scroll on PageUp/Down keypress' in nerfbar.
+
 ### Version 2.20.8
 - Added a 'Scroll on Output' terminal setting.
 
