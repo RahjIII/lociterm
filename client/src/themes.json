@@ -4,15 +4,15 @@
 	},
 	{
 		"name": "LociTerm-Dark",
-			"ui": {
-				"themename": "Package Test",
-				"background": "#000000",
-				"primaryColor": "#1a2535",
-				"primaryAltcolor": "#243045",
-				"secondaryColor": "#c0d4e0",
-				"textColor": "#c0d4e0",
-				"accentColor": "#4e8fa8",
-				"linkColor": "#5ab0d8"
+		"ui": {
+			"themename": "Package Test",
+			"background": "#000000",
+			"primaryColor": "#1a2535",
+			"primaryAltcolor": "#243045",
+			"secondaryColor": "#c0d4e0",
+			"textColor": "#c0d4e0",
+			"accentColor": "#4e8fa8",
+			"linkColor": "#5ab0d8"
 		}
 	},
 	{
@@ -83,12 +83,12 @@
 				"foreground": "#dcdccc",
 				"background": "#101010",
 				"black": "#000000",
-				"red": "#B05050",
-				"green": "#60b48a",
-				"yellow": "#dfaf8f",
-				"blue": "#9ab8d7",
-				"magenta": "#dc8cc3",
-				"cyan": "#8cd0d3",
+				"red": "#d42b2b",
+				"green": "#4fc48a",
+				"yellow": "#f8f677",
+				"blue": "#52a8fe",
+				"magenta": "#e684c7",
+				"cyan": "#7cdfe4",
 				"white": "#dcdccc",
 
 				"brightBlack": "#709080",
@@ -459,6 +459,7 @@
 			"cursorInactiveStyle": "outline",
 			"allowTransparency": true,
 			"theme": {
+				"black": "#000000",
 				"foreground": "#ffffff",
 				"background": "#0056af"
 			}

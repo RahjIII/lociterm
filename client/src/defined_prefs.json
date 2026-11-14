@@ -135,7 +135,8 @@
 			"brightBlue": "see xterm.js docs",
 			"brightMagenta": "see xterm.js docs",
 			"brightCyan": "see xterm.js docs",
-			"brightWhite": "see xterm.js docs"
+			"brightWhite": "see xterm.js docs",
+			"extendedAnsi": "see xterm.js docs"
 		}
 	},
 	"packager": {

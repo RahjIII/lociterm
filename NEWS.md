@@ -1,5 +1,8 @@
 ## What's New
 
+### Version 2.21.0 
+- Made the extendedAnsi 256 pallete more harmonious with the base8 pallete.
+
 ### Version 2.20.9 
 - Added a 'Scroll on PageUp/Down keypress' in nerfbar.
 

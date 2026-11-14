@@ -123,9 +123,9 @@
 			"black": "#000000",
 			"red": "#fd233e",
 			"green": "#1cbd30",
-			"yellow": "#b4a543",
-			"blue": "#7575ff",
-			"magenta": "#ea5685",
+			"yellow": "#d4d42b",
+			"blue": "#2b2bd4",
+			"magenta": "#d42bd4",
 			"cyan": "#28cdcd",
 			"white": "#e4e4e4",
 
@@ -136,7 +136,8 @@
 			"brightBlue": "#4ea0e4",
 			"brightMagenta": "#ff95db",
 			"brightCyan": "#87e4e4",
-			"brightWhite": "#ffffff"
+			"brightWhite": "#ffffff",
+			"extendedAnsi": []
 		}
 	},
 	"packager": {

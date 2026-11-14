@@ -35,6 +35,7 @@ import lociThemes from './themes.json';
 
 // Javascript does kind of suck.
 import * as ObjDeep from './objdeep.js';
+import * as Pallete256 from './pal256.js';
 
 class LociPreferences {
 
@@ -334,6 +335,12 @@ class LociPreferences {
 				reflow = true;
 			}
 
+			if(delta.ui?.term256mode != undefined) {
+				delta = ObjDeep.merge(delta, 
+					{ "xtermoptions": { "theme": { } } }
+				);
+			}
+
 		}
 
 		// Apply the sfx preferences.
@@ -610,7 +617,26 @@ class LociPreferences {
 		if(delta.xtermoptions) {
 			this.lociterm.terminal.options = { ...delta.xtermoptions };
 			if(delta.xtermoptions.theme != undefined) {
-				this.lociterm.terminal.options.theme = { ...delta.xtermoptions.theme };
+				if( 1 ) {  // Just be harmonious.
+					// modulate the 256col pallete to match.  The default theme
+					// has to be passed in, because xterm.js (annoyingly)
+					// doen't have a way to return the current theme values-
+					// only the values that were most recently set.
+					let theme256 = Pallete256.generateXterm256(
+						delta.xtermoptions.theme,
+						LociPrefs.xtermoptions.theme
+					);
+					// since theme256 is a new object, it doesn't need a spread
+					// to be recognized by xterm.js itheme api.
+					this.lociterm.terminal.options.theme = theme256;
+				} else { 
+					// Apply the delta without modification of the extentedAnsi
+					// parameter.  That it is being done with a spread operator
+					// is part of the xterm.js api.  The 'theme' variable has
+					// to be set to a new object for xterm.js to notice that it
+					// has changed.
+					this.lociterm.terminal.options.theme = { ...delta.xtermoptions.theme };
+				}
 			}
 		}
 		this.lociterm.fitAddon.fit();
