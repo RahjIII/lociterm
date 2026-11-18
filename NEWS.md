@@ -1,9 +1,14 @@
 ## What's New
 
-### Version 2.21.0 
+### Version 2.22.0
+- The 'recently updated' game crieria have changed slightly, to keep games
+  that do a nightly codebase version bump from always showing up on the hotness
+  list.
+
+### Version 2.21.0
 - Made the extendedAnsi 256 pallete more harmonious with the base8 pallete.
 
-### Version 2.20.9 
+### Version 2.20.9
 - Added a 'Scroll on PageUp/Down keypress' in nerfbar.
 
 ### Version 2.20.8

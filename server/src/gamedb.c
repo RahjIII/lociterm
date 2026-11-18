@@ -58,7 +58,7 @@ char *dbstatus_str[] = {
 };
 
 /* database_version doesn't have to go up by 1, but it must never go down. */
-int database_version = 260504;
+int database_version = 261117;
 
 char database_definition[] = \
 	"CREATE TABLE IF NOT EXISTS DBVERSION ( "
@@ -102,6 +102,7 @@ char database_definition[] = \
 		"GAME INTEGER NOT NULL, "
 		"CREATED DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "
 		"DELTA JSONB, "
+		"NOTABLE INTEGER NOT NULL DEFAULT 0 "
 		"FOREIGN KEY(GAME) REFERENCES GAMEDB(ID) "
 	");"
 	"CREATE TABLE IF NOT EXISTS SCAN ( "
@@ -152,6 +153,7 @@ json_object *game_db_get_server_search_fts(char *search);
 json_object *game_db_get_server_search_std(char *search);
 json_object *game_db_get_mssp(int gameid);
 json_object *game_db_mssp_delta(json_object *new, json_object *old);
+int game_db_get_notable_count(int gameid, int intervalsec);
 
 /* Creates a new DB if configured one can't be opened. */
 int game_db_init(char *filename) {
@@ -711,10 +713,20 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 
 	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
 
+	/* grab the most recently saved mssp data */
 	prevmssp = game_db_get_mssp(id);
 
-	/* grab the most recently saved mssp data */
+	/* look for any notable updates. */
 	int updated = game_db_is_mssp_updated(pc->mssp,prevmssp);
+
+	/* look into the history to find out how many notable updates have already
+	 * happened inside the recently_updated interval. (This could be made into
+	 * a different interval if need be, but for now just reuse the
+	 * recently_updated one.)*/
+	int update_count = game_db_get_notable_count(
+		id,
+		config->mssp_recently_updated
+	);
 
 	/* Regardless of update status, store the current MSSP data.  The update
 	 * status only triggers on certain fields, and it ignores others, like
@@ -752,12 +764,14 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 	if(json_object_object_length(delta) != 0) {
 		sqlite3_free(sqlstr);
 		sqlstr = sqlite3_mprintf(
-			"INSERT INTO MSSP_HISTORY (GAME,CREATED,DELTA) VALUES ( "
+			"INSERT INTO MSSP_HISTORY (GAME,CREATED,DELTA,NOTABLE) VALUES ( "
 				"%d, "
 				"(SELECT COALESCE(LAST_MSSP,CURRENT_TIMESTAMP) FROM GAMEDB WHERE id = %d), "
-				"%Q "
+				"%Q, "
+				"%d "
 			");",
-			id, id, json_object_to_json_string(delta)
+			id, id, json_object_to_json_string(delta),
+			(updated>0)?1:0
 		);
 		ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
 		if ( ret != SQLITE_OK ) goto cleanup;
@@ -799,8 +813,12 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 	ret=sqlite3_exec(db, sqlstr, NULL, NULL, &errmsg);
 	if ( ret != SQLITE_OK ) goto cleanup;
 
-	/* only tip the game updated flag if a significant change was detected. */
-	if(updated) {
+	/* only tip the main gamebd.game_updated flag if a significant change was
+	 * detected this time, AND there weren't already too many notable updates
+	 * marked in the mssp_history for the recent period. This will prevent
+	 * games that do (for example) a nightly "codebase" update from always
+	 * showing up on the updated list.  */
+	if(updated && (update_count < 1)) {
 		sqlite3_free(sqlstr);
 		sqlstr = sqlite3_mprintf(
 			"UPDATE GAMEDB SET "
@@ -2408,4 +2426,49 @@ void game_db_move(char *arg) {
 	}
 
 	return;
+}
+
+int game_db_get_notable_count(int gameid, int intervalsec) {
+
+	sqlite3 *db;
+	sqlite3_stmt *stmt;
+	json_object *jobj=NULL;
+	char *sqlstr;
+	int notable = 0;
+
+	game_db_status_t filter;
+
+	if(!config->db_inuse) { 
+		return(notable);
+	}
+
+	if ( (sqlite3_open(config->db_location, &db) != SQLITE_OK) ) {
+		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
+		return(notable);
+	}
+
+	sqlstr = sqlite3_mprintf(
+		"SELECT SUM(NOTABLE) FROM MSSP_HISTORY "
+			"WHERE GAME = %d AND "
+			"unixepoch(CREATED) > (unixepoch('now')-(%d)) "
+		";",
+		gameid,
+		intervalsec
+	);
+
+	if ( (sqlite3_prepare(db,sqlstr,-1,&stmt,NULL) != SQLITE_OK) ){
+		locid_debug(DEBUG_DB,NULL,"Ooops.  %s",sqlite3_errmsg(db));
+		sqlite3_free(sqlstr);
+		sqlite3_close(db);
+		return(notable);
+	}
+
+	if(sqlite3_step(stmt) == SQLITE_ROW) {
+		notable = sqlite3_column_int(stmt,0);
+	}
+	sqlite3_free(sqlstr);
+	sqlite3_finalize(stmt);
+	sqlite3_close(db);
+
+	return(notable);
 }
