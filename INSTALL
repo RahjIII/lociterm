@@ -50,6 +50,22 @@ ef4a85d0e14270e83ce74213a0b4bb53e29a07be.  I mostly use the main branch.  -jsj
 Sun Jan 25 05:40:55 PM EST 2026
 Looks like ASYNC_DNS fixes just hit the main branch too.
 
+Sun Nov 22 10:17:22 AM EST 2026
+Once you've got a version of libwebsockets checked out, example incantations to
+bump libwebsockets up to a new stable branch are:
+
+cd libwebsockets
+git fetch --all --tags
+git checkout -b v5.1-stable origin/v5.1-stable
+cd build
+
+then re-issue the cmake with options, make clean, make
+
+as root, make install and ldconfig
+
+Then, do a lociterm make clean; make; make install to pick it up.
+
+
 
 2. Building LOciTerm
 --------------------

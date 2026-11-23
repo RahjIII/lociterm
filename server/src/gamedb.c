@@ -725,7 +725,7 @@ int game_db_update_mssp(proxy_conn_t *pc) {
 	 * recently_updated one.)*/
 	int update_count = game_db_get_notable_count(
 		id,
-		config->mssp_recently_updated
+		config->mssp_recently_updated*3600
 	);
 
 	/* Regardless of update status, store the current MSSP data.  The update
