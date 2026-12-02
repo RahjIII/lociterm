@@ -32,6 +32,13 @@
 
 // -jsj Sun Nov  8 10:52:15 AM EST 2026
 
+// some unexposed global prefs.
+const use_oklab = true;
+const use_jakes_greyscale = false;
+
+// This code uses a browser trick to translate a css color into an rgb or rgba
+// color string.  It pastes a throwaway div into the dom, sets the named
+// colorString on it, then uses getComputedStyle to obtain the translation.
 function cssColorToRGBAarray(colorString) {
 
 	// paste throwaway div into the dom with the requested color.
@@ -62,6 +69,7 @@ function cssColorToRGBAarray(colorString) {
 	return(rgba);
 }
 
+// srgba to css hex color #rrggbbaa
 function rgbaArrayToHexcolor(rgba) {
 	
 	let color = "#";
@@ -73,14 +81,17 @@ function rgbaArrayToHexcolor(rgba) {
 
 }
 
-
+// applies the standard gamma function and converts 0-0xFF to 0-1.0
 function srgbChToLin(channel) {
+	const gamma = 2.4;
 	const c = channel/255.0;  // convert to float
-	return ((c <= 0.04045)? (c / 12.92) : (Math.pow((c + 0.055) / 1.055, 2.4)));
+	return ((c <= 0.04045)? (c / 12.92) : (Math.pow((c + 0.055) / 1.055, gamma)));
 }
 
+// applies inverse standard gamma function and converts 0-1.0 to 0-0xFF
 function linToSrgbCh(channel) {
-	const c = (channel <= 0.0031308)? (12.92 * channel) : (1.055 * Math.pow(channel, 1 / 2.4) - 0.055);
+	const gamma = 2.4;
+	const c = (channel <= 0.0031308)? (12.92 * channel) : (1.055 * Math.pow(channel, 1 / gamma) - 0.055);
 	// clip it back to 0-255 for RGBA
 	return (Math.max(0, Math.min(255, Math.round(c * 255))));
 }
@@ -146,6 +157,102 @@ function xyzaToRgba([x, y, z, a]) {
 	return ([rS,gS,bS,aS]);
 }
 
+function rgbaToLaba(rgba) {
+	if(use_oklab == true) {
+		return(rgbaToOklaba(rgba));
+	}
+	return( xyzaToLaba(rgbaToXyza(rgba)));
+}
+
+function labaToRgba(laba) {
+	if(use_oklab == true) {
+		return(oklabaToRgba(laba));
+	} 
+	return( xyzaToRgba(labaToXyza(laba)));
+}
+
+// convert srgba array directly to oklaba array.  Oklab color doesn't have that
+// "muddy grey" bias toward magenta and purple that LAB color has. I think it
+// looks better than Jake's original LAB implementation.  Check out
+// https://en.wikipedia.org/wiki/Oklab_color_space for details. -jsj
+export function rgbaToOklaba([r, g, B, A]) {
+
+	// use a standard value for gamma.
+	const gamma = 2.4;
+
+	// normalize the colors to [0-1]
+	let rLinear = r / 255;
+	let gLinear = g / 255;
+	let bLinear = B / 255;
+	let ALinear = A / 255;
+
+	// Convert standard sRGB to Linear RGB (apply inverse gamma)
+	rLinear = rLinear > 0.04045 ? Math.pow((rLinear + 0.055) / 1.055, gamma) : rLinear / 12.92;
+	gLinear = gLinear > 0.04045 ? Math.pow((gLinear + 0.055) / 1.055, gamma) : gLinear / 12.92;
+	bLinear = bLinear > 0.04045 ? Math.pow((bLinear + 0.055) / 1.055, gamma) : bLinear / 12.92;
+
+	// Transform Linear RGB to LMS "long medium short" space
+	const l = 0.4122214708 * rLinear + 0.5363325363 * gLinear + 0.0514459929 * bLinear;
+	const m = 0.2119034982 * rLinear + 0.6806995451 * gLinear + 0.1073969566 * bLinear;
+	const s = 0.0883024619 * rLinear + 0.2817188376 * gLinear + 0.6299787005 * bLinear;
+
+	// Apply non-linear response (cube root)
+	const l_ = Math.cbrt(l);
+	const m_ = Math.cbrt(m);
+	const s_ = Math.cbrt(s);
+
+	// Transform non-linear LMS to Oklab coordinates
+	const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+	const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+	const b = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+	return[L, a, b, ALinear];
+}
+
+// convert oklaba array back to srgba array.  Check out
+// https://en.wikipedia.org/wiki/Oklab_color_space for details -jsj
+export function oklabaToRgba([L, a, b, A]) {
+
+	// use a standard value for gamma.
+	const gamma = 2.4;
+
+	// Transform Oklab to "long medium short" LMS space
+	let l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+	let m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+	let s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+
+	// Cube the LMS components to get back to linear LMS space
+	let l = l_ * l_ * l_;
+	let m = m_ * m_ * m_;
+	let s = s_ * s_ * s_;
+
+	// Transform linear LMS space to linear RGB
+	let rLinear = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+	let gLinear = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+	let bLinear = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+
+	// 4. Apply standard sRGB gamma correction (Linear RGB -> standard sRGB)
+	const toSRGBComponent = (c) => {
+		if (c <= 0.0031308) {
+			return 12.92 * c;
+		} else {
+			return 1.055 * Math.pow(c, 1.0 / gamma) - 0.055;
+		}
+	};
+
+	let r = toSRGBComponent(rLinear);
+	let g = toSRGBComponent(gLinear);
+	let B = toSRGBComponent(bLinear);
+
+	// 5. Scale to [0, 255], clamp, and round to integers
+	return [
+	    Math.max(0, Math.min(255, Math.round(r * 255))),
+	    Math.max(0, Math.min(255, Math.round(g * 255))),
+	    Math.max(0, Math.min(255, Math.round(B * 255))),
+	    Math.max(0, Math.min(255, Math.round(A * 255)))
+	];
+}
+
 // Linear Interpoloation of LAB colors 'lerp_lab' Heheh nice function name,
 // Jake, seriously.  The world needs more lerp.  I decided it was ok to lerp
 // the alpha channel here too. -jsj
@@ -157,14 +264,6 @@ function lerp_lab(t, lab1, lab2)
 		lab1[2] + t * (lab2[2] - lab1[2]), 
 		lab1[3] + t * (lab2[3] - lab1[3])
 	]);
-}
-
-function rgbaToLaba(rgba) {
-	return( xyzaToLaba(rgbaToXyza(rgba)));
-}
-
-function labaToRgba(laba) {
-	return( xyzaToRgba(labaToXyza(laba)));
 }
 
 // Given an array of the first 16 colors (in sRGBA format), and the foreground
@@ -199,7 +298,15 @@ function generate256Palette(base16, harmonious=true, fg, bg) {
 			base8Lab[0] = base8Lab[7];
 			base8Lab[7] = swap;
 		} 
+
+		// jsj use the lighter shade of White (which may have already been
+		// swapped) or BrightWhite for the white corner.
+		if (base8Lab[7][0] < rgbaToLaba(base16[15])[0]) {
+			base8Lab[7] = rgbaToLaba(base16[15]);
+		}
+
 	}
+
 
 	// start base256 off with the original base16 array.
 	const base256 = [...base16];
@@ -218,17 +325,42 @@ function generate256Palette(base16, harmonious=true, fg, bg) {
 			for(let b=0;b<6;b++) {
 				const c6 = lerp_lab(b / 5, c4, c5);
 				base256.push(labaToRgba(c6));
-				//base256.push([128,128,128,128]);
 			}
 		}
 	}
 
 	// And lerp the greyscale index range to match the fg/bg combo.
-	for(let i=0; i<24; i++) {
-		const t= (i+1)/25;
-		const lab = lerp_lab(t,base8Lab[0],base8Lab[7]);
-		base256.push(labaToRgba(lab));
-
+	
+	if( use_jakes_greyscale == true ) {
+		// Jake's orginal algorithm, lerp 24 shades from bg to fg.
+		for(let i=0; i<24; i++) {
+			const t= (i+1)/25;
+			const lab = lerp_lab(t,base8Lab[0],base8Lab[7]);
+			base256.push(labaToRgba(lab));
+		
+		}
+	} else {
+		// Jeff's algo for building the greyscale.  Note that the ansi 216
+		// colorcube default already contains some grey values that are
+		// distinct from the 24 grey ansi palette, at indexes
+		// 16,59,102,145,188.  In the default combined 216+24 palette, that
+		// means there are 30 shades of grey to choose from.  Instead of
+		// lerping the 24 palette from bg to fg in one go, lerp it in segments
+		// between the (possibly no longer grey) 216 palette grey points.
+		// Subtle, but can make for more harmonius grey blends in extremely
+		// color shifted palettes.
+		let legs = [ [16,59,9],[59,102,4],[102,145,4],[145,188,4],[188,231,3] ];
+		
+		legs.forEach((l) => {
+			let a = l[0];
+			let b = l[1];
+			let run = l[2];
+			for(let i=0; i<run; i++) {
+				const t= (i+1)/(run);
+				const lab = lerp_lab(t,rgbaToLaba(base256[a]),rgbaToLaba(base256[b]));
+				base256.push(labaToRgba(lab));
+			}
+		});
 	}
 
 	return(base256);
@@ -274,3 +406,4 @@ export function generateXterm256(theme,default_theme,harmonious=true) {
 	return(newtheme);
 
 }
+

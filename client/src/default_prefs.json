@@ -115,7 +115,7 @@
 		"lineHeight": 1,
 		"allowTransparency": true,
 		"theme": {
-			"foreground": "#e4e4e4",
+			"foreground": "#ffffff",
 			"background": "#000000",
 			"cursor": "#e4e4e4",
 			"cursorAccent": "#ffffff",
@@ -125,16 +125,16 @@
 			"green": "#1cbd30",
 			"yellow": "#d4d42b",
 			"blue": "#2b2bd4",
-			"magenta": "#d42bd4",
+			"magenta": "#D700D7",
 			"cyan": "#28cdcd",
 			"white": "#e4e4e4",
 
-			"brightBlack": "#709080",
+			"brightBlack": "#555555",
 			"brightRed": "#ff566e",
 			"brightGreen": "#5cff71",
 			"brightYellow": "#ffffb4",
 			"brightBlue": "#4ea0e4",
-			"brightMagenta": "#ff95db",
+			"brightMagenta": "#FF87D7",
 			"brightCyan": "#87e4e4",
 			"brightWhite": "#ffffff",
 			"extendedAnsi": []

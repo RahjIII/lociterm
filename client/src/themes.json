@@ -42,7 +42,7 @@
 				"cyan": "#25877c",
 				"white": "#9e938d",
 
-				"brightBlack": "#908172",
+				"brightBlack": "#555555",
 				"brightRed": "#e60505",
 				"brightGreen": "#5fb90b",
 				"brightYellow": "#c58e05",
@@ -91,7 +91,7 @@
 				"cyan": "#7cdfe4",
 				"white": "#dcdccc",
 
-				"brightBlack": "#709080",
+				"brightBlack": "#555555",
 				"brightRed": "#dca3a3",
 				"brightGreen": "#72d5a3",
 				"brightYellow": "#f0dfaf",

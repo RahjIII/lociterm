@@ -1,5 +1,10 @@
 ## What's New
 
+### Version 2.22.2
+- Changed the extendedAnsi 256 palette algorithm from cielab to oklab color
+  space, and made the 24 indexed greys more harmonious with the greys in the
+  216 colorcube.
+
 ### Version 2.22.0
 - The 'recently updated' game crieria have changed slightly, to keep games
   that do a nightly codebase version bump from always showing up on the hotness
