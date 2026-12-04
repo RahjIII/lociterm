@@ -1,17 +1,22 @@
 ## What's New
 
+### Version 2.23.0
+- Added WEBSOCKET SSL and PORT MSSP data to the server search function.
+
+- Added a clipboard select button to the endpoint selector.
+
 ### Version 2.22.2
 - Changed the extendedAnsi 256 palette algorithm from cielab to oklab color
   space, and made the 24 indexed greys more harmonious with the greys in the
   216 colorcube.
 
 ### Version 2.22.0
-- The 'recently updated' game crieria have changed slightly, to keep games
+- The 'recently updated' game criteria have changed slightly, to keep games
   that do a nightly codebase version bump from always showing up on the hotness
   list.
 
 ### Version 2.21.0
-- Made the extendedAnsi 256 pallete more harmonious with the base8 pallete.
+- Made the extendedAnsi 256 palette more harmonious with the base8 palette.
 
 ### Version 2.20.9
 - Added a 'Scroll on PageUp/Down keypress' in nerfbar.
@@ -35,10 +40,10 @@
 
 ### Version 2.19.0
 
-- User Interface menu re-organized.  Terminal Settings moved into the the User
+- User Interface menu re-organized.  Terminal Settings moved into the User
   Interface menu.
 
-- Live launcher menu button prefrence.  The 'gear menu' is now called the
+- Live launcher menu button preference.  The 'gear menu' is now called the
   'launcher', and by default it looks like a standard stacked menu icon instead
   of the old svg gear icon.  If the game provides an MSSP ICON, that icon is
   used as the menu icon while the game connection is up.

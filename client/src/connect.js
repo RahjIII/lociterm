@@ -788,13 +788,13 @@ class ConnectGame {
 				(x)=> {
 					let l = x;
 					if ( x.startsWith("telnets:") ) {
-						l = "🔐"+x;
+						l = "🔐 "+x;
 					} else if ( x.startsWith("telnet:") ) {
-						l = "🔎"+x;
+						l = "🔎 "+x;
 					} else if ( x.startsWith("wss:") ) {
-						l = "🔐🕸️"+x;
+						l = "🔐🕸️ "+x;
 					} else if ( x.startsWith("ws:") ) {
-						l = "🔎🕸️"+x;
+						l = "🔎🕸️ "+x;
 					}
 					optionList.push({name: x, label: l})
 				}
@@ -809,23 +809,22 @@ class ConnectGame {
 				epdefault = 0;
 			}
 
-			// FIXME get the opener right.
 			deets = this.menuhandler.create_generic_selector(
 				`${id}_locators`,
 				`Connect To:`,
 				optionList,
 				epdefault,
-				((e)=>{})
+				((e)=>{ }),
+				true
 			);
 
 			cdiv.appendChild(deets);
 
-			l = document.createElement('button');
-			l.id = `${id}_connect`;
-			l.setAttribute("type","button");
-			l.innerText = "Connect";
-			l.onclick = (
-				()=> {
+			l = this.menuhandler.create_generic_button(
+				`${id}_connect`,
+				"Connect",
+				"button",
+				((e)=>{
 					let epidx = document.getElementById(`${id}_locators`).value;
 					this.wants_to_select = false;
 					this.menuhandler.done();
@@ -833,8 +832,9 @@ class ConnectGame {
 					this.lociterm.resetTerm();
 					this.lociterm.reconnect_key = "";
 					this.lociterm.endpointConnect(this.endpoint);
-				}
+				})
 			);
+
 			deets.appendChild(l);
 
 		}

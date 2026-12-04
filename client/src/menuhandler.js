@@ -775,8 +775,10 @@ class MenuHandler {
 	}
 
 
-	// Build the select box for choosing a theme from the themes array.
-	create_generic_selector(id, label, themes, initval, oninput) {
+	// Build the select box for choosing a theme from the themes array.  If
+	// optional textselect is true, there will be a button added next to the
+	// dropdown for selecting text to the clipboard.
+	create_generic_selector(id, label, themes, initval, oninput, textselect=false) {
 
 		let l;
 		let cdiv;
@@ -791,9 +793,14 @@ class MenuHandler {
 		l.setAttribute("for",id);
 		l.innerText = label;
 
+		let boxed = document.createElement('div');
+		boxed.style.display = 'flex';
+		cdiv.appendChild(boxed);
+
 		l = document.createElement('select');
-		cdiv.appendChild(l);
+		boxed.appendChild(l);
 		l.setAttribute("name",id);
+		l.style.flexGrow = '1';
 		l.id = id;
 		l.oninput = oninput;
 		let sel =l; 
@@ -816,6 +823,21 @@ class MenuHandler {
 
 		divstack.pop(); 
 		cdiv = divstack[divstack.length-1];
+
+		if(textselect == true) {
+			l = this.create_generic_button(
+				`${id}_copytext`,
+				"📋",
+				"button",
+				((e)=>{
+					let sel = document.getElementById(`${id}`);
+					navigator.clipboard.writeText(sel.selectedOptions[0].text);
+				})
+			);
+
+			boxed.appendChild(l);
+		}
+
 		return(main);
 
 	}
