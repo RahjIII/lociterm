@@ -212,7 +212,7 @@ class LociClihelper {
 		if(this.enabled == false) return;
 		if(this.config.complete == false) return;
 		let data = new Object();
-		if((data.line != undefined)) {
+		if((clibuffer != undefined)) {
 			data.line = clibuffer;
 		}
 		if(action == "complete") {
