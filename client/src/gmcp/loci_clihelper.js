@@ -107,10 +107,13 @@ class LociClihelper {
 	// got a replacement line for the nerfbar.  Toss out whatever is in there,
 	// and substitue the line from the message.
 	gotReplace(msg) {
+		if(msg.suggest) {
+			// handle suggestion list.
+		}
 		if(typeof msg?.line !== 'string') {
 			return;
 		}
-		this.gmcp.lociterm.nerfbar.replace(msg.line);
+		this.gmcp.lociterm.nerfbar.replace(msg.line,msg?.cursor);
 	}
 
 	// Recieved a typing notification from the server.  The data in the message
@@ -218,8 +221,8 @@ class LociClihelper {
 		if(action == "complete") {
 			action = null;
 		}
-		if(data.cursor >=0 ) {
-			data.cursor = cursor;
+		if(cursor >=0 ) {
+			data.cursor = Math.min(cursor,data.line.length);
 		}
 		if(action != null) {
 			data.action = action;

@@ -121,7 +121,7 @@ div.nerfbar-typing-popup {
 	font-family: var(--nerfbar-text-fontfamily);
 	font-size: var(--nerfbar-text-fontsize);
 	margin: 0.5mm;
-	max-width: 33%;
+	max-width: 50%;
 	min-height: var(--finger-size);
 	overflow-x: hidden;
 	padding: 1.0mm;

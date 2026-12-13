@@ -396,8 +396,12 @@ class NerfBar {
 	}
 
 	// replace the contents of the nerfbar with data.
-	replace(data) {
+	replace(data,cursor=undefined) {
 		this.focuselement.value = data;
+		if(!cursor || (cursor < 0) || (cursor > this.focuselement.value.length)) {
+			cursor = this.focuselement.value.length;
+		}
+		this.focuselement.setSelectionRange(cursor,cursor);
 		return;
 	}
 
