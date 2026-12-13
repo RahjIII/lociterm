@@ -750,7 +750,7 @@ class LociTerm {
 				break;
 
 			case Command.CONNECT: {
-				this.gmcp.moduleCount=[];
+				// this.gmcp.moduleCount=[];
 				let msg = new TextDecoder('utf8').decode(rawbuffer).slice(1);
 				console.log(`Recieved connection update '${msg}'`);
 				let robj = JSON.parse(msg);

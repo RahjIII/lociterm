@@ -48,10 +48,12 @@ class CharLogin {
 		// Init the module callbacks.  Note that these are the GMCP "server →
 		// client" messages.  The m variable is the JSON object corresponding
 		// to the GMCP message.  
-		this.gmcp.addCommand("char.login.default",(m) => this.charLoginDefault(m));
-		this.gmcp.addCommand("char.login.url",(m) => this.charLoginUrl(m));
-		this.gmcp.addCommand("char.login.token",(m) => this.charLoginToken(m));
-		this.gmcp.addCommand("char.login.result",(m) => this.charLoginResult(m));
+		this.gmcp.addCommandIn("char.login.default",(m) => this.charLoginDefault(m));
+		this.gmcp.addCommandIn("char.login.url",(m) => this.charLoginUrl(m));
+		this.gmcp.addCommandIn("char.login.token",(m) => this.charLoginToken(m));
+		this.gmcp.addCommandIn("char.login.result",(m) => this.charLoginResult(m));
+		this.gmcp.addCommandOut("char.login.reconnect");
+		this.gmcp.addCommandOut("char.login.credentials");
 
 	}
 

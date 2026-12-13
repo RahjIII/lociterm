@@ -30,10 +30,16 @@ class EmptyTemplate {
 		this.moduleVersion  = "1";           // Required!
 	
 		// Init the module callbacks.  The m variable is the JSON object
-		// corresponding to the GMCP message.
-		this.gmcp.addCommand("empty.template.set",(m)=>this.templateSet(m));
-		this.gmcp.addCommand("empty.template.get",(m)=>this.sendGet(m));
-		// ... add as many as you need, and define them later in this file.
+		// corresponding to the GMCP message.  These callbacks get triggered on
+		// recv of a command.
+		this.gmcp.addCommandIn("empty.template.set",(m)=>this.templateSet(m));
+		this.gmcp.addCommandIn("empty.template.get",(m)=>this.sendGet(m));
+		// You should also define any GMCP messages that this module intends to
+		// send too, even if there is no callback, so that stats can count them
+		// as "Known".  If there is a callback, and the callback returns false,
+		// the command won't go out.
+		this.gmcp.addCommandOut("empty.template.get");
+		this.gmcp.addCommandOut("empty.template.client_only_msg");
 
 	}
 

@@ -22,6 +22,17 @@
 // Eventually, this may become a "line mode editor" option for the web client.
 // Right now it is a simple work in progress.
 
+const MODIFIER_KEYS = new Set([
+	"Control",
+	"Alt",
+	"Shift",
+	"Meta",
+	"AltGraph",
+	"CapsLock",
+	"NumLock",
+	"ScrollLock"
+]);
+
 class NerfBar {
 
 	constructor(lociterm,elementid) {
@@ -95,6 +106,11 @@ class NerfBar {
 
 		this.focuselement = input;
 
+		// this catches paste inputs, and ime changes.
+		input.oninput = ((e)=> {
+			this.lociterm.gmcp.mod("LociClihelper").update(e.srcElement.value);
+		});
+
 		input.onfocus = ((e)=> {
 			// e.srcElement.classList.remove('nerfbarblur');
 			this.lociterm.menuhandler.lastFocusedBoxButton = undefined;
@@ -114,8 +130,9 @@ class NerfBar {
 		// want to process the text in the nerfbar element, you inject an enter
 		// key event.
 		input.onkeydown = ((e)=>{
-			// e.keyCode==13 works in android IME.  e.code=="Enter" does not.
+
 			if((e.code == "Enter") || (e.keyCode == 13)) {
+				// e.keyCode==13 works in android IME.  e.code=="Enter" does not.
 
 				// force decaptialization 
 				if( (this.hiddenMode != true) &&
@@ -151,32 +168,34 @@ class NerfBar {
 				} else {
 					e.srcElement.value = "";
 				}
+				this.lociterm.gmcp.mod("LociClihelper").update();
 				e.preventDefault();
-			}
-			// Alt+R: Fast Reconnect from NerfBar
-			if ((e.key === "r" || e.key === "R") && e.altKey === true) {
+			} else if ((e.key === "r" || e.key === "R") && e.altKey === true) {
+				// Alt+R: Fast Reconnect from NerfBar
 				this.lociterm.disconnect("remoteRestart");
 				e.preventDefault();
 				return;
-			}
-			// ArrowUp = 38
-			if((e.code == "ArrowUp") || (e.keyCode == 38)) {
-				e.srcElement.value = this.history_roll(1);
+			} else if((e.code == "ArrowUp") || (e.keyCode == 38)) {
+				// ArrowUp = 38
+				if(this.lociterm.gmcp.mod("LociClihelper").serverHistoryEnabled()) {
+					this.lociterm.gmcp.mod("LociClihelper").sendComplete(undefined,-1,"historyUp");
+				} else {
+					e.srcElement.value = this.history_roll(1);
+				}
 				// this.focus();
 				e.preventDefault();
-			}
-			// ArrowDown = 40
-			if((e.code == "ArrowDown") || (e.keyCode == 40)) {
-				e.srcElement.value = this.history_roll(-1);
+			} else if((e.code == "ArrowDown") || (e.keyCode == 40)) {
+				// ArrowDown = 40
+				if(this.lociterm.gmcp.mod("LociClihelper").serverHistoryEnabled()) {
+					this.lociterm.gmcp.mod("LociClihelper").sendComplete(undefined,-1,"historyDown");
+				} else {
+					e.srcElement.value = this.history_roll(-1);
+				}
 				// this.focus();
 				e.preventDefault();
-			}
-			if( ((e.code == "KeyM") && (e.ctrlKey === true)) ||
-				((e.code == "F6") && (e.ctrlKey === true))
-			) { 
+			} else if( ((e.code == "KeyM") && (e.ctrlKey === true)) || ((e.code == "F6") && (e.ctrlKey === true))) { 
 				this.lociterm.menuhandler.focusMainMenu();
-			}
-			if((e.code == "PageUp")) {
+			} else if((e.code == "PageUp")) {
 				if (e.shiftKey === true) {
 					if (e.ctrlKey === true) {
 						this.lociterm.terminal.scrollLines(-1);
@@ -185,8 +204,7 @@ class NerfBar {
 					}
 					e.preventDefault();
 				}
-			}
-			if((e.code == "PageDown")) {
+			} else if((e.code == "PageDown")) {
 				if (e.shiftKey === true) {
 					if (e.ctrlKey === true) {
 						this.lociterm.terminal.scrollLines(1);
@@ -194,6 +212,28 @@ class NerfBar {
 						this.lociterm.terminal.scrollPages(1);
 					}
 					e.preventDefault();
+				}
+			} else if((e.code == "Tab")) {
+				let action;
+				if (e.shiftKey === true) {
+					action = "suggest"
+				} else {
+					action = "complete"
+				}
+				this.lociterm.gmcp.mod("LociClihelper").sendComplete(
+					e.srcElement.value,
+					e.srcElement.selectionStart,
+					action
+				);
+				e.preventDefault();
+			} else {
+				// if this wasn't a bare modifier key, run the update at the
+				// next event update loop, after the value in the nerfbar has
+				// updated.
+				if(!MODIFIER_KEYS.has(e.key)) {
+					setTimeout( ()=>{
+						this.lociterm.gmcp.mod("LociClihelper").update(e.srcElement.value);
+					},0);
 				}
 			}
 		});
@@ -355,6 +395,12 @@ class NerfBar {
 		return(ret);
 	}
 
+	// replace the contents of the nerfbar with data.
+	replace(data) {
+		this.focuselement.value = data;
+		return;
+	}
+
 	// this is called to inject data into the nerfbar, as from a menu button or
 	// the wordstack.  Ensures that button/menu selections make it into the
 	// nerfbar history.
@@ -368,7 +414,7 @@ class NerfBar {
 
 		let t= this.focuselement;
 		if(t.selectionStart != t.selectionEnd) {
-			// something in that line in selected. Replace that with the data.
+			// something in that line is selected. Replace that with the data.
 			// You might think that setSelectionRange() would be great here,
 			// but it wants to mess with focus() of activeElement, which has
 			// bad interactions with virtualKeyboard.

@@ -35,10 +35,11 @@ class LociMenu {
 		this.gmcp = gmcp;
 
 		// Init the module callbacks. 
-		this.gmcp.addCommand("loci.menu.set",(m) => this.menuSet(m));
-		this.gmcp.addCommand("loci.menu.reset",(m) => this.menuReset(m));
-		this.gmcp.addCommand("loci.menu.open",(m) => this.menuOpen(m));
-		this.gmcp.addCommand("loci.menu.close",(m) => this.menuClose(m));
+		this.gmcp.addCommandIn("loci.menu.set",(m) => this.menuSet(m));
+		this.gmcp.addCommandIn("loci.menu.reset",(m) => this.menuReset(m));
+		this.gmcp.addCommandIn("loci.menu.open",(m) => this.menuOpen(m));
+		this.gmcp.addCommandIn("loci.menu.close",(m) => this.menuClose(m));
+		this.gmcp.addCommandOut("loci.menu.get");
 
 	}
 

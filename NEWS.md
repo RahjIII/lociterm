@@ -1,6 +1,13 @@
 ## What's New
 
 ### Version 2.23.0
+- Added Loci.Clihelper GMCP module.
+
+- GMCP template has changed.  Client generated GMCP messages should be
+  registered with addCommandOut, server side message with addCommandIn.  This
+  was done mostly for code orgainzation and stats processing.
+
+### Version 2.23.0
 - Added WEBSOCKET SSL and PORT MSSP data to the server search function.
 
 - Added a clipboard select button to the endpoint selector.

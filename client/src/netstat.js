@@ -269,7 +269,8 @@ class NetStat {
 			l.innerText = "Count";
 			row.appendChild(l);
 
-			for (const [key,val] of Object.entries(this.lociterm.gmcp.moduleCount)) {
+			let sortfn = (a,b) => a[0].localeCompare(b[0]);
+			for (const [key,val] of Object.entries(this.lociterm.gmcp.moduleCount).sort(sortfn)) {
 				row = document.createElement('tr');
 				tab.appendChild(row);
 

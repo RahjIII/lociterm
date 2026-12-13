@@ -25,6 +25,7 @@
 
 import PackageData from '../package.json';
 import { LociHotkey } from './gmcp/loci_hotkey.js';
+import { LociClihelper } from './gmcp/loci_clihelper.js';
 import { LociMenu } from './gmcp/loci_menu.js';
 import { CharLogin } from './gmcp/char_login.js';
 import { ClientMedia } from './gmcp/mcmp.js';
@@ -34,7 +35,8 @@ class GMCP {
 	module = [];
 	supportsSet = [];
 	moduleCount = [];		// per module message counter.
-	command = new Map();	// A map of registered command handlers
+	commandIn = new Map();	// A map of registered command handlers
+	commandOut = new Map();	// A map of registered command handlers
 
 	constructor(lociterm) {
 		// Get us a path back to the parent terminal.
@@ -47,18 +49,21 @@ class GMCP {
 
 		// These are the GMCP commands that the client knows how to respond to.
 		// the keys MUST be in lower case!
-		this.addCommand("core.enable",(m) => this.coreEnable(m));
-		this.addCommand("core.disable",(m) => this.coreDisable(m));
-		this.addCommand("core.goodbye",(m) => this.coreGoodbye(m));
+		this.addCommandIn("core.enable",(m) => this.coreEnable(m));
+		this.addCommandIn("core.disable",(m) => this.coreDisable(m));
+		this.addCommandIn("core.goodbye",(m) => this.coreGoodbye(m));
+		this.addCommandOut("core.hello");
+		this.addCommandOut("core.supports.set");
 
 		this.initModule(new CharLogin(this));
 		this.initModule(new LociHotkey(this));
 		this.initModule(new LociMenu(this));
+		this.initModule(new LociClihelper(this));
 		this.initModule(new ClientMedia(this));
 	
 		// inline debug can contain a set of package prefixes, or is false
-		// this.inlineDebug = ["Core","Char.Login"]
 		this.inlineDebug = false;
+		//this.inlineDebug = ["Core","Loci.Clihelper","Loci.Nerfbar"]
 	}
 
 	mod(name) {
@@ -75,27 +80,43 @@ class GMCP {
 		return(this.enabled);
 	}
 
+	// depreciated command, use addCommandIn() instead.
 	addCommand(command,fn) {
+		this.addCommandIn(command,fn);
+	}
+
+	addCommandIn(command,fn=()=>{return(false)}) {
 		// ensure the command gets added to the map in lower case.
-		this.command.set(command.toLowerCase(),fn);
+		this.commandIn.set(command.toLowerCase(),fn);
+	}
+
+	addCommandOut(command,fn=()=>{return(true)}) {
+		// ensure the command gets added to the map in lower case.
+		this.commandOut.set(command.toLowerCase(),fn);
+	}
+
+	updateModuleStat(module) {
+
+		let mod = module.toLowerCase();
+		// Tweak the module counters.  Note this will intentionally count unhandled
+		// module messages too, for debugging.
+		if( this.moduleCount[mod] === undefined ) {
+			this.moduleCount[mod] = 1;
+		} else {
+			this.moduleCount[mod]++;
+		}
 	}
 
 	// parse out the module, and handle the message. 
 	parse(module,message) {
 
-		// Tweak the module counters.  Note this will intentionall count unhandled
-		// module messages too, for debugging.
-		if( this.moduleCount[module] === undefined ) {
-			this.moduleCount[module] = 1;
-		} else {
-			this.moduleCount[module]++;
-		}
+		this.updateModuleStat(module);
 
 		if(this.inlineDebug !== false) {
 			this.inlineDebugPrint('IN',module,message);
 		}
 
-		var fn = this.command.get(module.toLowerCase());
+		var fn = this.commandIn.get(module.toLowerCase());
 		if(fn == undefined) {
 			// they'll show up in netstat, don't log to console anymore.
 			// console.warn(`Unsupported module: ${module} msg ${message}`);
@@ -105,20 +126,25 @@ class GMCP {
 	}
 
 	isSupportedModule(module) {
-		let fn = this.command.get(module.toLowerCase());
+		let fn = this.commandIn.get(module.toLowerCase());
 		if(fn == undefined) {
-			return(0);
-		} else {
-			return(1);
+			fn = this.commandOut.get(module.toLowerCase());
 		}
+		return( (fn==undefined)?0:1);
 	}
 	
 	send(module,obj) {
-		if( true || this.isEnabled() ) {
+		if(!this.isEnabled()) return;
+
+		var fn = this.commandOut.get(module.toLowerCase());
+
+		if(fn(obj)) {
 
 			if(this.inlineDebug !== false) {
 				this.inlineDebugPrint('OUT',module,obj);
 			}
+
+			this.updateModuleStat(module);
 
 			this.lociterm.doSendGMCP(module,obj);
 		}

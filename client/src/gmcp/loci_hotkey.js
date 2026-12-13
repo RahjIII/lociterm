@@ -36,8 +36,10 @@ class LociHotkey {
 		this.gmcp = gmcp;
 
 		// Init the module callbacks. 
-		this.gmcp.addCommand("loci.hotkey.set",(m)=>this.hotkeySet(m));
-		this.gmcp.addCommand("loci.hotkey.reset",(m)=>this.hotkeyReset(m));
+		this.gmcp.addCommandIn("loci.hotkey.set",(m)=>this.hotkeySet(m));
+		this.gmcp.addCommandIn("loci.hotkey.reset",(m)=>this.hotkeyReset(m));
+		this.gmcp.addCommandOut("loci.hotkey.get");
+		this.gmcp.addCommandOut("loci.hotkey.edit");
 
 	}
 

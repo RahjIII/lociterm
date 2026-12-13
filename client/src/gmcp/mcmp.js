@@ -291,10 +291,10 @@ class ClientMedia {
 	
 		// Init the module callbacks.  The m variable is the JSON object
 		// corresponding to the GMCP message.
-		this.gmcp.addCommand("client.media.default",(m)=>this.setDefault(m));
-		this.gmcp.addCommand("client.media.load",(m)=>this.load(m));
-		this.gmcp.addCommand("client.media.play",(m)=>this.play(m));
-		this.gmcp.addCommand("client.media.stop",(m)=>this.stop(m));
+		this.gmcp.addCommandIn("client.media.default",(m)=>this.setDefault(m));
+		this.gmcp.addCommandIn("client.media.load",(m)=>this.load(m));
+		this.gmcp.addCommandIn("client.media.play",(m)=>this.play(m));
+		this.gmcp.addCommandIn("client.media.stop",(m)=>this.stop(m));
 	}
 
 	init() {  // Required!

@@ -108,3 +108,25 @@ textarea.nerfbarblur::selection {
 	display: var(--nerfbar-extras-display);
 }
 
+div.nerfbar-typing-popup {
+	align-content: center;
+	background: var(--ui-primary-color);
+	border-color: var(--ui-border-color);
+	border-radius: calc(var(--ui-border-radius)/3.0);
+	border-style: var(--ui-border-style);
+	border-width: var(--ui-border-width);
+	color: var(--ui-text-color);
+	display: flex;
+	flex-wrap: wrap;
+	font-family: var(--nerfbar-text-fontfamily);
+	font-size: var(--nerfbar-text-fontsize);
+	margin: 0.5mm;
+	max-width: 33%;
+	min-height: var(--finger-size);
+	overflow-x: hidden;
+	padding: 1.0mm;
+	text-wrap-mode: nowrap;
+	transition: opacity 2s ease-in-out;
+	z-index: 12;
+}
+
