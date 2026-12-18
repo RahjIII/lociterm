@@ -58,7 +58,7 @@ char *dbstatus_str[] = {
 };
 
 /* database_version doesn't have to go up by 1, but it must never go down. */
-int database_version = 261117;
+int database_version = 261217;
 
 char database_definition[] = \
 	"CREATE TABLE IF NOT EXISTS DBVERSION ( "
@@ -141,6 +141,14 @@ char database_definition[] = \
 		"FOREIGN KEY(GAME) REFERENCES GAMEDB(ID) "
 		"FOREIGN KEY(STATUS) REFERENCES GAMEDBSTATUS(ID) "
 	");"
+	"CREATE TABLE IF NOT EXISTS SUPPORTS ( "
+		"GAME INTEGER NOT NULL, "
+		"MODULE TEXT, "
+		"FOREIGN KEY(GAME) REFERENCES GAMEDB(ID) "
+	");"
+	"CREATE INDEX IF NOT EXISTS SUPPORTS_IDX "
+		"ON SUPPORTS (MODULE) "
+	";"
 	;
 
 /* local function declarations */

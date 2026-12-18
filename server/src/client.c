@@ -31,6 +31,7 @@
 #include "gamedb.h"
 #include "locid.h"
 #include "endpoint.h"
+#include "scan.h"
 
 #include "client.h"
 
@@ -224,7 +225,15 @@ void loci_client_send_cmd(proxy_conn_t *pc, char cmd, char *in, size_t len) {
 	proxy_msg_t *msg;
 	uint8_t *data;
 
-	if(!pc || !(pc->client)) return;
+	/* if there's no proxy, fugeddabout it.*/
+	if(!pc) return;
+
+	/* if there is a scanner, route the cmd to the mock client. */
+	if(pc->scanner) {
+		return(loci_scanner_send_cmd(pc,cmd,in,len));
+	}
+
+	if(!(pc->client)) return;
 
 	/* notice we over-allocate by LWS_PRE + rx len */
 	msg = (proxy_msg_t *)malloc(sizeof(*msg) + LWS_PRE + sizeof(char) + len);

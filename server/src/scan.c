@@ -32,10 +32,15 @@
 #include "proxy.h"
 #include "connect.h"
 #include "gamedb.h"
+#include "client.h"
+#include "gmcp.h"
 
 #include "scan.h"
 
 /* local #defines */
+#ifndef ARRAY_SIZE
+#define ARRAY_SIZE(array) (sizeof(array) / sizeof(array[0]))
+#endif
 
 /* structs and typedefs */
 
@@ -61,6 +66,9 @@ GList *scanner_forced_list(void);
 GList *scanner_single_game_list(int id);
 void add_endpoints_to_tbde(struct scan_tbd_entry *tbde,void *data);
 GList *get_endpoint_url_list(int gameid);
+
+void loci_scanner_mock_gmcp_hello(proxy_conn_t *pc);
+void loci_scanner_mock_gmcp_supports(proxy_conn_t *pc);
 
 /* ---- code starts here. ---- */
 struct scan_tbd_entry *new_scan_tbd_entry(void) {
@@ -428,7 +436,7 @@ void scanner_finalize(proxy_conn_t *pc) {
 	);
 
 	/* If it came back as not up, pop the epurl off the list, and re-schedule
-	 * the next endpoing url for scanning. */
+	 * the next endpoint url for scanning. */
 	if(pc->scanner->status!=DBSTATUS_APPROVED) {
 		if(g_list_length(endpoints) > 1) {
 			/* take ownership of the tbde entry from the pc */
@@ -525,3 +533,69 @@ void scanner_update_status(proxy_conn_t *pc,int dbstatus) {
 	pc->scanner->status = dbstatus;
 }
 
+/* client code can shunt over to here if client doesn't really exist because of
+ * scanner mode, to fake what the client might need to do.*/
+void loci_scanner_send_cmd(proxy_conn_t *pc, char cmd, char *in, size_t len) {
+	if(cmd == GMCP_DATA) {
+		// mock scanner client may want to see and trigger on a gmcp message.
+		json_object *gmcp = loci_gmcp_parse(pc,in,len);
+	
+		const char *module = json_object_get_string(
+			json_object_object_get(gmcp,"module")
+		);
+
+		if(!strcmp(module,"Core.Enable")) {
+			loci_scanner_mock_gmcp_hello(pc);
+			loci_scanner_mock_gmcp_supports(pc);
+		}
+
+		json_object_put(gmcp);
+	}
+	return;
+}
+
+/* locibot's mock client gmcp hello message */
+void loci_scanner_mock_gmcp_hello(proxy_conn_t *pc) {
+
+	json_object *hello = json_object_new_object();
+
+	json_object_object_add(hello,"client",
+		json_object_new_string(LOCID_SCANNERNAME)
+	);
+	json_object_object_add(hello,"version",
+		json_object_new_string(LOCITERM_VERSION)
+	);
+
+	loci_game_send_gmcp_json(pc,"Core.Hello",hello);
+
+	json_object_put(hello);
+
+}
+
+/* locibot's mock client gmcp supports message */
+void loci_scanner_mock_gmcp_supports(proxy_conn_t *pc) {
+
+	/* locid doesn't really "speak" gmcp per se, but when the scanner runs, it
+	 * wants to try to negotiate GMCP for stats purposes.  So this is a set of
+	 * mock gmcp packages that locibot will claim to understand. */
+
+	char *modules[] = {
+		"Char.Login 2",
+		"Client.Media 1",
+		"Loci.Clihelper 1",
+		"Loci.Hotkey 2",
+		"Loci.Menu 1"
+	};
+
+	json_object *sups = json_object_new_array();
+
+	for(int i=0;i<ARRAY_SIZE(modules);i++) {
+		json_object_array_add(sups,
+			json_object_new_string(modules[i])
+		);
+	}
+
+	loci_game_send_gmcp_json(pc,"Core.Supports.Set",sups);
+	json_object_put(sups);
+
+}

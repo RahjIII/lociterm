@@ -358,11 +358,6 @@ configuration option is set to false.
 This example is from the viewpoint of the client.  Messages labeled GMCP IN
 were sent by the server.  Messages labeled GMCP OUT were sent by the client.
 
-GMCP IN: 
-````json
-Core.Enable {}
-````
-
 GMCP OUT: 
 ````json
 Core.Hello {

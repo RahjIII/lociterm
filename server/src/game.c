@@ -24,6 +24,7 @@
 #include <string.h>
 #include <signal.h>
 #include <glib.h>
+#include <json-c/json.h>
 
 #include "libtelnet.h"
 
@@ -35,6 +36,7 @@
 #include "iostats.h"
 #include "scan.h"
 #include "endpoint.h"
+#include "gmcp.h"
 
 #include "game.h"
 
@@ -46,6 +48,9 @@
 
 /* functions */
 void loci_game_update_telopts(proxy_conn_t *pc);
+void loci_game_update_gmcp_supports(proxy_conn_t *pc);
+int game_db_clear_gmcp_supports(proxy_conn_t *pc, int gameid);
+int game_db_update_gmcp_support(proxy_conn_t *pc, int gameid, const char *module);
 
 game_conn_t *new_game_conn(void) {
 	game_conn_t *n;
@@ -70,6 +75,8 @@ game_conn_t *new_game_conn(void) {
 	n->request_mssp = 0;
 	n->data_sent = 0;
 	n->reconnections = 0;
+
+	n->gmcp_supports = NULL;
 
 	return(n);
 }
@@ -103,6 +110,13 @@ void free_game_conn(game_conn_t *f) {
 
 	if(f->ios) iostat_free(f->ios);
 	f->ios = NULL;
+
+	if(f->gmcp_supports) {
+		g_list_free_full(
+			g_steal_pointer(&(f->gmcp_supports)),
+			g_free
+		);
+	}
 
 	f->pc = NULL;
 	free(f);
@@ -390,6 +404,11 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 			loci_game_update_telopts(pc);
 		}
 
+		/* save all of the gmcp supports that were seen. */
+		if(pc->game && pc->game->gmcp_supports) {
+			loci_game_update_gmcp_supports(pc);
+		}
+
 		/* log the iostats. */
 		char buf[1024];
 		iostat_printhuman(buf,sizeof(buf),pc->game->ios);
@@ -590,4 +609,88 @@ int callback_loci_game(struct lws *wsi, enum lws_callback_reasons reason,
 	}
 
 	return 0;
+}
+
+void loci_game_set_gmcp_supports_list(proxy_conn_t *pc,const char *buffer, size_t size) {
+
+	json_object *gmcp = loci_gmcp_parse(pc,buffer,size);
+
+	/* the module was already determined to be "Core.Supports.Set" by the caller. */
+
+	json_object *data = json_object_object_get(gmcp,"data");
+
+	if(!json_object_is_type(data,json_type_array)) {
+		locid_debug(DEBUG_GMCP,pc,"Malformed supports set array?");
+	} else {
+		for(int i=0;i<json_object_array_length(data);i++) {
+			locid_debug(DEBUG_GMCP,pc,"Server gmcp supports: '%s'",
+				json_object_get_string(json_object_array_get_idx(data,i))
+			);
+			pc->game->gmcp_supports = g_list_append(
+				pc->game->gmcp_supports,
+				g_strdup( 
+					json_object_get_string(json_object_array_get_idx(data,i))
+				)
+			);
+		}
+	}
+
+	json_object_put(gmcp);
+}
+
+int game_db_clear_gmcp_supports(proxy_conn_t *pc, int gameid) {
+	
+	char *sqlstr;
+	int ret;
+
+	sqlstr = sqlite3_mprintf(
+		"DELETE FROM SUPPORTS WHERE "
+			"GAME is %d "
+		";",
+		gameid
+	);
+	ret = game_db_exec(pc,sqlstr);
+	sqlite3_free(sqlstr);
+	return(ret);
+}
+
+int game_db_update_gmcp_support(proxy_conn_t *pc, int gameid, const char *module) {
+	char *sqlstr;
+	int ret;
+
+	gchar *downcased = g_ascii_strdown(module,-1);
+
+	sqlstr = sqlite3_mprintf(
+		"INSERT INTO SUPPORTS "
+			"(GAME,MODULE) "
+			"VALUES (%d,%Q) "
+		";",
+		gameid,
+		downcased
+	);
+	ret = game_db_exec(pc,sqlstr);
+	sqlite3_free(sqlstr);
+
+	g_free(downcased);
+	return(ret);
+
+}
+
+void loci_game_update_gmcp_supports(proxy_conn_t *pc) {
+
+	if(config->db_inuse != 1) { 
+		return;
+	}
+	int id = json_object_get_int(json_object_object_get(pc->game_db_entry,"id"));
+
+	game_db_clear_gmcp_supports(pc,id);
+	
+	GList *sups = pc->game->gmcp_supports;
+	/* ultimately update the database. */
+	for(GList *i = sups;i;i=i->next) {
+		locid_debug(DEBUG_GMCP,pc,"%s",
+			i->data
+		);
+		game_db_update_gmcp_support(pc,id,i->data);
+	}
 }

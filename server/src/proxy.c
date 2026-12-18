@@ -36,6 +36,7 @@
 #include "debug.h"
 #include "scan.h"
 #include "charset.h"
+#include "gmcp.h"
 
 
 /* structures and types */
@@ -427,8 +428,13 @@ void loci_client_send_echosga(proxy_conn_t *pc) {
 
 }
 
+
+/* send the telnet side gmcp enabled state to the client side. */
 void loci_client_send_gmcp(proxy_conn_t *pc) {
 
+	/* these are not part of the actual gmcp core command.  They are added here
+	 * in the locid->client protocol to let the client know the state of the
+	 * telnet side of the gmcp protocol */
 	if(loci_game_telopt_active(pc,TELNET_TELOPT_GMCP)) { 
 		char module[]="Core.Enable";
 		loci_client_send_cmd(pc,GMCP_DATA,module,strlen(module));
@@ -493,8 +499,28 @@ void loci_game_send(proxy_conn_t *pc, const char *buffer, size_t size) {
 void loci_game_send_gmcp(proxy_conn_t *pc, const char *buffer, size_t size) {
 	if( !(pc && pc->game && pc->game->game_telnet)) return;
 	if( (loci_game_telopt_active(pc,TELNET_TELOPT_GMCP))) {
-		loci_telnet_send_gmcp(pc->game->game_telnet,buffer,size);
+		/* loci_gmcp_filter gets a say-so first. */
+		if(!loci_gmcp_filter(pc,GMCP_CLIENT,buffer,size)) {
+			loci_telnet_send_gmcp(pc->game->game_telnet,buffer,size);
+		}
 	}
+}
+
+void loci_game_send_gmcp_json(proxy_conn_t *pc, const char *module, json_object *data) {
+
+	const char *datastr =  json_object_to_json_string(data);
+	int modlen = strlen(module);
+	int datalen = strlen(datastr);
+	size_t buflen = sizeof(char) * (modlen + 1 + datalen +1);
+	char *buf = (char *)malloc(buflen);
+
+	strcpy(buf,module);
+	buf[modlen] = ' ';
+	strcpy(buf+modlen+1,datastr);
+
+	loci_game_send_gmcp(pc,buf,buflen);
+
+	free(buf);
 }
 
 
@@ -768,3 +794,6 @@ char *loci_client_get_useragent(proxy_conn_t *pc) {
 	return(NULL);
 }
 
+void loci_proxy_set_gmcp_supports_list(proxy_conn_t *pc,const char *buffer, size_t size) {
+	loci_game_set_gmcp_supports_list(pc,buffer,size);
+}

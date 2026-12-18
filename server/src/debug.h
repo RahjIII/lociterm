@@ -36,8 +36,9 @@
 #define DEBUG_EVENTNO	(1<<8)
 #define DEBUG_PROXY		(1<<9)
 #define DEBUG_SCAN		(1<<10)
+#define DEBUG_GMCP		(1<<11)
 
-#define DEBUG_MAX		(11)
+#define DEBUG_MAX		(12)
 #define DEBUG_ALL		((1<<DEBUG_MAX)-1)
 
 #define DEBUG_OFF (DEBUG_LOG)

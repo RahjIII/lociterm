@@ -42,6 +42,8 @@
 #include "game.h"
 #include "gamedb.h"
 #include "charset.h"
+#include "gmcp.h"
+#include "scan.h"
 
 #include "telnet.h"
 
@@ -121,7 +123,7 @@ void send_next_ttype(proxy_conn_t *pc) {
 
 	if(pc->scanner) {
 		g_autoptr(GStrvBuilder) builder = g_strv_builder_new ();
-		g_strv_builder_add (builder, "locibot");
+		g_strv_builder_add (builder, LOCID_SCANNERNAME);
 		g_strv_builder_add (builder, "XTERM");
 		g_snprintf(str,sizeof(str),"MTTS %d",(MTTS_BITS & (~MTTS_PROXY)));
 		g_strv_builder_add (builder, str);
@@ -515,7 +517,12 @@ void loci_telnet_handler(telnet_t *telnet, telnet_event_t *event, void *user_dat
 		switch (event->sub.telopt) {
 		case TELNET_TELOPT_GMCP:
 			security_checked(pc,CHECK_MUD);
-			loci_client_send_cmd(pc,GMCP_DATA,event->data.buffer,event->data.size);
+			/* GMCP parsing and handling is generally passed through directly
+			 * to the client for handling, but the locid filter gets a say-so
+			 * first. */
+			if (!loci_gmcp_filter(pc,GMCP_SERVER,event->data.buffer,event->data.size)) {
+				loci_client_send_cmd(pc,GMCP_DATA,event->data.buffer,event->data.size);
+			}
 			break;
 		case TELNET_TELOPT_CHARSET: {
 			loci_charset_handler(telnet,event,user_data);

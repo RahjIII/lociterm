@@ -28,6 +28,7 @@
 #include "uv.h"
 
 /* global #defines */
+#define LOCID_SCANNERNAME "locibot"
 
 /* structs and typedefs */
 typedef struct scan_tbd_entry {
@@ -46,6 +47,8 @@ void free_scan_tbd_entry(struct scan_tbd_entry *f);
 void scanner_finalize(proxy_conn_t *pc);
 void scanner_init(uv_loop_t *uvloop,struct locid_conf *config);
 void scanner_update_status(proxy_conn_t *pc,int dbstatus);
+
+void loci_scanner_send_cmd(proxy_conn_t *pc, char cmd, char *in, size_t len);
 
 
 #endif /* LO_SCAN_H */

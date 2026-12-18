@@ -136,6 +136,7 @@ void loci_client_send_netstat(proxy_conn_t *pc);
 void loci_client_send_charset(proxy_conn_t *pc);
 void loci_game_send(proxy_conn_t *pc, const char *buffer, size_t size);
 void loci_game_send_gmcp(proxy_conn_t *pc, const char *buffer, size_t size);
+void loci_game_send_gmcp_json(proxy_conn_t *pc, const char *module, json_object *data);
 void loci_game_send_naws(proxy_conn_t *pc);
 void loci_game_send_charset(proxy_conn_t *pc);
 void loci_game_shutdown(proxy_conn_t *pc);
@@ -145,4 +146,6 @@ void loci_proxy_set_charset(proxy_conn_t *pc, const char *charset);
 void free_proxyconns(void);
 void loci_proxy_log_status(void);
 void loci_proxy_write_greeting(proxy_conn_t *pc, char *in, size_t len);
+void loci_proxy_update_gmcp_supports(proxy_conn_t *pc);
+void loci_proxy_set_gmcp_supports_list(proxy_conn_t *pc,const char *buffer, size_t size);
 #endif /* LO_PROXY_H */

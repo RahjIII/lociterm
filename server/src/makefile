@@ -28,7 +28,7 @@ LOCI = locid
 # This is only here so that if you make only the server, there's at least some
 # version number.
 TS = $(shell date +%H%M%S)
-LOCITERM_VERSION ?= 2.17.0-dev$(TS)
+LOCITERM_VERSION ?= 2.25.0-dev$(TS)
 
 # If your version of libwebsocket has a broken permessage-deflate handler (i.e.
 # libwebsockets main branch, with git commit
@@ -39,7 +39,7 @@ LOCITERM_VERSION ?= 2.17.0-dev$(TS)
 # List the LOCI .c files here.  Order doesn't matter.  Dont worry
 # about header file dependencies, this makefile will figure them out
 # automatically.
-LOCI_CFILES = locid.c debug.c proxy.c client.c game.c connect.c telnet.c libtelnet.c gamedb.c iostats.c scan.c charset.c endpoint.c
+LOCI_CFILES = locid.c debug.c proxy.c client.c game.c connect.c telnet.c libtelnet.c gamedb.c iostats.c scan.c charset.c endpoint.c gmcp.c
 
 # The list of HFILES, (required for making the ctags database) is generated
 # automatically from the LOCI_CFILES list.  However, not everything in LOCI_CFILES

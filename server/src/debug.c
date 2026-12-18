@@ -56,7 +56,8 @@ const gchar *debug_names[DEBUG_MAX] = {
 	"db",
 	"eventno",
 	"proxy",
-	"scan"
+	"scan",
+	"gmcp"
 };
 
 void set_debug_from_strvec(gchar **vec) {
