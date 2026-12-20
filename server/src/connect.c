@@ -275,6 +275,11 @@ int loci_connect_to_endpoint(proxy_conn_t *pc, endpoint_req_t *req) {
 		 * websocket header.  If there is a trailing comma in this list, it is
 		 * an intentional attempt to signal "none is ok too" to the server. */
 		info.protocol = config->game_sws_protocol;
+		/* this application layer protocol negotiation is important for
+		 * WebSocket because some http2 aware webservers (nginx) wont translate
+		 * the http2 websocket protocol to an http1 websocket protocol server,
+		 * and the connection ultimately fails. For now, force http/1.1 */
+		info.alpn = "http/1.1";
 	} else {
 		/* game connection over raw tcp */
 		info.local_protocol_name = "telnet";

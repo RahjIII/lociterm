@@ -1,5 +1,13 @@
 ## What's New
 
+### Version 2.25.2
+- Added locid server side GMCP filtering, to support interception and logging
+  of server generated Core.Supports.Set message
+
+- Forced ALPN (Application Layer Protocol Negotiation) to use http/1.1 for
+  WebSockets instead of h2, becuase common deployments don't understand http2
+  websocket protocol yet.  (nginx proxies in particular)
+
 ### Version 2.23.0
 - Added Loci.Clihelper GMCP module.
 
