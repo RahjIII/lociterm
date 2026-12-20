@@ -1,23 +1,31 @@
 1. Dependencies
 ---------------
 
-Requires libglib2.0-dev, ctags, openssl, cmake, libwebsockets4.3.3, npm, libjson-c-dev
+REQUIRED: libglib2.0-dev, ctags, openssl, cmake, libwebsockets5, npm,
+libjson-c-dev, libuv1-dev
 
-on debian 12-
+OPTIONAL: liblocolor. If you have it installed, the lociterm makefile should
+detect it, and will enable color in your debug logs.  Not used for anything
+else.  Code for building liblocolor is available from:
+[locolor](https://www.last-outpost.com//LO/pubcode/) .  
 
-`apt-get install gcc libglib2.0-dev exuberant-ctags openssl cmake npm libjson-c-dev libsqlite3-dev pkg-config libzstd-dev`
+To install packages on Debian based systems:
 
-Optional: liblocolor, available from https://www.last-outpost.com//LO/pubcode/
-.  If you have it installed, the makefile should detect, and colorize your
-debug logs.  Not used for anything else.
+`apt-get install gcc libglib2.0-dev exuberant-ctags openssl cmake npm libjson-c-dev libsqlite3-dev pkg-config libzstd-dev libuv1-dev`
 
+IMPORTANT:  The stock libwebsockets on Debian does not have the required
+options compiled in!  You MUST build your libwebsockets from the source,
+described below.
 
 1.a Libwebsockets
 -----------------
 
-Libwesockets in debian 11 is the wrong version, and in debian 12
-doesn't have the required options compiled in.  So, you've got to get the code
-from https://libwebsockets.org/repo/libwebsockets and rebuild it.
+Libwesockets in debian 13 doesn't have the required options compiled in.  So,
+you've got to get the code from https://libwebsockets.org/repo/libwebsockets
+and rebuild it according to its instructions.  As of Sun Dec 20 10:19:15 AM EST
+2026, libwebsockets v5.1-stable is known to work well.  You can try using
+snapshots of the main branch for debugging, but staying on the -stable branch
+is recommended for production.
 
 Note that for the cmake step....
 # -DLWS_IPV6=ON because in deb 11 at least, that wasn't the default.
@@ -26,44 +34,55 @@ Note that for the cmake step....
 # -DLWS_WITHOUT_EXTENSIONS=0 enables permessage deflate, and IS REQUIRED by LociTerm
 # -DLWS_WITH_LIBUV=ON to enable libuv loop timers, and IS REQUIRED by LociTerm
 # -DLWS_WITH_EVENT_LIBS=ON to enable event libraries, and IS REQUIRED by LociTerm
-### -DLWS_WITH_SYS_ASYNC_DNS=1 because the default is 0, and the scanner needs async
-	( Not recommended in v4.4-stable or v4.5-stable, due to lws bugs, HOWEVER
-	after 
-	commit f06bf536c9de123e9ffa99ff8ac2d03ad0717ad2 (HEAD -> main, origin/main, origin/HEAD) 
-	Author: Andy Green <andy@warmcat.com> 
-	Date:   Sun Jan 25 20:24:54 2026 +0000 
-	it looks like the ASYNC_DNS problems may have been fixed!)
+# -DLWS_WITH_SYS_ASYNC_DNS=1 because the default is 0, and IS REQUIRED for the scanner
 ### -DCMAKE_BUILD_TYPE=DEBUG will make a debug image of libwebsockets. Not normally used.
+### -DLWS_WITH_TLS_KEYLOG=1 will enable tls key logging via the SSLKEYLOGFILE env var. Not normally used.
 
+Quick build recipe:
+
+```
 cd ~/othercode
-git clone --branch v4.4-stable https://libwebsockets.org/repo/libwebsockets
+git clone --branch v5.1-stable https://libwebsockets.org/repo/libwebsockets
 cd libwebsockets
 mkdir build
 cd build
 cmake -DLWS_IPV6=ON -DLWS_WITH_ZLIB=ON -DLWS_WITHOUT_EXTENSIONS=OFF -DLWS_WITH_LIBUV=ON -DLWS_WITH_EVENT_LIBS=ON -DLWS_WITH_SYS_ASYNC_DNS=1 ..
 make
 sudo make install
+sudo ldconfig
+```
 
-Tue Mar 11 12:48:46 AM EDT 2025
-NOTE, libwebsockets main is working again as of commit
-ef4a85d0e14270e83ce74213a0b4bb53e29a07be.  I mostly use the main branch.  -jsj
-Sun Jan 25 05:40:55 PM EST 2026
-Looks like ASYNC_DNS fixes just hit the main branch too.
+Now you should be good to build lociterm.
 
-Sun Nov 22 10:17:22 AM EST 2026
-Once you've got a version of libwebsockets checked out, example incantations to
-bump libwebsockets up to a new stable branch are:
+If you want to try to bump up to the next stable libwebsocket release some time
+later, an example incantation to bump libwebsockets up might look like:
 
+```
 cd libwebsockets
 git fetch --all --tags
 git checkout -b v5.1-stable origin/v5.1-stable
 cd build
+```
 
-then re-issue the cmake with options, make clean, make
+Then re-issue the cmake with options and 
+`make clean; make; sudo make install; sudo ldconfig`
 
-as root, make install and ldconfig
+After a libwebsockets update, ALWAYS do a lociterm 
+`make clean; make; make install` 
+to link to the new version.
 
-Then, do a lociterm make clean; make; make install to pick it up.
+IF you REALLY need a debug version of libwebsockets because you suspect it is
+doing something wrong, the cmake incantation might look like:
+
+```
+cmake -DLWS_IPV6=ON -DLWS_WITH_ZLIB=ON -DLWS_WITHOUT_EXTENSIONS=OFF \
+ -DLWS_WITH_LIBUV=ON -DLWS_WITH_EVENT_LIBS=ON -DLWS_WITH_SYS_ASYNC_DNS=1 \
+ -DCMAKE_BUILD_TYPE=DEBUG -DLWS_WITH_TLS_KEYLOG=1 ..
+```
+
+After which you can `setenv SSLKEYLOGFILE ~/tmp/locid-keys.log` before a locid
+test run to have lws save ssl decryption keys for import back into wireshark
+for capture analysis.
 
 
 
@@ -90,19 +109,22 @@ on localhost 4000.
 
 If that worked, great!
 
-To install lociterm on the system, do "make install".
+To install lociterm on the system, do `make install`.
 
-"make certs" to make some self signed ones if you don't have real ones.
+`make certs` to make some self signed ones if you don't have real ones.
 
-"make systemd" to make locid run as lociterm.service at boot time.
+`make systemd` to make locid run as lociterm.service at boot time.
 
 Edit the locid.conf file (installed as /usr/local/etc/locid.conf by default)
 and edit any parameters as described in the config file.
 
+Use `systemctl start locid.service` to start locid on a systemd based system.
+
 
 3. Proxy rules for apache2
 --------------------------
-Apache2 can be configured to make LociTerm's webserver available under a normal looking apache url.  
+Apache2 can be configured to make LociTerm's webserver available under a normal
+looking apache url.  
 
 To add proxy rules to apache2:
     RewriteEngine on
@@ -129,6 +151,7 @@ You'll want to make that websockify instance a standard service.  On a systemd
 type system, create a file named something like 'lowebsockify.service' and put
 this into it:
 
+```
 -----lowebsockify.service--------
 [Unit]
 Description=LO WebSockify Service
@@ -145,4 +168,7 @@ User=lo
 [Install]
 WantedBy=multi-user.target
 -----lowebsockify.service--------
+```
+
+After that, you should be good to go.  Happy Mudding!
 
