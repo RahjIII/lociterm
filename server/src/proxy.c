@@ -518,7 +518,7 @@ void loci_game_send_gmcp_json(proxy_conn_t *pc, const char *module, json_object 
 	buf[modlen] = ' ';
 	strcpy(buf+modlen+1,datastr);
 
-	loci_game_send_gmcp(pc,buf,buflen);
+	loci_game_send_gmcp(pc,buf,strlen(buf));
 
 	free(buf);
 }
