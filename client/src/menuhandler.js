@@ -1298,6 +1298,10 @@ class MenuHandler {
 		box.appendChild(deets);
 		this.create_pref_termsettings(`${menuname}_termsettings`,deets);
 
+		deets = this.create_generic_details("MUD Protocols",menuname);
+		box.appendChild(deets);
+		this.create_pref_gmcpsettings(`${menuname}_gmcpsettings`,deets);
+
 		return(overlay);
 	}
 
@@ -1419,6 +1423,40 @@ class MenuHandler {
 			"submit",
 			((e)=>{
 				this.lociterm.resetTerm();
+			})
+		);
+		inside.appendChild(l);
+
+		return(inside);
+	}
+
+	// create pref controls with menuname prefix inside a inside an existing or
+	// freshly created div, returning that div.
+	create_pref_gmcpsettings(menuname, inside=undefined) {
+
+		let l;
+
+		if(inside == undefined) {
+			inside = document.createElement('div');
+		}
+		
+		// typing announcements
+		l = this.create_generic_checkbox(
+			`${menuname}_showTypingAnnouncements`,
+			"Show Typing Announcements",
+			this.lociterm.pref.get("ui.showTypingAnnouncements"),
+			((e)=>{
+				this.lociterm.pref.set("ui.showTypingAnnouncements",e.srcElement.checked);
+			})
+		);
+		inside.appendChild(l);
+
+		l = this.create_generic_button(
+			`${menuname}_char_vitals`,
+			"Character Vitals",
+			"submit",
+			((e)=>{
+				this.open("sys_gmcp_char_prefs");
 			})
 		);
 		inside.appendChild(l);

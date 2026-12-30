@@ -341,6 +341,10 @@ class LociPreferences {
 				);
 			}
 
+			if(delta.ui?.showTypingAnnouncements != undefined) {
+				console.log(`ui.showTypingAnnouncements to ${delta.ui?.showTypingAnnouncements}`);
+			}
+
 		}
 
 		// Apply the sfx preferences.
@@ -553,6 +557,39 @@ class LociPreferences {
 					this.lociterm.nerfbar.open();
 				}
 			}
+		}
+
+		if(delta.vitals) {
+			if(delta.vitals.enabled != undefined) {
+				if(delta.vitals.enabled == true) {
+					this.lociterm.vitalsbar.open();
+				} else {
+					this.lociterm.vitalsbar.close();
+				}
+				this.lociterm.vitalsbar.enabled = delta.vitals.enabled;
+			}
+			if(delta.vitals.showUncommon != undefined) {
+				this.lociterm.vitalsbar.showUncommon = delta.vitals.showUncommon;
+				this.lociterm.vitalsbar.update();
+			}
+			if(delta.vitals.showRangeless != undefined) {
+				this.lociterm.vitalsbar.showRangeless = delta.vitals.showRangeless;
+				this.lociterm.vitalsbar.update();
+			}
+			// simple mapping from pref.json to internal css variables.
+			let uiparams = [
+				[delta.vitals.baseColor, '--vitalsbar-base-color'],
+				[delta.vitals.emptyColor, '--vitalsbar-empty-color'],
+				[delta.vitals.optimumColor, '--vitalsbar-optimum-color'],
+				[delta.vitals.subOptimumColor, '--vitalsbar-suboptimum-color'],
+				[delta.vitals.evenLessGoodColor, '--vitalsbar-even-less-good-color']
+			];
+			uiparams.forEach( pair => {
+				if(pair[0] != undefined) {
+					document.documentElement.style.setProperty(pair[1],pair[0]);
+				}
+			});
+
 		}
 
 		// apply any package directive.

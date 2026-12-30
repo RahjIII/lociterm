@@ -1,0 +1,102 @@
+:root {
+	--vitalsbar-open-display: flex;
+	--vitalsbar-close-display: none;
+	--vitalsbar-offsetHeight: none;
+	--vitalsbar-text-foreground: var(--ui-text-color);
+	--vitalsbar-text-background: var(--ui-primary-color);
+	--vitalsbar-text-fontfamily: var(--ui-font-family);
+	--vitalsbar-text-fontsize: var(--font-size);
+
+	--vitalsbar-border-color: var(--ui-border-color);
+	--vitalsbar-border-radius: calc(var(--ui-border-radius)/2.0);
+	--vitalsbar-border-style: var(--ui-border-style);
+	--vitalsbar-border-width: var(--ui-border-width);
+	--vitalsbar-box-shadow: var(--ui-box-shadow);
+	
+	--vitalsbar-base-color: var(--ui-accent-color);
+	--vitalsbar-empty-color: transparent;
+	--vitalsbar-optimum-color: hsl(from var(--vitalsbar-base-color) 120 calc(s*1) l);
+	--vitalsbar-suboptimum-color: hsl(from var(--vitalsbar-base-color) 60 calc(s*1.5) l);
+	--vitalsbar-even-less-good-color: hsl(from var(--vitalsbar-base-color) 0 calc(s*1.5) l);
+}
+
+#vitalsbar {
+	display: var(--vitalsbar-close-display);
+	/* min-height: var(--finger-size); */
+	/* max-height: var(--finger-size); */
+	/* flex-grow: 3; */
+	justify-content: space-around;
+	flex-direction: row;
+	flex-wrap: wrap;
+	flex-basis: 100%;
+	align-content: flex-start;
+	align-items: flex-start;
+}
+
+#vitalsbar div {
+	width: 100%;
+	display: inline-grid;
+	align-items: center;
+	justify-items: center;
+	justify-content: stretch;
+	padding: 0em 0.5em 0em 0.5em;
+	flex: 1 0 33%;
+	box-sizing: border-box;
+}
+
+#vitalsbar div label {
+	text-transform: capitalize;
+}
+#vitalsbar div label,
+#vitalsbar div output {
+	width: 100%;
+	user-select: none;
+	font-size: var(--vitalsbar-text-fontsize);
+}
+
+.vitalsbar {
+	align-items: center;
+	background: var(--vitalsbar-text-background);
+	border-color: var(--vitalsbar-border-color);
+	border-radius: var(--vitalsbar-border-radius);
+	border-style: var(--vitalsbar-border-style);
+	border-width: var(--vitalsbar-border-width);
+	box-shadow: var(--vitalsbar-box-shadow);
+	color: var(--vitalsbar-text-foreground);
+	overflow: hidden;
+	z-index: +1;
+}
+
+#vitalsbar div meter {
+	width: 100%;
+	margin-top: 1mm;
+	margin-bottom: 1mm;
+	font-size: var(--vitalsbar-text-fontsize);
+}
+
+/* meter styling is a browser engine specific thing.  Can't seem to get it to
+ * work right in firefox. Oh well. Project for a different day.*/
+meter::-webkit-meter-bar {
+	background-color: var(--vitalsbar-empty-color);
+	box-shadow: var(--ui-box-shadow);
+	border-color: var(--ui-border-color);
+	border-style: var(--ui-border-style);
+	border-radius: calc(var(--ui-border-radius)/2.0);
+	/* border-width: calc(var(--ui-border-width)/2.0); */
+	border-width: 2px;
+	height: 1em;
+}
+
+
+meter::-webkit-meter-optimum-value {
+	background-color: var(--vitalsbar-optimum-color);
+}
+
+meter::-webkit-meter-suboptimum-value {
+	background-color: var(--vitalsbar-suboptimum-color);
+}
+
+meter::-webkit-meter-even-less-good-value {
+	background-color: var(--vitalsbar-even-less-good-color);
+}
+

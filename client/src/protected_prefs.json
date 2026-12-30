@@ -22,6 +22,11 @@
 		"keepCommandSelected": "If input lines are kept selected",
 		"hideExtraControls": "If line editor controls are shown"
 	},
+	"vitals": {
+		"enabled": "Whether the Char.Vitals display is used",
+		"showRangeless": "If non-numeric Char.Vitals should display",
+		"showUncommon": "If uncommon Char.Vitals should display"
+	},
 	"lociterm": {
 		"linksOpenImmediately": "How hyperlinks are followed",
 		"copyMessagesInline": "If status messages show inline"

@@ -144,6 +144,10 @@ class LociClihelper {
 	announce(msg) {
 		if(!this.config.announce) return;
 
+		if( this.gmcp.lociterm.pref.get("ui.showTypingAnnouncements") == false ) {
+			return;
+		}
+
 		// this announces it in-line like an mcmp caption.
 		// this.gmcp.lociterm.terminal.writeln(`〖${msg}〗`);
 

@@ -256,6 +256,12 @@
 				"brightWhite": "#33ff66"
 			}
 		},
+		"vitals": {
+			"emptyColor": "transparent",
+			"optimumColor": "#1d953b",
+			"subOptimumColor": "#29cd52",
+			"evenLessGoodColor": "#146428"
+		},
 		"crtoptions": {
 			"enabled": true,
 			"monotone": {
@@ -443,6 +449,12 @@
 		},
 		"nerf": {
 			"textMatchesTerminal": true
+		},
+		"vitals": {
+			"emptyColor": "transparent",
+			"optimumColor": "#FFFFFF",
+			"subOptimumColor": "#ff8800",
+			"evenLessGoodColor": "#000000"
 		},
 		"menu": {
 			"menuboxBackground": "var(--ui-primary-color)",

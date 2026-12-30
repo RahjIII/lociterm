@@ -26,6 +26,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './menuhandler.css';
 import './nerfbar.css';
+import './vitalsbar.css';
 import './styles.css';
 // import './themevars.css';
 

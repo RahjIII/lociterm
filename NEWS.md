@@ -1,5 +1,10 @@
 ## What's New
 
+### Version 2.26.0
+- Added basic GMCP Char.Vitals support for simple ranged values.
+
+- Added preference for disabling gmcp loci.clihelper typing announcements.
+
 ### Version 2.25.2
 - Added locid server side GMCP filtering, to support interception and logging
   of server generated Core.Supports.Set message

@@ -41,6 +41,8 @@ known as "The Nerfbar" because it provides some soft cushy padding for MUD
 games that can't be bothered to support a decent CLI in the standard Telnet
 character at a time mode.
 
+"vitals": the GMCP Char.Vitals display window.
+
 "lociterm": Terminal settings that are handled by the lociterm app, and not
 directly by the xterm.js terminal itself.
 

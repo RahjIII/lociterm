@@ -91,9 +91,9 @@ the same system as the game, on your web server, or elsewhere 'in the cloud'.
 - ARIA screen reader hinting support enabled by default
 - End-to-end Encryption- HTTPS websocket for client-to-server, TELNET-SSL from server to games that offer ssl.
 - End-to-end Compression- Websocket Per-Message Compression for client to server, MUD Client Compression Protocol for server to game
-- Standard Supported Telnet Options- TTYPE, EOR, NAWS, ECHO, SGA, NEW-ENVIRON, Old Line Mode, Character-at-a-Time Mode
-- MUD Telnet Options- MCCP2, MTTS, MSSP, GMCP
-- GMCP Support for Char.Login, Loci.Hotkey, Loci.Menu, Client.Media
+- Standard Supported Telnet Options- TTYPE, EOR, NAWS, ECHO, SGA, NEW-ENVIRON, Old Line Mode, Character-at-a-Time Mode, CHARSET
+- MUD Telnet Options- MCCP4, MCCP2, MTTS, MSSP, GMCP
+- GMCP Support for Char.Login, Loci.Hotkey, Loci.Menu, Loci.Clihelper, Client.Media, Char (Char.Vitals)
 - Terminal support for UTF-8, Emoji, ANSI Color/256/Truecolor, fully XTERM VT compatible, Mouse tracking,  SIXEL and IIP inline graphics display.
 - About Game shows server MSSP data, including Icon, location, contact info and web links.
 - Local function key editor and function key menu.

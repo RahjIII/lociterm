@@ -1,7 +1,7 @@
 {
   "name": "LociTerm",
   "longname": "Last Outpost Client Interface Terminal",
-  "version": "2.25.4",
+  "version": "2.26.0",
   "description": "The preferred game client for The Last Outpost",
   "homepage": "https://www.last-outpost.com/pubcode",
   "author": "Jeff Jahr <rahjiii@jeffrika.com>",
@@ -21,7 +21,7 @@
     "css-loader": "^7.0.0",
     "file-loader": "^6.2.0",
     "html-inline-loader": "^0.1.0",
-    "html-webpack-plugin": "^5.5.0",
+    "html-webpack-plugin": "^5.3.1",
     "raw-loader": "^4.0.2",
     "style-loader": "^4.0.0",
     "svg-inline-loader": "^0.8.2",

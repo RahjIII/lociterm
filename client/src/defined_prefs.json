@@ -29,7 +29,8 @@
 		"boxShadow": "UI Window Box Shadow definition",
 		"fontFamily": "UI Font Family comma seperated list",
 		"fontFallback": "UI Font Family additional fallback comma seperated list",
-		"fontSize": "UI Font Size"
+		"fontSize": "UI Font Size",
+		"showTypingAnnouncements": "Should GMCP typing announcements be shown"
 	},
 	"menu": {
 		"themename": "Menubox Definition Name",
@@ -67,6 +68,16 @@
 		"encoding": "Character Set Encoding",
 		"linksOpenImmediately": "Single click OSC8 links",
 		"copyMessagesInline": "Debugging messages show inline"
+	},
+	"vitals": {
+		"enabled": "GMCP Char.Vitals display enabled",
+		"showUncommon": "Show vital stats that are not part of the protocol",
+		"showRangeless": "Show vital stats are are simple data strings",
+		"baseColor": "A color that other meter colors are based on",
+		"emptyColor": "The empty portion of a meter",
+		"optimumColor": "The full color of a meter",
+		"subOptimumColor": "The mid-range color of a meter",
+		"evenLessGoodColor": "The low-range color of a meter"
 	},
 	"crtoptions": {
 		"enabled": "CRT Filters Enabled",

@@ -30,6 +30,7 @@ import { SerializeAddon } from '@xterm/addon-serialize';
 
 import { MenuHandler } from './menuhandler.js';
 import { NerfBar } from './nerfbar.js';
+import { VitalsBar } from './vitalsbar.js';
 import { GMCP } from './gmcp.js';
 import { CRTFilter } from './crtfilter.js';
 import { ConnectGame } from './connect.js';
@@ -145,6 +146,7 @@ class LociTerm {
 		this.reconnect_key = "";
 		this.url = "";
 		this.nerfbar = new NerfBar(this,"nerfbar");
+		this.vitalsbar = new VitalsBar(this,"vitalsbar");
 		this.echo_mode = EchoMode.OldLineMode;
 		this.gmcp = new GMCP(this);
 		this.crtfilter = new CRTFilter("crtfilter");
@@ -216,10 +218,12 @@ class LociTerm {
 		this.menuhandler = new MenuHandler(this);
 		this.pref = new LociPreferences(this);
 		this.authmgr = new AuthMgr(this);
-	
+
+		// UI items that need initialization after menuhandler.
 		this.menuhandler.Init();
 		this.pref.Init();
 		this.authmgr.Init();
+		this.vitalsbar.Init(); //init the gmcp char.vitals bar;
 
 		// OSC8 link handler stuff.
 		this.osc8handler = new OSC8Handler(this);

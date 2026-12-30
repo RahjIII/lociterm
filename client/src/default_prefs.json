@@ -28,7 +28,8 @@
 		"boxShadow": "unset",
 		"fontFamily": "LOFont, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
 		"fontFallback": "courier, emoji, 'Noto Sans Symbols', 'Noto Sans Symbols 2'",
-		"fontSize": "16px"
+		"fontSize": "16px",
+		"showTypingAnnouncements": true
 	},
 	"menu": {
 		"themename": "cardinal",
@@ -61,6 +62,16 @@
 		"hideExtraControls": false,
 		"textMatchesTerminal": false,
 		"decaptialize": true
+	},
+	"vitals": {
+		"enabled": true,
+		"showUncommon": true,
+		"showRangeless": false,
+		"baseColor": "var(--ui-accent-color)",
+		"emptyColor": "transparent",
+		"optimumColor": "hsl(from var(--vitalsbar-base-color) 120 calc(s*1) l)",
+		"subOptimumColor": "hsl(from var(--vitalsbar-base-color) 60 calc(s*1.5) l)",
+		"evenLessGoodColor": "hsl(from var(--vitalsbar-base-color) 0 calc(s*1.5) l)"
 	},
 	"lociterm": {
 		"bsSendsDel": true,

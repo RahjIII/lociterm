@@ -29,6 +29,7 @@ import { LociClihelper } from './gmcp/loci_clihelper.js';
 import { LociMenu } from './gmcp/loci_menu.js';
 import { CharLogin } from './gmcp/char_login.js';
 import { ClientMedia } from './gmcp/mcmp.js';
+import { CharMod } from './gmcp/char_mod.js';
 
 class GMCP {
 
@@ -60,10 +61,11 @@ class GMCP {
 		this.initModule(new LociMenu(this));
 		this.initModule(new LociClihelper(this));
 		this.initModule(new ClientMedia(this));
+		this.initModule(new CharMod(this));
 	
 		// inline debug can contain a set of package prefixes, or is false
+		//this.inlineDebug = ["Core","Char"]
 		this.inlineDebug = false;
-		//this.inlineDebug = ["Core","Loci.Clihelper","Loci.Nerfbar"]
 	}
 
 	mod(name) {
@@ -196,6 +198,15 @@ class GMCP {
 
 	inlineDebugPrint(direction,module,message) {
 		if(this.inlineDebug === false) return;
+
+		if ((this.inlineDebug == true) ||
+			(this.inlineDebug == "all") ||
+			(this.inlineDebug == "true")
+		) {
+			this.lociterm.terminal.write(`GMCP ${direction}: ${module} `);
+			this.lociterm.terminal.writeln(`${JSON.stringify(message,null,4)}`);
+			return;
+		}
 		
 		for( const prefix of this.inlineDebug ) {
 			if( module.toLowerCase().startsWith(prefix.toLowerCase()) ) {
