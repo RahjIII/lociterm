@@ -99,6 +99,7 @@ class LociClihelper {
 		this.config.idle = message.idle ?? this.config.idle;
 		this.config.context = message.context ?? this.config.context;
 		this.config.stop = message.stop ?? this.config.stop;
+		this.config.announce = message.announce ?? this.config.announce;
 		// then respond with my entire updated config.
 		this.gmcp.send("Loci.Clihelper.Config",this.config);
 		return;

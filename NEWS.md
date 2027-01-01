@@ -1,5 +1,8 @@
 ## What's New
 
+### Version 2.26.2
+- loci_clihelper, respect and echo the server's announce setting.
+
 ### Version 2.26.0
 - Added basic GMCP Char.Vitals support for simple ranged values.
 
