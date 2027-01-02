@@ -429,10 +429,6 @@ class LociPreferences {
 				}
 			}
 
-			if(delta.menu.launcher != undefined) {
-				this.applyLauncher(delta);
-			}
-
 			if(delta.menu.inline != undefined) {
 				if( (typeof delta.menu.inline == "object") &&
 					(Object.keys(delta.menu.inline).length > 0 )
@@ -442,13 +438,19 @@ class LociPreferences {
 						this.lociterm.mydiv.firstChild
 					);
 				} else {
-					this.lociterm.menuhandler.applyMenuNo(0);
+					// No, don't reset to default, just do nothing.
+					// this.lociterm.menuhandler.applyMenuNo(0);
 				}
 			}
 
 			if(delta.menu.themename != undefined) {
 				this.lociterm.menuhandler.applyMenuName(delta.menu.themename);
 			}
+
+			if(delta.menu.launcher != undefined) {
+				this.applyLauncher(delta);
+			}
+
 
 		}
 

@@ -329,6 +329,10 @@ class MenuHandler {
 	// the launcher button has some special actions and properties that have to
 	// be set.
 	create_menubox_launcher(item,inside=undefined) {
+
+		if( (item.liveicon == undefined) || (item.liveicon == false)) {
+			item.liveicon = this.lociterm?.reconnect_key.icon;
+		}
 		const button = this.create_menubox_button(item,inside);
 		button.classList.remove('menubcustom');
 		button.classList.add('menublauncher');
@@ -389,14 +393,22 @@ class MenuHandler {
 		}
 		
 		if(this.lociterm.pref.get("menu.launcher.live") == true) {
-			if(item_liveicon !== undefined) {
-				item_img = item_liveicon;
-				item_text = undefined;
+			if(this.lociterm?.socket?.readyState == 1) {
+				// The websocket is actually connected.
+				if((item_liveicon !== undefined) && (item_liveicon !== null)) {
+					item_img = item_liveicon;
+					item_text = undefined;
+				}
+			} else {
+				// The websocket isn't connected.
+				item_liveicon = undefined;
+				item_img = undefined;
+				item_text = item.text||"📵";
 			}
 		}
 
 		if( item_text !== undefined && item_img === undefined) {
-			container.innerText = item.text;
+			container.innerText = item_text;
 		}
 
 		// if img and text are both specified, text becomes the img caption.
@@ -970,8 +982,8 @@ class MenuHandler {
 			this.menuThemes,
 			menuitem,
 			((e)=>{ 
-				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
 				this.lociterm.pref.set("menu.inline","");
+				this.lociterm.pref.set("menu.themename",this.menuThemes[e.srcElement.value].name);
 			})
 		);
 		deets.appendChild(l);

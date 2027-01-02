@@ -44,6 +44,7 @@ class LociMenu {
 	}
 
 	init() {  
+		this.menuReset();
 		this.sendGet();
 	}
 
@@ -68,7 +69,7 @@ class LociMenu {
 
 	menuReset(m) {
 		let lociterm = this.gmcp.lociterm;
-		let menuthemename = localStorage.getItem("menuthemename");
+		let menuthemename = loci.pref.get("menu.themename");
 		if( menuthemename !== undefined) {
 			lociterm.menuhandler.applyMenuName(menuthemename);
 		} else {
