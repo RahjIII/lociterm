@@ -286,7 +286,8 @@ server and the client.
 |Value    |Type     |Default | Description |
 |---------|---------|--------|-------------|
 |complete |boolean  |true    |Client should send tab-completion events to server |
-|announce |true     |true    |Client should announce typing notifications |
+|history  |boolean  |true    |Client should send history events to server |
+|announce |boolean  |true    |Client should announce typing notifications |
 |start    |boolean  |true    |Send a start event as soon as possible, on first character |
 |after    |double   |5.0     |Withhold all active/pause events until 'after' seconds of typing |
 |active   |boolean  |true    |Send active events when typing has occurred. |
@@ -305,10 +306,15 @@ preference, or by a limitation of the client implementation.  If the server
 needs to send typing notifications, it should make other arrangements such as
 sending them 'in-band' in the Telnet stream.  Either side may set this option.
 
-If the ``complete`` option is set to false, the server will NOT process any
+If the ``complete`` option is set to false, the server will NOT process any tab
 completion events, and the client should not send them.  Based on this option,
 the client may wish to show or hide tab completion buttons, and provide local
 options instead.
+
+If the ``history`` option is set to false, the server will NOT process any
+completion history events, and the client should not send them.  Based on this
+option, the client may wish to show or hide history buttons, or provide
+a local command line history buffer instead.
 
 The double options provide timing information, expressed in seconds.  The
 resolution of the timers is expected to be in milliseconds or finer.

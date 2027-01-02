@@ -56,6 +56,7 @@ class CharMod {
 		this.maxstats = {};
 		this.ranged = [];
 		this.gmcp.lociterm.vitalsbar.close();
+		this.gmcp.lociterm.vitalsbar.serializeRestore();
 	}
 
 	goodbye() { // Required!
@@ -65,6 +66,7 @@ class CharMod {
 		this.maxstats = {};
 		this.ranged = [];
 		this.gmcp.lociterm.vitalsbar.close();
+		this.gmcp.lociterm.vitalsbar.serializeSave();
 	}
 
 	// Functions called by gmcp.addCommand handler should go here.

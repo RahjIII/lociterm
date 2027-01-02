@@ -2,7 +2,7 @@
 // Created: Wed Apr  3 05:34:00 PM EDT 2024
 // $Id: gmcp.js,v 1.11 2024/12/06 04:59:51 malakai Exp $
 
-// Copyright © 2024 Jeff Jahr <malakai@jeffrika.com>
+// Copyright © 2024-2027 Jeff Jahr <malakai@jeffrika.com>
 //
 // This file is part of LociTerm - Last Outpost Client Implementation Terminal
 //

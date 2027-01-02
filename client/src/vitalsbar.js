@@ -1,7 +1,7 @@
 // vitalsbar.js - pitiful gmcp char.vitals display
 // Created: Sun Dec 27 01:06:49 PM EST 2026
 
-// Copyright © 2026 Jeff Jahr <malakai@jeffrika.com>
+// Copyright © 2026-2027 Jeff Jahr <malakai@jeffrika.com>
 //
 // This file is part of LociTerm - Last Outpost Client Implementation Terminal
 //
@@ -38,7 +38,7 @@ class VitalsBar {
 		}
 		this.mydiv.classList.add('vitalsbar');
 		this.mydiv.setAttribute("aria-label","Vital Stats Bar");
-		
+
 		document.documentElement.style.setProperty(
 			'--vitalsbar-offsetHeight', 
 			`${this.mydiv.offsetHeight}px`
@@ -83,11 +83,21 @@ class VitalsBar {
 		this.showUncommon = this.lociterm.pref.get('vitals.showUncommon');
 		this.showRangeless = this.lociterm.pref.get('vitals.showRangeless');
 
-		let saved = sessionStorage.getItem(`vitals`);
-		if(saved != null) {
-			setTimeout(()=>{this.update(JSON.parse(saved));} ,1000);
-			//this.update(JSON.parse(saved));
-		}
+		// vitalsbar is going to write out its most recent update so that when
+		// a mobile browser switches view then comes back to lociterm, it can
+		// put the bar back in place without waiting for a new update from the
+		// game.
+		const events = [ "visibilitychange","pageshow","pagehide", "resume", "freeze"];
+		events.forEach( (i)=> {
+			window.addEventListener(i,
+				(e)=>{ 
+					if(document.visibilityState == 'hidden') {
+						this.serializeSave(); 
+					}
+				},
+				{ capture: false }
+			);
+		});
 	}
 
 	// Add the VitalsBar definition to the DOM.
@@ -130,14 +140,12 @@ class VitalsBar {
 
 		if(this.enabled != true) return;
 
-		// this sessionStorage business is to try and preserve the data across
-		// browser unloads.  Its isn't really working very well, but I'm
-		// leaving it in for now.
-		vitals = vitals || JSON.parse(sessionStorage.getItem('vitals')) || [];
+		vitals = vitals || [];
 
 		vitals = vitals.sort((a,b)=>this.vitalsCompare(a.name,b.name));
-
-		sessionStorage.setItem(`vitals`,JSON.stringify(vitals));
+		
+		this.vitals = vitals;
+		//this.serializeSave(this.mydiv.id);
 
 		let lastheight = this.mydiv.getBoundingClientRect(this.mydiv).height;
 
@@ -235,6 +243,7 @@ class VitalsBar {
 	// make the vitalsbar go away
 	close() {
 		this.meters = {};
+		this.vitals = undefined;
 		this.mydiv.style.display=
 			getComputedStyle(document.documentElement).getPropertyValue('--vitalsbar-close-display');
 		this.mydiv.style.opacity = "";
@@ -322,6 +331,18 @@ class VitalsBar {
 		content.appendChild(l);
 
 		return(content);
+	}
+
+	serializeSave(id=this.mydiv.id) {
+		sessionStorage.setItem(`${id}_vitals`,JSON.stringify(this.vitals));
+	}
+
+	serializeRestore(id=this.mydiv.id) {
+		this.vitals = JSON.parse(sessionStorage.getItem(`${id}_vitals`));
+		if(this.vitals != null) {
+			this.update(this.vitals);
+		}
+		sessionStorage.removeItem(`${id}_vitals`);
 	}
 
 }

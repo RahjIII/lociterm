@@ -1,7 +1,7 @@
 // lociterm.js - LociTerm xterm.js driver
 // Created: Sun May  1 10:42:59 PM EDT 2022 malakai
 
-// Copyright © 2026 Jeff Jahr <malakai@jeffrika.com>
+// Copyright © 2026-2027 Jeff Jahr <malakai@jeffrika.com>
 //
 // This file is part of LociTerm - Last Outpost Client Implementation Terminal
 //
@@ -1045,9 +1045,11 @@ class LociTerm {
 	}
 
 	serializeInit(id) {
-		window.onbeforeunload = ( (e)=> {
-			this.serializeSave(id);
-		});
+		window.addEventListener('beforeunload',
+			(e)=> {
+				this.serializeSave(id);
+			}
+		);
 	}
 
 	serializeSave(id) {

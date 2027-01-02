@@ -3,6 +3,12 @@
 ### Version 2.26.2
 - loci_clihelper, respect and echo the server's announce setting.
 
+- loci_clihelper, added 'history' config switch, and modified the 'complete'
+  config switch.  'History' controls up/down arrow history completion requests,
+  'complete' now only controls tab/shiftTab.
+
+- Char.Vitals, better session saving of the data for mobile tab-switching.
+
 ### Version 2.26.0
 - Added basic GMCP Char.Vitals support for simple ranged values.
 

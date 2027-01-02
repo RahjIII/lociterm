@@ -44,6 +44,7 @@ class LociClihelper {
 		// configuration parameters sent by the server.
 		this.default_config = {
 			complete: true,   // Send tab-completion events to server
+			history:  true,   // Send cli history events to server
 			start:    true,  // Send a start message as soon as possible, on first charcter
 			after:    5.0,    // withhold all active/pause reports until 'after' seconds of typing
 			active:   true,  // Send active reports when typing has occured.
@@ -91,6 +92,7 @@ class LociClihelper {
 		this.enabled = true;
 		// apply any recognized options to my current config
 		this.config.complete = message.complete ?? this.config.complete;
+		this.config.history = message.history ?? this.config.history;
 		this.config.start = message.start ?? this.config.start;
 		this.config.after = message.after ?? this.config.after;
 		this.config.active = message.active ?? this.config.active;
@@ -218,7 +220,7 @@ class LociClihelper {
 	// "historyDown" - request history substitution
 	sendComplete(clibuffer="",cursor=0,action=null) {
 		if(this.enabled == false) return;
-		if(this.config.complete == false) return;
+
 		let data = new Object();
 		if((clibuffer != undefined)) {
 			data.line = clibuffer;
@@ -226,6 +228,21 @@ class LociClihelper {
 		if(action == "complete") {
 			action = null;
 		}
+
+		// skip tab events if complete is false
+		if (this.config.complete == false) {
+			if( (action == null) || (action == "suggest" ) ) {
+				return;
+			}
+		}
+
+		// skip history events if complete is false
+		if (this.config.history == false) {
+			if( (action == "historyUp") || (action == "historyDown" ) ) {
+				return;
+			}
+		}
+
 		if(cursor >=0 ) {
 			data.cursor = Math.min(cursor,data.line.length);
 		}
@@ -328,7 +345,7 @@ class LociClihelper {
 
 	serverHistoryEnabled() {
 		if( (this.enabled == true) &&
-			(this.config.complete == true)
+			(this.config.hisotry == true)
 		) {
 			return(true);
 		}

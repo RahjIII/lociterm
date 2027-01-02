@@ -1,4 +1,12 @@
 ------- TODO --------------
+* NEW-ENV should respond to a request for specific variables per rfc 1572.
+  Nobody uses it AFAIK but correctness is a virtue.
+
+* Check what happens with IPADDRESS (inherited from x-forwarded-for) when the
+  xff field is not just an ip address.
+
+* nerfbar should probably react to actual function hotkey presses too.
+
 * !! gotta make oob style menus stack up.  Can't just have one and done, its
   annoying.  (Welcome to lociterm, preference asks, server lists, they gotta
   stack up somehow.)  And they probably need a 'important' flag or something,
@@ -29,8 +37,6 @@
 * Do loose matching on the url components.  if they give ?/host=  but no port
  or ssl, try and find an approved partial match.  Same with ?host=&port= but
  no ssl.  (which is the situation that brought this up.)
-
-* nerfbar should probably react to actual function hotkey presses too.
 
 * ICK. - the nerfbar password hider probably needs to be an <input
   type="password"> field instead of a blurred <textarea>.  On Android with a

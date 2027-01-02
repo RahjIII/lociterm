@@ -3,7 +3,7 @@
 // Created: Sun May  1 10:42:59 PM EDT 2022 malakai
 // $Id: menuhandler.js,v 1.40 2024/12/08 04:28:38 malakai Exp $
 
-// Copyright © 2022-2026 Jeff Jahr <malakai@jeffrika.com>
+// Copyright © 2022-2027 Jeff Jahr <malakai@jeffrika.com>
 //
 // This file is part of LociTerm - Last Outpost Client Implementation Terminal
 //
@@ -1699,7 +1699,7 @@ class MenuHandler {
 
 		l = document.createElement('p');
 		cdiv.appendChild(l);
-		l.innerText = "Thank you to the Multi User Dungeon #coding discord group for your help and encouragement, Nicky N. for help with the CRT Filters, Tamarindo of StickMUD for help with MCMP, Sammer from Petria Mud, Tmtocloud from Fed2, and to every member of the Last Outpost Honor Guard! "
+		l.innerText = "Thank you to the Multi User Dungeon #coding discord group for your help and encouragement, Nicky N. for help with the CRT Filters, Tamarindo of StickMUD for help with MCMP, Sammer from Petria Mud, Tmtocloud from Fed2, Headsarm from ClamberMUD, and to every member of the Last Outpost Honor Guard! "
 
 		divstack.pop(); //imgcontainer
 		cdiv = divstack[divstack.length-1];
