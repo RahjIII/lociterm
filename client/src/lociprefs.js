@@ -342,7 +342,7 @@ class LociPreferences {
 			}
 
 			if(delta.ui?.showTypingAnnouncements != undefined) {
-				console.log(`ui.showTypingAnnouncements to ${delta.ui?.showTypingAnnouncements}`);
+				//console.log(`ui.showTypingAnnouncements to ${delta.ui?.showTypingAnnouncements}`);
 			}
 
 		}

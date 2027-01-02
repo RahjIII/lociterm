@@ -148,15 +148,46 @@ class NetStat {
 		}
 
 		if(data.proxycount) {
-			let deets = this.menuhandler.create_generic_details("LociTerm",`${this.menuname}_proxy`);
+			let deets = this.menuhandler.create_generic_details("LociTerm Proxy",`${this.menuname}_proxy`);
 			win.appendChild(deets);
 			if(openstatus[deets.name]==true) {
 				deets.setAttribute("open","");
 			}
 
-			l = document.createElement('div');
-			l.innerText = `Active Sessions: ${data.proxycount}`;
-			deets.appendChild(l);
+			//l = document.createElement('div');
+			//l.innerText = `Proxied Sessions: ${data.proxycount}`;
+			//deets.appendChild(l);
+
+			if(data.proxyactive && (data.proxyactive.length > 0)) {
+				l = document.createElement('div');
+				l.innerText = `Active Endpoints: ${data.proxyactive.length}`;
+				deets.appendChild(l);
+				l = document.createElement('ul');
+				deets.appendChild(l);
+				data.proxyactive.forEach((i)=> {
+					let li = document.createElement('li');
+					li.innerText = i;
+					l.appendChild(li);
+				});
+			}
+
+			if(data.proxyidle && (data.proxyidle.length > 0)) {
+				l = document.createElement('div');
+				l.innerText = `Idle Endpoints: ${data.proxyidle.length}`;
+				deets.appendChild(l);
+				l = document.createElement('ul');
+				deets.appendChild(l);
+				data.proxyidle.forEach((i)=> {
+					let li = document.createElement('li');
+					li.innerText = i;
+					l.appendChild(li);
+				});
+			}
+
+		}
+
+		if(data.proxyactive) {
+
 		}
 
 		if(data.server) {

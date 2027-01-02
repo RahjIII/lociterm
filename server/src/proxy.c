@@ -719,6 +719,23 @@ void loci_client_send_netstat(proxy_conn_t *pc) {
 		json_object_new_int(g_list_length(proxyconns))
 	);
 
+	json_object* active = json_object_new_array();
+	json_object* idle = json_object_new_array();
+	for(GList *l = proxyconns;l;l=l->next) {
+		proxy_conn_t *pc = (proxy_conn_t *)(l->data);
+		if(pc->client && pc->game && pc->game->endpoint) {
+			char *url = loci_endpoint_to_url(pc->game->endpoint);
+			if(get_client_state(pc) == PRXY_DOWN) {
+				json_object_array_add(idle,json_object_new_string(url));
+			} else {
+				json_object_array_add(active,json_object_new_string(url));
+			}
+			free(url);
+		}
+	}
+	json_object_object_add(jobj,"proxyactive",active);
+	json_object_object_add(jobj,"proxyidle",idle);
+
 	// telnet protocols
 	if(gc->game_telnet) {
 		tobj = json_object_new_object();

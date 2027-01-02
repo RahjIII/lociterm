@@ -334,15 +334,22 @@ class VitalsBar {
 	}
 
 	serializeSave(id=this.mydiv.id) {
-		sessionStorage.setItem(`${id}_vitals`,JSON.stringify(this.vitals));
+		if(this.vitals != undefined) {
+			sessionStorage.setItem(`${id}_vitals`,JSON.stringify(this.vitals));
+		}
 	}
 
 	serializeRestore(id=this.mydiv.id) {
-		this.vitals = JSON.parse(sessionStorage.getItem(`${id}_vitals`));
+		let vits = sessionStorage.getItem(`${id}_vitals`);
+		sessionStorage.removeItem(`${id}_vitals`);
+		if(vits == "undefined" || vits == null) {
+			return;
+		}
+
+		this.vitals = JSON.parse(vits);
 		if(this.vitals != null) {
 			this.update(this.vitals);
 		}
-		sessionStorage.removeItem(`${id}_vitals`);
 	}
 
 }

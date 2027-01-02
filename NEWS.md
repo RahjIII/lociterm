@@ -9,6 +9,8 @@
 
 - Char.Vitals, better session saving of the data for mobile tab-switching.
 
+- netstat shows proxy connected hosts.
+
 ### Version 2.26.0
 - Added basic GMCP Char.Vitals support for simple ranged values.
 
